@@ -3943,10 +3943,16 @@ export default function MapPage() {
           : null;
         const selectedDistance = placeDistanceLabel(selectedPlace, placeScope);
         const rating = Number(selectedPlace.rating || 0);
-        const hasRating = rating > 0;
+        const hasRating = Number.isFinite(rating) && rating > 0;
+        const compactInspector = location.pathname === '/map';
+        const housingInfo = isHousingMode ? selectedPlace.housing : null;
+        const reviewCount = Math.max(0, Number(selectedPlace.reviews) || 0);
 
         return (
-          <section className={selectedImages.length ? 'hm-place-inspector discovery-v3 has-gallery' : 'hm-place-inspector discovery-v3'}>
+          <section
+            className={['hm-place-inspector discovery-v3', selectedImages.length ? 'has-gallery' : 'no-gallery', compactInspector ? 'hm-inspector-v9' : ''].filter(Boolean).join(' ')}
+            aria-label="Xem nhanh địa điểm"
+          >
             <button
               className="hm-inspector-close"
               type="button"
@@ -4004,7 +4010,8 @@ export default function MapPage() {
                 <p><MapPin size={14} /> {selectedPlace.address || 'Hòa Lạc, Hà Nội'}</p>
               </div>
 
-              <div className={'hm-inspector-trust ' + freshness.tone}>
+              <div className={'hm-inspector-trust ' + freshness.tone}
+                title={freshness.verified ? 'Thông tin đã được Hola Maps kiểm tra' : 'Dữ liệu có thể được cộng đồng tiếp tục cập nhật'}>
                 {freshness.verified ? <BadgeCheck size={15} /> : <Clock3 size={15} />}
                 <div>
                   <b>{freshness.label}</b>
@@ -4012,6 +4019,23 @@ export default function MapPage() {
                 </div>
               </div>
 
+              {compactInspector ? (
+                <div className="hm-inspector-facts" aria-label="Thông tin nhanh">
+                  {housingInfo && (
+                    <span className="hm-inspector-price">
+                      <strong>{formatHousingPrice(housingInfo)}</strong>
+                      {Number(housingInfo.areaM2) > 0 && <span> · {housingInfo.areaM2} m²</span>}
+                    </span>
+                  )}
+                  <span className="hm-inspector-rating">
+                    {hasRating ? <><Star size={13} fill="currentColor" /><strong>{rating.toFixed(1)}</strong><span>({reviewCount} đánh giá)</span></> : 'Chưa có đánh giá'}
+                  </span>
+                  {selectedDistance && <span><Navigation size={12} /> {selectedDistance}</span>}
+                  {!housingInfo && selectedPlace.priceLevel && selectedPlace.priceLevel !== '—' && (
+                    <span>Mức giá: {selectedPlace.priceLevel}</span>
+                  )}
+                </div>
+              ) : (
               <div className="hm-inspector-stats discovery-stats">
                 <span>
                   <b className={hasRating ? 'rating-value' : ''}>{hasRating ? '★ ' + rating.toFixed(1) : 'Mới'}</b>
@@ -4032,6 +4056,7 @@ export default function MapPage() {
                   <small>{isHousingMode && selectedPlace.housing?.areaM2 ? 'Diện tích' : 'Ảnh địa điểm'}</small>
                 </span>
               </div>
+              )}
 
               {isHousingMode && selectedPlace.housing && (
                 <div className="hm-inspector-housing">
@@ -4111,6 +4136,7 @@ export default function MapPage() {
                 </Link>
                 )}
               </div>
+              <div className="hm-inspector-secondary-actions">
               <button
                 type="button"
                 className={tripStops.some((stop) => String(stop.id) === String(selectedPlace.id))
@@ -4136,6 +4162,7 @@ export default function MapPage() {
               >
                 <BookmarkPlus size={15} /> Thêm vào bộ sưu tập
               </button>
+              </div>
             </div>
           </section>
         );
