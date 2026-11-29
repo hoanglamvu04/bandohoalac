@@ -303,14 +303,16 @@
   /* V9 inspector: a single compact card with a generous photo rather than
      the old 96/118px banner. Keep right-hand controls outside its footprint. */
   body.map-route-active .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-v9 {
-    --hm-inspector-photo-h: 190px;
-    top: 120px !important;
+    --hm-inspector-photo-h: 220px;
+    --hm-inspector-top: 90px;
+    --hm-inspector-width: 390px;
+    top: var(--hm-inspector-top) !important;
     right: 66px !important;
     left: auto !important;
     bottom: auto !important;
-    width: min(350px, calc(100vw - var(--hm-v8-rail) - 84px)) !important;
+    width: min(var(--hm-inspector-width), calc(100vw - var(--hm-v8-rail) - 84px)) !important;
     height: auto !important;
-    max-height: calc(100% - 138px) !important;
+    max-height: calc(100% - var(--hm-inspector-top) - 18px) !important;
     box-sizing: border-box;
     display: flex !important;
     flex-direction: column;
@@ -430,8 +432,8 @@
   }
   body.map-route-active .map-ui-v8 .hm-inspector-v9 .hm-inspector-heading h2 {
     margin: 0 0 5px !important;
-    font-size: 18px !important;
-    line-height: 1.24 !important;
+    font-size: 20px !important;
+    line-height: 1.22 !important;
     color: var(--hm-v8-ink) !important;
     overflow-wrap: anywhere;
   }
@@ -567,8 +569,22 @@
 .hm-inspector-v9 .hm-inspector-facts .hm-inspector-price { flex-basis: 100%; flex-wrap: wrap; }
 .hm-inspector-v9 .hm-inspector-facts .hm-inspector-price strong { color: #1467d5; font-size: 19px; }
 @media (min-width:761px) and (max-width:1366px) {
-  body.map-route-active .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-v9 { --hm-inspector-photo-h: 175px; }
+  body.map-route-active .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-v9 {
+    --hm-inspector-photo-h: 195px;
+    --hm-inspector-top: 86px;
+    --hm-inspector-width: 380px;
+  }
+}
+/* When the rail leaves less horizontal room, keep the entire filter row
+   above the card rather than covering its buttons with the wider photo. */
+@media (min-width:761px) and (max-width:1180px) {
+  body.map-route-active .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-v9 {
+    --hm-inspector-top: 116px;
+  }
 }
 @media (min-width:761px) and (max-height:720px) {
-  body.map-route-active .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-v9 { --hm-inspector-photo-h: 150px; }
+  body.map-route-active .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-v9 {
+    --hm-inspector-photo-h: clamp(110px, 24dvh, 170px);
+  }
 }
+
