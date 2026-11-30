@@ -14,6 +14,7 @@ import '../real-estate-submission.css';
 import '../spatial-discovery.css';
 import '../form-experience-v12.css';
 import FormSectionNav from '../components/FormSectionNav.jsx';
+import FormLocationSearch from '../components/FormLocationSearch.jsx';
 
 const PROPERTY_TYPES = [
   { value: 'LAND', label: 'Đất' },
@@ -346,8 +347,10 @@ export default function RealEstateSubmissionPage() {
             <section className="estate-section" id="estate-location" tabIndex={-1}>
               <div className="estate-section-title">
                 <span>01</span>
-                <div><h2>Vị trí bất động sản</h2><p>Kéo bản đồ để đặt ghim tại đúng vị trí nhà, đất hoặc căn hộ.</p></div>
+                <div><h2>Vị trí bất động sản</h2><p>Tìm địa chỉ, địa danh hoặc nhập tọa độ, sau đó chỉnh ghim và xác nhận.</p></div>
               </div>
+              <FormLocationSearch position={position} disabled={locating || submitting}
+                onPick={updatePosition} onUseAddress={address => setForm(current => ({ ...current, address }))} />
               <div className="estate-map-area">
                 <LocationPicker lat={position.lat} lng={position.lng} onChange={updatePosition} />
               </div>

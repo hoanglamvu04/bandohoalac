@@ -1,0 +1,21 @@
+/* Public form location search only; not an overlay on map controls. */
+.hm-form-location-search{min-width:0;margin:12px 0;display:grid;gap:8px;color:#173b64}
+.hm-location-search-label{display:grid;gap:7px;font-size:14px;font-weight:700}
+.hm-location-search-row{box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:5px 6px 5px 10px;border:1px solid #cddbec;border-radius:12px;background:#fff;min-width:0}
+.hm-location-search-row>svg{flex:none;color:#4775a6}
+.hm-form-location-search .hm-location-search-row input{flex:1;min-width:0;width:0;max-width:100%;font:inherit;font-size:16px!important;line-height:1.4;min-height:44px;padding:6px 2px;border:0;background:transparent;color:#183253;box-shadow:none}
+.hm-location-search-row:focus-within{border-color:#1467d5;box-shadow:0 0 0 2px #1467d51a}
+.hm-location-search-row button,.hm-location-selected button,.hm-location-confirm{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;min-height:44px;border-radius:9px;border:1px solid #cddbec;background:#f2f7ff;color:#155eb9;font:inherit;font-size:14px;font-weight:650;cursor:pointer;padding:7px 10px}
+.hm-location-search-row button.hm-location-search-button,.hm-location-confirm{background:#1467d5;color:#fff;border-color:#1467d5}
+.hm-location-search-row button.hm-location-clear{padding:4px;min-width:32px;background:transparent;border:0}
+.hm-form-location-search button:disabled,.hm-location-confirm:disabled{opacity:.55;cursor:not-allowed}
+.hm-location-search-help,.hm-form-location-search p,.hm-location-selected small,.hm-location-results small{font-size:13px!important;line-height:1.45;color:#526981;overflow-wrap:anywhere;margin:0}
+.hm-location-results{display:grid;gap:5px;max-height:280px;overflow:auto;overscroll-behavior:contain;border:1px solid #d7e5f5;border-radius:12px;padding:5px;background:#f7faff}
+.hm-location-results button{display:flex;align-items:center;gap:9px;text-align:left;min-width:0;min-height:54px;padding:8px;border:1px solid #e1eaf5;border-radius:9px;background:#fff;color:#183253;cursor:pointer}
+.hm-location-results button>svg{flex-shrink:0;color:#1467d5}
+.hm-location-results button>span,.hm-location-selected{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.hm-location-results b,.hm-location-selected b{font-size:14px}
+.hm-location-selected{padding:10px;background:#edf5ff;border:1px solid #d4e3f7;border-radius:10px}
+.hm-location-selected button{justify-self:start;max-width:100%}
+.hm-location-confirm{width:100%;margin-top:10px;min-height:48px}
+.hm-form-location-search :is(button,input):focus-visible,.hm-location-confirm:focus-visible{outline:2px solid #1467d5;outline-offset:2px}

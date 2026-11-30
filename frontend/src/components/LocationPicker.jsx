@@ -77,6 +77,8 @@ export default function LocationPicker({ lat, lng, onChange }) {
   const protocolRef = useRef(null);
   const lastValidRef = useRef({ lat, lng });
   const onChangeRef = useRef(onChange);
+  const requestedLocationRef = useRef({ lat, lng });
+  requestedLocationRef.current = { lat, lng };
   const syncingRef = useRef(false);
   const userDraggingRef = useRef(false);
   const [warning, setWarning] = useState('');
@@ -156,9 +158,12 @@ export default function LocationPicker({ lat, lng, onChange }) {
 
         if (cancelled || !containerRef.current || mapRef.current) return;
 
-        const requestedInside = validCoordinatePair(lat, lng) && isInsideServiceCoverage(lng, lat);
+        // Search/GPS can update props while PMTiles preflight is pending.
+        // Initialize at the latest selected point rather than the stale mount value.
+        const requested = requestedLocationRef.current;
+        const requestedInside = validCoordinatePair(requested.lat, requested.lng) && isInsideServiceCoverage(requested.lng, requested.lat);
         const initialCenter = requestedInside
-          ? [Number(lng), Number(lat)]
+          ? [Number(requested.lng), Number(requested.lat)]
           : [DEFAULT_PICKER_LOCATION.lng, DEFAULT_PICKER_LOCATION.lat];
 
         const map = new maplibre.Map({

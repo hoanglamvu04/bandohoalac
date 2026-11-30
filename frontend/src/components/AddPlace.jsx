@@ -28,6 +28,7 @@ import { getBestBrowserLocation } from '../utils/geolocation.js';
 import { reverseGeocodeLocation } from '../utils/reverseGeocoding.js';
 import LocationPicker from './LocationPicker.jsx';
 import FormSectionNav from './FormSectionNav.jsx';
+import FormLocationSearch from './FormLocationSearch.jsx';
 
 const initialForm = {
   name: '',
@@ -235,6 +236,7 @@ export default function AddPlace() {
   }
 
   function openManualPicker() {
+    lookupIdRef.current += 1;
     const initial = location && isInsideServiceCoverage(location.lng, location.lat)
       ? location
       : {
@@ -254,11 +256,25 @@ export default function AddPlace() {
     });
     setStatus({
       type: 'info',
-      message: 'Kéo pin vàng tới đúng vị trí địa điểm để xác nhận.'
+      message: 'Tìm hoặc kéo ghim tới đúng vị trí rồi xác nhận.'
     });
   }
 
-  function updateLocationFromPicker({ lat, lng }) {
+  function chooseSearchLocation({ lat, lng }) {
+    lookupIdRef.current += 1;
+    setLocation({ lat, lng, accuracy: 0, timestamp: Date.now(), manuallyAdjusted: true });
+    setNeedsManualConfirm(true);
+    setLocationContext({ loading: false, geocode: null, nearby: null });
+    setStatus({ type: 'info', message: 'Kiểm tra ghim trên bản đồ rồi xác nhận vị trí địa điểm.' });
+  }
+
+  function useSearchAddress(address) {
+    addressDirtyRef.current = true;
+    setForm(current => ({ ...current, address }));
+  }
+
+  function updateLocationFromPicker({ lat, lng, initial }) {
+    if (initial) return;
     const nextLocation = {
       ...(location || {}),
       lat,
@@ -298,7 +314,7 @@ export default function AddPlace() {
       setStatus({
         type: 'error',
         message: needsManualConfirm
-          ? 'Hãy kéo pin vàng tới đúng vị trí để xác nhận trước khi gửi.'
+          ? 'Hãy xác nhận vị trí trên bản đồ trước khi gửi.'
           : 'Hãy lấy hoặc chọn vị trí địa điểm trước khi gửi.'
       });
       return;
@@ -436,6 +452,8 @@ export default function AddPlace() {
           </button>
         </div>
 
+        <FormLocationSearch position={location} disabled={locating || submitting}
+          onPick={chooseSearchLocation} onUseAddress={useSearchAddress} />
         {location && (
           <>
             <div className={needsManualConfirm ? 'gps-card needs-confirm' : 'gps-card'}>
@@ -508,6 +526,10 @@ export default function AddPlace() {
               lng={location.lng}
               onChange={updateLocationFromPicker}
             />
+            {needsManualConfirm && <button type="button" className="hm-location-confirm"
+              disabled={locating || submitting} onClick={() => updateLocationFromPicker(location)}>
+              <CheckCircle2 size={17} /> Xác nhận vị trí
+            </button>}
           </>
         )}
       </div>
