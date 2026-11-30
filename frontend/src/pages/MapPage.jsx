@@ -1647,7 +1647,8 @@ export default function MapPage() {
     const controller = new AbortController();
     let active = true;
     getHousingListing(selectedHousingId, { signal: controller.signal })
-      .then(place => {
+      .then(data => {
+        const place = data?.item;
         if (!active || String(place?.id) !== String(selectedHousingId) || !place.housing) return;
         setPlaces(current => current.map(item => String(item.id) === String(selectedHousingId)
           ? { ...item, ...place, phone: null } : item));

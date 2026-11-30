@@ -119,12 +119,21 @@ test('V10.1 location is a visible floating action and requests GPS only on tap',
   await page.setViewportSize({width:390,height:844});
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({latitude:21.01354,longitude:105.52522,accuracy:15});
+  await page.addInitScript(()=>{
+    window.__v101GpsRequests=0;
+    for (const name of ['watchPosition','getCurrentPosition']) {
+      const original=navigator.geolocation[name].bind(navigator.geolocation);
+      navigator.geolocation[name]=(...args)=>{window.__v101GpsRequests++;return original(...args);};
+    }
+  });
   await mock(page);
   await page.goto('/map');
   const button=page.locator('#hm-mobile-location-slot .hm-my-location-filter');
   await expect(button).toHaveText('Vị trí của tôi');
+  expect(await page.evaluate(()=>window.__v101GpsRequests)).toBe(0);
   await button.click();
   await expect(button).toHaveText('Đã định vị',{timeout:15000});
+  expect(await page.evaluate(()=>window.__v101GpsRequests)).toBeGreaterThan(0);
   await expect(page.locator('.hm-location-notice.success')).toBeVisible();
 });
 test('V10.1 all map mixes ordinary, food and approved housing data without duplicate pins',async({page})=>{
@@ -158,8 +167,36 @@ test('V10.1 all map mixes ordinary, food and approved housing data without dupli
   await expect(rail.getByRole('button',{name:/Trường kiểm thử chung/})).toBeVisible();
   const property=rail.getByRole('button',{name:/Nhà đất kiểm thử chung/});
   await expect(property).toContainText('2,5 triệu/tháng');
+  await expect.poll(()=>page.evaluate(()=>{
+    const map=window.__HOLA_MAP_INSTANCE__;
+    const source=map?.getSource('hola-place-points');
+    const data=source?.getData ? null : source?._data;
+    if(data?.features) return data.features.some(f=>String(f.properties?.placeId)==='9202' && Boolean(f.properties?.priceLabel));
+    if(!map?.getLayer('hm-housing-price-label')) return false;
+    return map.querySourceFeatures('hola-place-points').some(f=>String(f.properties?.placeId)==='9202' && Boolean(f.properties?.priceLabel));
+  }),{timeout:15000}).toBe(true);
   await property.click();
   const card=page.locator('.hm-inspector-v9');
   await expect(card.locator('.hm-inspector-price')).toContainText('2,5 triệu/tháng');
   await expect(card.getByRole('link',{name:'Đăng nhập để hiện số'})).toBeVisible();
+});
+
+test('V10.1 a generic property preview loads public housing item only when selected',async({page})=>{
+  const home={id:9204,name:'Nhà kiểm thử chi tiết chung',slug:'nha-kiem-thu-chi-tiet',category:'Bất động sản',categorySlug:'bat-dong-san',lat:21.01354,lng:105.52522,status:'PUBLISHED',images:[]};
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  let detailCalls=0,privateCalls=0;
+  await page.route('**/api/places/bounds?**',r=>r.fulfill({json:{items:[home],total:1,hasMore:false}}));
+  await page.route('**/api/housing/9204',r=>{detailCalls++;return r.fulfill({json:{item:{...home,phone:null,housing:{listingType:'RENT',monthlyRent:3000000,areaM2:30,availabilityStatus:'AVAILABLE'}}}});});
+  await page.route('**/api/housing/9204/contact',r=>{privateCalls++;return r.fulfill({status:403,json:{}});});
+  await page.goto('/map');
+  await page.locator('.hm-mobile-list-toggle').click();
+  const row=page.getByRole('button',{name:/Nhà kiểm thử chi tiết chung/});
+  await expect(row).toBeVisible();
+  expect(detailCalls).toBe(0);
+  await row.click();
+  await expect(page.locator('.hm-inspector-price')).toContainText('3 triệu/tháng');
+  await expect(page.getByRole('link',{name:'Đăng nhập để hiện số'})).toBeVisible();
+  expect(detailCalls).toBe(1);
+  expect(privateCalls).toBe(0);
 });
