@@ -29,6 +29,19 @@ for(const width of [320,390,430]) {
     const rail=page.locator('.hm-sidebar-v6');
     await expect(search).toBeVisible();
     await expect(page.locator('.hm-search-v2')).toHaveCount(1);
+    const logo=header.locator('.brand-logo-main');
+    await expect(logo).toBeVisible();
+    await expect(header.locator('.brand-logo-compact')).toBeHidden();
+    await expect.poll(() => logo.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
+    const gps=page.locator('#hm-mobile-location-slot .hm-my-location-filter');
+    await expect(gps).toBeVisible();
+    await expect(gps).toHaveText('Vị trí của tôi');
+    const gpsRect=await gps.boundingBox(), labelRect=await gps.locator('span').boundingBox();
+    expect(labelRect.x).toBeGreaterThanOrEqual(gpsRect.x);
+    expect(labelRect.x+labelRect.width).toBeLessThanOrEqual(gpsRect.x+gpsRect.width+1);
+    expect(gpsRect.x+gpsRect.width).toBeLessThanOrEqual(width+1);
+    expect(gpsRect.height).toBeGreaterThanOrEqual(44);
+    await expect(chips.getByRole('link',{name:'Bản đồ chung — tất cả địa điểm'})).toBeInViewport();
     const sr=await search.boundingBox(),hr=await header.boundingBox(),cr=await chips.boundingBox();
     expect(sr.y).toBeGreaterThanOrEqual(hr.y-1);
     expect(sr.y+sr.height).toBeLessThanOrEqual(hr.y+hr.height+1);
@@ -100,4 +113,53 @@ test('V10 authenticated mobile account menu remains above chips and has readable
   expect(hit).toBe(true);
   await item.click();
   await expect(page).toHaveURL(/\/profile/);
+});
+
+test('V10.1 location is a visible floating action and requests GPS only on tap',async({page,context})=>{
+  await page.setViewportSize({width:390,height:844});
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({latitude:21.01354,longitude:105.52522,accuracy:15});
+  await mock(page);
+  await page.goto('/map');
+  const button=page.locator('#hm-mobile-location-slot .hm-my-location-filter');
+  await expect(button).toHaveText('Vị trí của tôi');
+  await button.click();
+  await expect(button).toHaveText('Đã định vị',{timeout:15000});
+  await expect(page.locator('.hm-location-notice.success')).toBeVisible();
+});
+test('V10.1 all map mixes ordinary, food and approved housing data without duplicate pins',async({page})=>{
+  const home={id:9202,name:'Nhà đất kiểm thử chung',slug:'nha-dat-kiem-thu',category:'Bất động sản',categorySlug:'bat-dong-san',address:'Hòa Lạc',lat:21.0137,lng:105.5256,status:'PUBLISHED',rating:0,images:[]};
+  const structured={...home,phone:null,housing:{listingType:'RENT',monthlyRent:2500000,areaM2:25,availabilityStatus:'AVAILABLE',listingStatus:'ACTIVE',contactName:'QA'}};
+  const school={...place,id:9203,name:'Trường kiểm thử chung',category:'Giáo dục',categorySlug:'giao-duc',images:[],cardImages:[]};
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  const boundsRequests=[],housingRequests=[];
+  await page.route('**/api/places/bounds?**',r=>{
+    const p=new URL(r.request().url()).searchParams;
+    boundsRequests.push(p.get('category'));
+    const items=p.get('category')==='cafe'?[place]:p.get('category')==='an-uong'?[]:[place,school,home];
+    return r.fulfill({json:{items,total:items.length,hasMore:false}});
+  });
+  await page.route('**/api/housing?**',r=>{
+    housingRequests.push(Object.fromEntries(new URL(r.request().url()).searchParams));
+    return r.fulfill({json:{items:[structured],meta:{total:1,hasMore:false}}});
+  });
+  await page.goto('/map?vertical=food&category=cafe');
+  const all=page.getByRole('link',{name:'Bản đồ chung — tất cả địa điểm'});
+  await all.click();
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(all).toHaveAttribute('aria-current','page');
+  await expect.poll(()=>housingRequests.some(p=>p.west&&p.east&&p.south&&p.north)).toBe(true);
+  await expect.poll(()=>boundsRequests.includes('all')).toBe(true);
+  const rail=page.locator('.hm-sidebar-v6');
+  if(!(await rail.getAttribute('class')).includes('open')) await page.locator('.hm-mobile-list-toggle').click();
+  await expect(rail.getByRole('button',{name:/Nhà đất kiểm thử chung/})).toHaveCount(1);
+  await expect(rail.getByRole('button',{name:/Cafe kiểm thử mobile/})).toBeVisible();
+  await expect(rail.getByRole('button',{name:/Trường kiểm thử chung/})).toBeVisible();
+  const property=rail.getByRole('button',{name:/Nhà đất kiểm thử chung/});
+  await expect(property).toContainText('2,5 triệu/tháng');
+  await property.click();
+  const card=page.locator('.hm-inspector-v9');
+  await expect(card.locator('.hm-inspector-price')).toContainText('2,5 triệu/tháng');
+  await expect(card.getByRole('link',{name:'Đăng nhập để hiện số'})).toBeVisible();
 });

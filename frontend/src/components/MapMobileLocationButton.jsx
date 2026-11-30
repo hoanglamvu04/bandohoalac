@@ -11,7 +11,8 @@ export default function MapMobileLocationButton() {
     if (typeof document === 'undefined') return undefined;
 
     const syncTarget = () => {
-      setTarget(document.querySelector('.hm-discovery-filters'));
+      setTarget(document.getElementById('hm-mobile-location-slot') ||
+        document.querySelector('.hm-discovery-filters'));
     };
 
     syncTarget();

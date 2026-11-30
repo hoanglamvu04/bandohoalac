@@ -37,29 +37,31 @@
     z-index: 2600 !important;
   }
   body.public-map-v10 .navbar.reference-navbar .premium-brand.brand-official {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    min-width: 36px !important;
-    max-width: 36px !important;
-    height: 40px !important;
+    --hm-v101-logo-width: clamp(86px, 27vw, 120px);
+    flex: 0 0 var(--hm-v101-logo-width) !important;
+    width: var(--hm-v101-logo-width) !important;
+    min-width: var(--hm-v101-logo-width) !important;
+    max-width: var(--hm-v101-logo-width) !important;
+    height: 44px !important;
     margin: 0 !important;
   }
   body.public-map-v10 .navbar.reference-navbar .brand-official-lockup {
     display: grid !important;
     place-items: center;
-    width: 36px !important;
-    height: 40px !important;
-    max-width: 36px !important;
+    width: var(--hm-v101-logo-width) !important;
+    height: 44px !important;
+    max-width: var(--hm-v101-logo-width) !important;
   }
-  body.public-map-v10 .navbar.reference-navbar .brand-logo-main { display: none !important; }
-  body.public-map-v10 .navbar.reference-navbar .brand-logo-compact {
+  /* Use the actual configured HOLA MAPS lockup, not the app icon. */
+  body.public-map-v10 .navbar.reference-navbar .brand-logo-main {
     display: block !important;
-    width: 34px !important;
-    max-width: 34px !important;
-    height: 34px !important;
-    max-height: 34px !important;
-    object-fit: contain;
+    width: var(--hm-v101-logo-width) !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 44px !important;
+    object-fit: contain !important;
   }
+  body.public-map-v10 .navbar.reference-navbar .brand-logo-compact { display: none !important; }
   body.public-map-v10 .navbar .mobile-map-search-slot {
     display: flex !important;
     align-items: center;
@@ -232,14 +234,64 @@
     font-size: inherit !important;
     max-width: none !important;
   }
-  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-my-location-filter {
-    order: -5 !important;
-    width: 44px !important;
-    min-width: 44px !important;
-    padding: 0 !important;
+  /* Location stays outside the horizontally scrolling filters. It is
+     anchored to the visible map, not squeezed into an icon-width chip. */
+  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--app-safe-bottom,64px) + 14px);
+    z-index: 1065;
+    pointer-events: none;
   }
-  body.public-map-v10 .map-ui-v8 .hm-my-location-filter > span { display: none !important; }
-  body.public-map-v10 .map-ui-v8 .hm-my-location-filter svg { width: 20px; height: 20px; }
+  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot > .hm-my-location-filter {
+    box-sizing: border-box;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 7px !important;
+    width: auto !important;
+    min-width: 44px !important;
+    max-width: none !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 1px solid #dce4ed !important;
+    border-radius: 24px !important;
+    color: #145fc3 !important;
+    background: #fff !important;
+    box-shadow: 0 3px 12px #0f172a20 !important;
+    pointer-events: auto;
+    transform: none !important;
+    white-space: nowrap;
+    font-size: 14px !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot > .hm-my-location-filter.located {
+    background: #eaf2ff !important;
+    border-color: #b9d3f6 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot > .hm-my-location-filter > span {
+    display: inline !important;
+    font-size: 14px !important;
+    max-width: none !important;
+    overflow: visible !important;
+    white-space: nowrap;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot > .hm-my-location-filter > span::after { content: none !important; }
+  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot svg { width: 20px; height: 20px; flex-shrink: 0; }
+  body.public-map-v10 .map-ui-v8:has(.hm-sidebar-v6.open.sheet-peek) .hm-mobile-location-slot {
+    bottom: calc(var(--app-safe-bottom,64px) + min(186px,var(--hm-v10-sheet-max)) + 10px);
+  }
+  body.public-map-v10 .map-ui-v8:has(.hm-sidebar-v6.open.sheet-half) .hm-mobile-location-slot {
+    bottom: calc(var(--app-safe-bottom,64px) + min(54dvh,var(--hm-v10-sheet-max)) + 10px);
+  }
+  body.public-map-v10 .map-ui-v8:has(.hm-inspector-v9:not(.hm-inspector-expanded)) .hm-mobile-location-slot {
+    bottom: calc(var(--app-safe-bottom,64px) + min(60dvh,var(--hm-v10-sheet-max)) + 10px);
+  }
+  body.public-map-v10 .map-ui-v8:has(.hm-sidebar-v6.open.sheet-full,.hm-inspector-expanded) .hm-mobile-location-slot {
+    visibility: hidden;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-mobile-mode-all { order: -6 !important; }
   body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-quick-filter:first-child { order: -4 !important; }
   body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-filter-menu { order: -3 !important; }
   body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-mobile-list-toggle { order: -2 !important; }

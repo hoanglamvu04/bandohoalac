@@ -64,6 +64,7 @@ import {
   getDirections,
   getTripDirections,
   getHousingListings,
+  getHousingListing,
   getMapLayers,
   getLocalSeoPage,
   getNearbyPlaces,
@@ -712,6 +713,7 @@ export default function MapPage() {
   useEffect(()=>{if(!isHousingMode)clearHousingArea();},[isHousingMode]);
   useEffect(()=>()=>{areaRequestRef.current++;},[]);
   const isFoodMode = verticalMode === 'food';
+  const isCommonMode = location.pathname === '/map' && !verticalMode && category === 'all';
   const discoveryNeedle = query.trim();
   const viewportReady = Boolean(viewport);
   // Search and housing queries have no spatial parameters. Panning should
@@ -1301,7 +1303,33 @@ export default function MapPage() {
           }))
         : getPlacesInBounds(boundsParams, { signal: controller.signal });
 
-      boundsRequest
+      // All means all categories, not only the generic POI page. The latter
+      // is ranked by rating and can crowd out housing. Use the existing
+      // public, lifecycle-filtered housing endpoint for real price metadata,
+      // in the SAME bounded area. Preserve the ordinary pagination cursor.
+      const { west, south, east, north } = boundsParams;
+      const canSupplementHousing = isCommonMode &&
+        east > west && north > south && east - west <= 0.6 && north - south <= 0.6 &&
+        west >= -180 && east <= 180 && south >= -90 && north <= 90;
+      const mixedRequest = canSupplementHousing
+        ? Promise.all([
+            boundsRequest,
+            getHousingListings({ west, south, east, north, limit: 100, offset: 0 },
+              { signal: controller.signal }).catch(error => {
+                if (active && error?.name !== 'AbortError') {
+                  console.warn('[Hola Maps] common housing supplement unavailable:', error?.message);
+                }
+                return null;
+              })
+          ]).then(([data, housingData]) => {
+            const properties = Array.isArray(housingData?.items)
+              ? housingData.items.filter(place => place?.categorySlug === 'bat-dong-san')
+              : [];
+            return { ...data, items: mergeUniquePlaces([properties, Array.isArray(data?.items) ? data.items : []]) };
+          })
+        : boundsRequest;
+
+      mixedRequest
         .then((data) => {
           if (!active) return;
 
@@ -1354,6 +1382,7 @@ export default function MapPage() {
     category,
     minRating,
     verticalMode,
+    isCommonMode,
     housingFilterSignature
   ]);
 
@@ -1584,7 +1613,10 @@ export default function MapPage() {
     [sidebarPlaces, visiblePlaceCount]
   );
 
-  const virtualRowHeight = mobileV10 ? (isHousingMode ? 174 : 132) : (isHousingMode ? 144 : 116);
+  const mixedHousingRows = isCommonMode && filteredPlaces.some(place => place.housing);
+  const virtualRowHeight = mobileV10
+    ? (isHousingMode ? 174 : mixedHousingRows ? 156 : 132)
+    : (isHousingMode || mixedHousingRows ? 144 : 116);
   const virtualStartIndex = Math.max(
     0,
     Math.floor(listScrollTop / virtualRowHeight) - VIRTUAL_LIST_OVERSCAN
@@ -1604,6 +1636,25 @@ export default function MapPage() {
     () => places.find((place) => String(place.id) === String(selectedId)) || null,
     [places, selectedId]
   );
+
+  // A generic result (search/nearby/deep link) may not have housing details.
+  // Fetch only the selected public listing, never its private contact.
+  const selectedHousingId = location.pathname === '/map' && !isHousingMode &&
+    selectedPlace?.categorySlug === 'bat-dong-san' && !selectedPlace.housing
+    ? selectedPlace.id : null;
+  useEffect(() => {
+    if (!selectedHousingId) return undefined;
+    const controller = new AbortController();
+    let active = true;
+    getHousingListing(selectedHousingId, { signal: controller.signal })
+      .then(place => {
+        if (!active || String(place?.id) !== String(selectedHousingId) || !place.housing) return;
+        setPlaces(current => current.map(item => String(item.id) === String(selectedHousingId)
+          ? { ...item, ...place, phone: null } : item));
+      })
+      .catch(() => {}); // The generic public card remains usable if unavailable.
+    return () => { active = false; controller.abort(); };
+  }, [selectedHousingId]);
 
   // Keep just one foreground surface on mobile.
   useEffect(() => {
@@ -3003,7 +3054,7 @@ export default function MapPage() {
         areaVertices={areaVertices}
         onAreaPoint={(point)=>{if(!areaBusy)setAreaVertices(previous=>previous.length>=24?previous:[...previous,point]);}}
         places={mapPlaces}
-        showHousingPrices={isHousingMode}
+        showHousingPrices={isHousingMode || isCommonMode || (location.pathname === '/map' && category === 'bat-dong-san')}
         selectedPlaceId={selectedId}
         hoveredPlaceId={hoveredPlaceId}
         onSelectPlace={togglePlaceSelection}
@@ -3023,6 +3074,7 @@ export default function MapPage() {
           : ''}
       />
 
+      {mobileV10 && <div id="hm-mobile-location-slot" className="hm-mobile-location-slot" />}
       {areaDrawing && isHousingMode && <div className="hm-area-drawing-toolbar" role="region" aria-label="Khoanh vùng bất động sản">
         <b>Khoanh vùng tìm bất động sản</b><p>Chạm bản đồ để thêm 3–24 đỉnh, nối theo thứ tự. {areaVertices.length}/24 đỉnh.</p>
         {areaError&&<p role="alert">{areaError}</p>}
@@ -3456,7 +3508,7 @@ export default function MapPage() {
           </button>
           {mobileV10 && (
             <>
-              <Link className={'hm-mobile-mode-chip' + (!isHousingMode && !isFoodMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung"><MapIcon size={16} /> Chung</Link>
+              <Link className={'hm-mobile-mode-chip hm-mobile-mode-all' + (isCommonMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung — tất cả địa điểm" aria-current={isCommonMode ? 'page' : undefined}><MapIcon size={16} /> Tất cả</Link>
               <Link className={'hm-mobile-mode-chip' + (isHousingMode ? ' active' : '')} to="/map?vertical=housing&category=bat-dong-san" aria-label="Bản đồ bất động sản"><House size={16} /> Nhà đất</Link>
               <Link className={'hm-mobile-mode-chip' + (isFoodMode && category !== 'cafe' ? ' active' : '')} to="/map?vertical=food&category=an-uong"><UtensilsCrossed size={16} /> Quán ăn</Link>
               <Link className={'hm-mobile-mode-chip' + (isFoodMode && category === 'cafe' ? ' active' : '')} to="/map?vertical=food&category=cafe"><Coffee size={16} /> Cafe</Link>
@@ -3790,7 +3842,7 @@ export default function MapPage() {
                 type="button"
                 style={{ top: index * virtualRowHeight, height: virtualRowHeight }}
                 aria-posinset={index + 1}
-                aria-setsize={listPagination.total || sidebarPlaces.length}
+                aria-setsize={Math.max(listPagination.total || 0, sidebarPlaces.length)}
                 ref={(node) => {
                   const key = String(place.id);
                   if (node) placeRowRefs.current.set(key, node);
@@ -3867,7 +3919,7 @@ export default function MapPage() {
                     )}
                   </span>
                   <em>{place.address || 'Hòa Lạc, Hà Nội'}</em>
-                  {isHousingMode && place.housing && (
+                  {(isHousingMode || isCommonMode) && place.housing && (
                     <span className="hm-housing-row">
                       <strong>{formatHousingPrice(place.housing)}</strong>
                       {place.housing.areaM2 && <i>{place.housing.areaM2} m²</i>}
@@ -4016,7 +4068,7 @@ export default function MapPage() {
         const rating = Number(selectedPlace.rating || 0);
         const hasRating = Number.isFinite(rating) && rating > 0;
         const compactInspector = location.pathname === '/map';
-        const housingInfo = isHousingMode ? selectedPlace.housing : null;
+        const housingInfo = (isHousingMode || compactInspector) ? selectedPlace.housing : null;
         const reviewCount = Math.max(0, Number(selectedPlace.reviews) || 0);
 
         return (
@@ -4156,7 +4208,7 @@ export default function MapPage() {
               </div>
               )}
 
-              {isHousingMode && selectedPlace.housing && (
+              {housingInfo && (
                 <div className="hm-inspector-housing">
                   <div className="hm-inspector-housing-head">
                     <span className={'status ' + String(selectedPlace.housing.availabilityStatus || 'UNKNOWN').toLowerCase()}>
@@ -4190,7 +4242,7 @@ export default function MapPage() {
                 </div>
               )}
 
-              {isHousingMode && selectedPlace.housing && (
+              {housingInfo && (
                 <HousingContactReveal
                   key={selectedPlace.id}
                   placeId={selectedPlace.id}
