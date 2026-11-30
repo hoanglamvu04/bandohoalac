@@ -83,9 +83,10 @@ test('V10 filter dialog opens independently and closes on Escape or results',asy
   const dialog=page.getByRole('dialog',{name:'Bộ lọc địa điểm'});
   await expect(dialog).toBeVisible();
   await expect(page.locator('.hm-mobile-filter-modal')).toBeVisible();
-  await dialog.locator('.hm-filter-select').first().locator('summary').click();
-  await dialog.getByRole('option',{name:'Cafe',exact:true}).click();
-  await expect(dialog.locator('.hm-filter-select').first().locator('summary')).toContainText('Cafe');
+  const cafe=dialog.getByRole('group',{name:'Loại ăn uống'}).getByRole('button',{name:'Cafe',exact:true});
+  await cafe.click();
+  await expect(cafe).toHaveAttribute('aria-pressed','true');
+  await expect(dialog.locator('.hm-mobile-filter-active')).toContainText('Cafe');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await trigger.click();
@@ -283,4 +284,61 @@ test('V11 list layers shortcut uses same independent picker without replacing th
   await dialog.getByRole('button',{name:'Đóng lớp bản đồ',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await expect(rail.getByRole('button',{name:'Địa điểm',exact:true})).toHaveAttribute('aria-pressed','true');
+});
+
+for(const width of [320,390,430]){
+  test('V11.1 filter tiles retain state and sticky actions at '+width,async({page})=>{
+    await page.setViewportSize({width,height:844});await mock(page);
+    await page.goto('/map?vertical=food');
+    await page.getByRole('button',{name:'Mở bộ lọc địa điểm'}).click();
+    const dialog=page.getByRole('dialog',{name:'Bộ lọc địa điểm'});
+    const food=dialog.getByRole('group',{name:'Loại ăn uống'});
+    const rating=dialog.getByRole('group',{name:'Đánh giá'});
+    const sort=dialog.getByRole('group',{name:'Sắp xếp'});
+    const reset=dialog.getByRole('button',{name:'Đặt lại',exact:true});
+    const results=dialog.getByRole('button',{name:'Xem kết quả'});
+    await expect(reset).toBeDisabled();
+    await food.getByRole('button',{name:'Cafe',exact:true}).click();
+    await rating.getByRole('button',{name:'★ 4.5+',exact:true}).click();
+    await sort.getByRole('button',{name:'Mới cập nhật',exact:true}).click();
+    await expect(dialog.locator('.hm-mobile-filter-context')).toContainText('3 bộ lọc đang bật');
+    await expect(page).toHaveURL(/rating=4.5/);
+    await expect(page).toHaveURL(/sort=recent/);
+    await expect(sort.getByRole('button',{name:'Gần vị trí tôi'})).toBeDisabled();
+    await expect(results).toBeInViewport({ratio:1});
+    const bounds=await dialog.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+    await reset.click();
+    await expect(dialog).toBeVisible();
+    await expect(rating.getByRole('button',{name:'Mọi đánh giá'})).toHaveAttribute('aria-pressed','true');
+    await expect(sort.getByRole('button',{name:'Phù hợp'})).toHaveAttribute('aria-pressed','true');
+    await expect(reset).toBeDisabled();
+    await results.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.hm-sidebar-v6')).toHaveClass(/open/);
+  });
+}
+test('V11.1 tool cards keep their real accordion actions and readable icons',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await mock(page);
+  await page.goto('/map');
+  await page.locator('.hm-mobile-list-toggle').click();
+  const rail=page.locator('.hm-sidebar-v6');
+  await rail.getByRole('button',{name:'Công cụ',exact:true}).click();
+  const tools=rail.locator('#hm-sidebar-tools');
+  const area=tools.locator('.hm-tool-area');
+  await expect(area.locator('summary')).toBeVisible();
+  const swatch=area.locator('.hm-tool-symbol');
+  expect((await swatch.boundingBox()).width).toBe(48);
+  await area.locator('summary').click();
+  await expect(area).toHaveAttribute('open','');
+  await expect(area.getByRole('button',{name:'Thống kê vùng này'})).toBeVisible();
+  await area.locator('summary').click();
+  await expect(area).not.toHaveAttribute('open','');
+  const saved=tools.getByTestId('saved-map-views');
+  await expect(saved.locator('.hm-mobile-tool-meta')).toHaveText('Chưa lưu góc nhìn');
+  await saved.locator('summary').click();
+  await expect(saved.getByRole('button',{name:'Lưu góc nhìn hiện tại'})).toBeVisible();
+  await tools.getByRole('button',{name:/Khám phá theo phút lái xe/}).click();
+  await expect(tools.getByRole('group',{name:'Giới hạn thời gian lái xe'})).toBeVisible();
 });

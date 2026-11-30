@@ -963,3 +963,257 @@
   body.public-map-v10 .hm-mobile-layers-panel { padding-inline: 10px; }
   body.public-map-v10 .hm-mobile-overlay-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
+
+/* HOLA-P1-138.04: use V11's blue check, pastel icon tiles and white
+   sheet surfaces throughout the public mobile filter and tools only. */
+@media (max-width:760px) {
+  body.public-map-v10 .hm-mobile-filter-backdrop { background:rgba(15,23,42,.40); }
+  body.public-map-v10 .hm-mobile-filter-modal > .hm-filter-popover {
+    border-radius:22px 22px 0 0 !important;
+    border:0 !important;
+    padding:0 16px calc(12px + env(safe-area-inset-bottom,0px)) !important;
+    max-height:min(86dvh,calc(var(--app-visual-height,100dvh) - 12px)) !important;
+    box-shadow:0 -6px 24px #0f172a24 !important;
+    scrollbar-gutter:auto;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    color:#1e293b;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-head {
+    padding:8px 0!important;
+    margin:0 0 8px!important;
+    border-bottom:0!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-head strong {
+    font-size:19px!important;
+    line-height:1.3;
+    font-weight:650;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-head > button {
+    flex:0 0 44px;
+    min-width:44px;
+    background:#f1f5f9!important;
+    color:#475569!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-context {
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    margin:0 0 12px;
+    padding:12px;
+    background:#f2f6fc;
+    border:1px solid #e1eaf7;
+    border-radius:14px;
+  }
+  body.public-map-v10 .hm-mobile-filter-context-icon {
+    display:grid;
+    place-items:center;
+    width:38px;
+    height:38px;
+    flex:0 0 38px;
+    border-radius:11px;
+    color:#145fc3;
+    background:#e0edff;
+  }
+  body.public-map-v10 .hm-mobile-filter-context > div { min-width:0; flex:1; display:grid; gap:3px; }
+  body.public-map-v10 .hm-mobile-filter-context strong { font-size:15px; line-height:1.35; color:#1e293b; }
+  body.public-map-v10 .hm-mobile-filter-context small { font-size:12px; line-height:1.4; color:#64748b; }
+  body.public-map-v10 .hm-mobile-filter-active { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+  body.public-map-v10 .hm-mobile-filter-active > span {
+    padding:4px 8px; border-radius:16px; background:#fff; color:#145fc3;
+    border:1px solid #cfe0f6; font-size:12px; line-height:1.3; overflow-wrap:anywhere;
+  }
+  body.public-map-v10 .hm-mobile-filter-section {
+    min-width:0;
+    padding:12px 0;
+    border-top:1px solid #e2e8f0;
+  }
+  body.public-map-v10 .hm-mobile-filter-section h3 {
+    margin:0 0 12px; color:#1e293b; font-size:16px; line-height:1.3; font-weight:650;
+  }
+  body.public-map-v10 .hm-mobile-filter-tiles {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 5px;
+  }
+  body.public-map-v10 .hm-mobile-filter-tiles.category-tiles { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  body.public-map-v10 .hm-mobile-filter-tile {
+    display:flex!important;
+    flex-direction:column;
+    justify-content:flex-start;
+    align-items:center;
+    gap:7px;
+    min-width:0;
+    min-height:44px;
+    width:100%;
+    padding:2px 1px;
+    border:0!important;
+    border-radius:12px;
+    box-shadow:none!important;
+    background:transparent!important;
+    color:#334155!important;
+    font-size:13px!important;
+    font-weight:550;
+    line-height:1.3;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    text-align:center;
+  }
+  body.public-map-v10 .hm-mobile-filter-tile[aria-pressed=true] { color:#145fc3!important; font-weight:650; }
+  body.public-map-v10 .hm-mobile-filter-tile:disabled { opacity:.48; cursor:not-allowed; }
+  body.public-map-v10 .hm-mobile-filter-swatch {
+    position:relative; box-sizing:border-box; display:grid; place-items:center;
+    width:51px; height:51px; flex:0 0 51px; border-radius:13px;
+    background:var(--hm-filter-tile-bg,#eef2f7); color:var(--hm-filter-tile-icon,#475569);
+    border:2px solid transparent;
+  }
+  body.public-map-v10 .hm-mobile-filter-tile:is(.tone-blue,.tone-cyan) { --hm-filter-tile-bg:#e7f2fb; --hm-filter-tile-icon:#2878a5; }
+  body.public-map-v10 .hm-mobile-filter-tile:is(.tone-green,.tone-emerald,.tone-teal) { --hm-filter-tile-bg:#e9f3ec; --hm-filter-tile-icon:#347354; }
+  body.public-map-v10 .hm-mobile-filter-tile:is(.tone-gold,.tone-amber,.tone-orange,.tone-food) { --hm-filter-tile-bg:#fff1dc; --hm-filter-tile-icon:#a66712; }
+  body.public-map-v10 .hm-mobile-filter-tile:is(.tone-red,.tone-rose) { --hm-filter-tile-bg:#fceceb; --hm-filter-tile-icon:#bc3e37; }
+  body.public-map-v10 .hm-mobile-filter-tile:is(.tone-violet,.tone-purple) { --hm-filter-tile-bg:#f0edfc; --hm-filter-tile-icon:#7257c8; }
+  body.public-map-v10 .hm-mobile-filter-tile[aria-pressed=true] > .hm-mobile-filter-swatch {
+    border-color:#1467d5; box-shadow:0 0 0 2px #e0edff;
+  }
+  body.public-map-v10 .hm-mobile-filter-search {
+    display:flex; align-items:center; gap:8px; padding:0 10px; margin-bottom:12px;
+    min-height:44px; background:#f7f9fc; border:1px solid #dce4ed; border-radius:10px; color:#64748b;
+  }
+  body.public-map-v10 .hm-mobile-filter-search input {
+    flex:1; min-width:0; width:100%; background:transparent; border:0; outline:none; color:#1e293b;
+  }
+  body.public-map-v10 .hm-mobile-filter-more {
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    min-height:44px; width:100%; padding:5px; border:0; background:transparent;
+    color:#145fc3; font-size:13px; font-weight:600;
+  }
+  body.public-map-v10 .hm-mobile-filter-more[aria-expanded=true] svg { transform:rotate(180deg); }
+  body.public-map-v10 .hm-mobile-filter-empty { color:#64748b; font-size:13px; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-grid:has(.hm-mobile-filter-section) {
+    gap:0!important;
+  }
+
+  /* Housing has more criteria; keep the existing compact searchable selects
+     rather than forcing long price/area lists into dozens of tiles. */
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-field > span {
+    color:#475569!important;
+    font-size:13px!important;
+    font-weight:600;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-select > summary {
+    display:grid!important;
+    grid-template-columns:34px minmax(0,1fr) 16px!important;
+    gap:8px!important;
+    align-items:center;
+    padding:7px 9px!important;
+    background:#f8fafc!important;
+    border:1px solid #dce4ed!important;
+    border-radius:12px!important;
+    color:#1e293b!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-summary-icon {
+    display:grid!important; place-items:center; width:34px; height:34px;
+    color:#145fc3; background:#eaf2ff; border-radius:9px;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-select[open] > summary {
+    border-color:#1467d5!important;
+    box-shadow:0 0 0 2px #e0edff!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-select-options button.active {
+    color:#145fc3!important; background:#eaf2ff!important; border-color:#cfe0f6!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-mode-card.housing {
+    background:#eff6ff!important; color:#145fc3!important; border-color:#d6e6fa!important;
+    border-radius:14px!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-halo-filter-slot { margin:10px 0!important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-halo-filter-link {
+    background:#f5f3ff!important; border:1px solid #e5e0f9!important;
+    border-radius:14px!important; padding:10px!important; color:#4c4590!important; box-shadow:none!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-halo-filter-icon {
+    width:42px!important; height:42px!important; flex:0 0 42px!important;
+    color:#7257c8!important; background:#ece8fc!important; border-radius:12px!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-halo-filter-copy strong { font-size:15px!important; color:#1e293b!important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-halo-filter-copy small { font-size:12px!important; color:#64748b!important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-footer {
+    display:flex!important; flex-wrap:wrap; gap:8px; bottom:0; background:#fff!important;
+    border-top:1px solid #e2e8f0!important; padding:9px 0 2px!important; margin-top:8px!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-footer > span { flex:1 0 100%; color:#64748b!important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-footer > button {
+    border-radius:12px!important; min-height:44px!important; font-size:14px!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-mobile-filter-reset {
+    flex:0 0 32%; color:#145fc3!important; background:#f1f5f9!important; border-color:#dce4ed!important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-mobile-filter-reset:disabled { opacity:.45; cursor:not-allowed; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-results-button { flex:1 1 0!important; }
+  body.public-map-v10 .hm-mobile-filter-modal button:focus-visible { outline:2px solid #1467d5; outline-offset:2px; }
+
+  /* Same visual system for accordion tools, while retaining their native
+     open/close state, requests, result panels and keyboard interaction. */
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs {
+    background:#f1f5f9!important; border-radius:14px!important; padding:4px!important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs button.active {
+    border:1px solid #cfe0f6!important; border-radius:10px!important;
+    background:#fff!important; color:#145fc3!important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6 .hm-sidebar-tools {
+    padding:12px 14px!important; scrollbar-gutter:auto;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools .hm-sidebar-intro {
+    display:flex; align-items:center; gap:10px; padding:10px 0 15px!important; color:#1e293b;
+  }
+  body.public-map-v10 .hm-mobile-tool-intro-icon {
+    display:grid; place-items:center; width:44px; height:44px; flex:0 0 44px;
+    border-radius:13px; background:#eaf2ff; color:#145fc3;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-intro strong { font-size:17px!important; line-height:1.3; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-intro p { font-size:13px!important; line-height:1.4; color:#64748b!important; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools > :is(.hm-spatial-panel,.hm-housing-intel,.hm-travel-discovery) {
+    margin:0 0 10px!important; border:1px solid #e2e8f0!important; border-radius:16px!important;
+    background:#fff!important; box-shadow:none!important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools > :is(details[open],section:has(>button[aria-expanded=true])) {
+    border-color:#b9d3f6!important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-summary,.hm-housing-intel-heading,.hm-travel-heading) {
+    display:grid!important; grid-template-columns:48px minmax(0,1fr) 18px!important;
+    align-items:center; gap:10px!important; padding:12px!important; min-height:78px!important;
+    color:#1e293b!important; background:#fff!important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-summary,.hm-housing-intel-heading,.hm-travel-heading) > span:nth-child(2) {
+    min-width:0; display:grid; gap:3px; text-align:left;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-summary,.hm-housing-intel-heading,.hm-travel-heading) strong {
+    color:#1e293b!important; font-size:16px!important; font-weight:650!important; line-height:1.3!important; overflow-wrap:anywhere;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-summary,.hm-housing-intel-heading,.hm-travel-heading) small {
+    color:#64748b!important; font-size:13px!important; font-weight:450!important; line-height:1.4!important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-symbol,.hm-travel-heading-icon) {
+    width:48px!important; height:48px!important; display:grid!important; place-items:center;
+    flex:0 0 48px!important; border-radius:13px!important; background:#e9f3ec!important; color:#347354!important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools .hm-tool-symbol.amber { background:#fff1dc!important; color:#a66712!important; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools [data-testid="saved-map-views"] .hm-tool-symbol { background:#f0edfc!important; color:#7257c8!important; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools .hm-travel-heading-icon { background:#e7f2fb!important; color:#2878a5!important; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools [data-testid="housing-intelligence"] .hm-housing-intel-heading > svg:first-child {
+    box-sizing:border-box; width:48px; height:48px; padding:12px; background:#eaf2ff; color:#145fc3; border-radius:13px;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-symbol,.hm-travel-heading-icon) > svg { width:24px; height:24px; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools .hm-mobile-tool-meta {
+    justify-self:start; max-width:100%; padding:3px 7px; border-radius:6px;
+    color:#145fc3; background:#eff6ff; font-size:11px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-chevron,.hm-travel-heading > svg:last-child,.hm-housing-intel-heading > svg:last-child) { color:#64748b!important; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-summary,.hm-housing-intel-heading,.hm-travel-heading):focus-visible { outline:2px solid #1467d5; outline-offset:-3px; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-spatial-panel,.hm-housing-intel-body,.hm-travel-body) :is(input,select) { font-size:16px!important; min-height:44px; max-width:100%; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-spatial-panel,.hm-housing-intel-body,.hm-travel-body) button { min-height:44px; }
+}
+@media(max-width:359px) {
+  body.public-map-v10 .hm-mobile-filter-modal > .hm-filter-popover { padding-inline:10px!important; }
+  body.public-map-v10 .hm-mobile-filter-tiles.category-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-summary,.hm-housing-intel-heading,.hm-travel-heading) { gap:8px!important; padding:10px!important; }
+}

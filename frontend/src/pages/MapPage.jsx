@@ -321,13 +321,69 @@ function MobileFilterSurface({ mobile, onClose, children }) {
   );
 }
 
+// Mobile choices use the same icon tile / blue check visual language as the
+// V11 layer picker. Values and callbacks come from the existing filter schema.
+function MobileFilterTiles({ label, value, options, onChange, searchable, searchPlaceholder }) {
+  const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState('');
+  const categoryField = label === 'Danh mục' || label === 'Loại ăn uống';
+  const ordered = categoryField ? [...options].sort((a,b) => {
+    const priority = ['all','an-uong','cafe','bat-dong-san'];
+    const rank = item => priority.includes(item.value) ? priority.indexOf(item.value) : priority.length;
+    return rank(a)-rank(b);
+  }) : options;
+  const canExpand = ordered.length > 8;
+  const needle = normalizePlaceCategory(search);
+  const chosen = ordered.find(option => String(option.value) === String(value));
+  let shown = expanded ? ordered : ordered.slice(0,8);
+  if (!expanded && chosen && !shown.includes(chosen)) shown = [...shown.slice(0,7),chosen];
+  if (expanded && needle) shown = shown.filter(option => normalizePlaceCategory(option.label).includes(needle));
+  function visual(option) {
+    if (categoryField) {
+      if (option.value === 'all') return {icon:MapIcon,tone:'blue'};
+      return getPlaceCategoryVisual({categorySlug:option.value,category:option.label});
+    }
+    if (label === 'Đánh giá') return {icon:Star,tone:'gold'};
+    return {icon:({relevant:Sparkles,nearest:Navigation,rating:Star,recent:Clock3})[option.value] || SlidersHorizontal,tone:option.value === 'rating' ? 'gold' : 'blue'};
+  }
+  return <section className="hm-mobile-filter-section">
+    <h3>{label}</h3>
+    {expanded && searchable && <div className="hm-mobile-filter-search">
+      <Search size={16} aria-hidden="true"/>
+      <input value={search} onChange={event=>setSearch(event.target.value)}
+        placeholder={searchPlaceholder} aria-label={searchPlaceholder}/>
+    </div>}
+    <div className={'hm-mobile-filter-tiles' + (categoryField ? ' category-tiles' : '')} role="group" aria-label={label}>
+      {shown.map(option=>{
+        const active=String(option.value)===String(value);
+        const {icon:Icon,tone}=visual(option);
+        return <button type="button" key={String(option.value)} aria-pressed={active}
+          disabled={option.disabled} className={'hm-mobile-filter-tile tone-'+tone}
+          onClick={()=>onChange(option.value)}>
+          <span className="hm-mobile-filter-swatch">
+            <Icon size={22} strokeWidth={1.8} aria-hidden="true"/>
+            {active && <span className="hm-mobile-layer-check" aria-hidden="true"><Check size={12}/></span>}
+          </span>
+          <span>{option.label}</span>
+        </button>;
+      })}
+    </div>
+    {shown.length===0 && <p className="hm-mobile-filter-empty">Không tìm thấy lựa chọn phù hợp.</p>}
+    {canExpand && <button type="button" className="hm-mobile-filter-more" aria-expanded={expanded}
+      onClick={()=>{setExpanded(!expanded);setSearch('');}}>
+      {expanded ? 'Thu gọn danh mục' : 'Xem tất cả danh mục'} <ChevronDown size={15} aria-hidden="true"/>
+    </button>}
+  </section>;
+}
+
 function MapFilterSelect({
   label,
   value,
   options,
   onChange,
   searchable = false,
-  searchPlaceholder = 'Tìm lựa chọn...'
+  searchPlaceholder = 'Tìm lựa chọn...',
+  mobileTiles = false
 }) {
   const detailsRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -345,6 +401,12 @@ function MapFilterSelect({
     detailsRef.current?.removeAttribute('open');
   }
 
+  if (mobileTiles) return <MobileFilterTiles label={label} value={value} options={options}
+    onChange={onChange} searchable={searchable} searchPlaceholder={searchPlaceholder}/>;
+
+  const FieldIcon = label === 'Đánh giá' ? Star : label === 'Sắp xếp' ? SlidersHorizontal
+    : label.includes('Giá') ? Building2 : label.includes('Diện tích') ? MapIcon
+      : label.includes('FPT') ? Navigation : label === 'Tình trạng' ? BadgeCheck : House;
   return (
     <div className="hm-filter-field hm-filter-select-field">
       <span>{label}</span>
@@ -356,6 +418,7 @@ function MapFilterSelect({
         }}
       >
         <summary>
+          <span className="hm-filter-summary-icon" hidden><FieldIcon size={17} aria-hidden="true"/></span>
           <strong>{selected?.label || 'Chọn'}</strong>
           <ChevronDown size={14} />
         </summary>
@@ -3252,9 +3315,22 @@ export default function MapPage() {
                     onClick={() => setFilterMenuOpen(false)}
                     aria-label="Đóng bộ lọc"
                   >
-                    <X size={16} />
+                    <X size={mobileV10 ? 23 : 16} />
                   </button>
                 </div>
+
+                {mobileV10 && <div className="hm-mobile-filter-context" role="status">
+                  <span className="hm-mobile-filter-context-icon"><SlidersHorizontal size={19} aria-hidden="true"/></span>
+                  <div>
+                    <strong>{advancedFilterCount ? advancedFilterCount + ' bộ lọc đang bật' : 'Tìm theo nhu cầu'}</strong>
+                    <small>{advancedFilterCount ? 'Điều chỉnh tiêu chí để tìm chính xác hơn.' : 'Chọn tiêu chí phù hợp để khám phá khu vực.'}</small>
+                    {!isHousingMode && advancedFilterCount > 0 && <div className="hm-mobile-filter-active">
+                      {category !== 'all' && <span>{categoryBySlug.get(category)?.name || (category === 'cafe' ? 'Cafe' : category === 'an-uong' ? 'Quán ăn' : category)}</span>}
+                      {minRating && <span>★ {minRating}+</span>}
+                      {sortMode !== 'relevant' && <span>{({nearest:'Gần vị trí tôi',rating:'Đánh giá cao',recent:'Mới cập nhật'})[sortMode] || 'Sắp xếp riêng'}</span>}
+                    </div>}
+                  </div>
+                </div>}
 
                 {isHousingMode ? (
                   <div className="hm-filter-mode-card housing">
@@ -3264,6 +3340,7 @@ export default function MapPage() {
                 ) : (
                   <MapFilterSelect
                     label={isFoodMode ? 'Loại ăn uống' : 'Danh mục'}
+                    mobileTiles={mobileV10}
                     value={category}
                     searchable={!isFoodMode}
                     searchPlaceholder="Tìm danh mục..."
@@ -3446,6 +3523,7 @@ export default function MapPage() {
                 <div className="hm-filter-popover-grid">
                   <MapFilterSelect
                     label="Đánh giá"
+                    mobileTiles={mobileV10 && !isHousingMode}
                     value={minRating}
                     options={[
                       { value: '', label: 'Mọi đánh giá' },
@@ -3457,6 +3535,7 @@ export default function MapPage() {
 
                   <MapFilterSelect
                     label="Sắp xếp"
+                    mobileTiles={mobileV10 && !isHousingMode}
                     value={sortMode}
                     options={[
                       { value: 'relevant', label: 'Phù hợp' },
@@ -3483,12 +3562,14 @@ export default function MapPage() {
                       ? advancedFilterCount + ' bộ lọc nâng cao đang bật'
                       : 'Chưa có bộ lọc nâng cao'}
                   </span>
-                  {advancedFilterCount > 0 && (
+                  {(mobileV10 || advancedFilterCount > 0) && (
                     <button
                       type="button"
+                      className={mobileV10 ? 'hm-mobile-filter-reset' : undefined}
+                      disabled={!advancedFilterCount}
                       onClick={() => {
                         clearAdvancedFilters();
-                        setFilterMenuOpen(false);
+                        if (!mobileV10) setFilterMenuOpen(false);
                       }}
                     >
                       Đặt lại
@@ -3755,7 +3836,10 @@ export default function MapPage() {
         </nav>
         <section id="hm-sidebar-tools" className="hm-sidebar-tools hm-sidebar-pane"
           aria-label="Công cụ bản đồ" hidden={sidebarTab !== 'tools'}>
-          <div className="hm-sidebar-intro"><strong>Khám phá thông minh</strong><p>Chọn công cụ phù hợp với nhu cầu của bạn.</p></div>
+          <div className="hm-sidebar-intro">
+            {mobileV10 && <span className="hm-mobile-tool-intro-icon"><Sparkles size={22} aria-hidden="true"/></span>}
+            <div><strong>Khám phá thông minh</strong><p>Chọn công cụ phù hợp với nhu cầu của bạn.</p></div>
+          </div>
           {marketGrid&&<button type="button" className="hm-sidebar-draw-button" onClick={()=>setMarketGrid(null)}>Tắt lớp lưới giá</button>}
           {isHousingMode && (
           <HousingIntelligencePanel
@@ -3772,9 +3856,9 @@ export default function MapPage() {
           <button className="hm-sidebar-draw-button" type="button" onClick={()=>{clearHousingArea();setAreaDrawing(true);setLeftOpen(false);}}><MapIcon size={18}/> Vẽ vùng tìm bất động sản <ChevronRight size={16}/></button>
           <HousingAreaResults result={areaResult} onClear={clearHousingArea}/>
         </div>}
-        {!inEmbed&&<AreaProfile viewport={viewport}/>}
-        {!inEmbed&&<LocalActivityFeed mapData={mapData} viewport={viewport}/>}
-        {!inEmbed && <MapSavedViews activeLayers={activeLayers} validLayers={LAYERS.map(x=>x.type)} onRestoreLayers={setActiveLayers}/>}
+        {!inEmbed&&<AreaProfile viewport={viewport} mobile={mobileV10}/>}
+        {!inEmbed&&<LocalActivityFeed mapData={mapData} viewport={viewport} mobile={mobileV10}/>}
+        {!inEmbed && <MapSavedViews activeLayers={activeLayers} validLayers={LAYERS.map(x=>x.type)} onRestoreLayers={setActiveLayers} mobile={mobileV10}/>}
         <TravelTimeDiscovery
           defaultCategory={isHousingMode ? 'bat-dong-san' : isFoodMode ? 'an-uong' : 'all'}
           onChoose={openTravelTimeResult}

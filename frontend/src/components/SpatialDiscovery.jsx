@@ -29,7 +29,7 @@ export function RouteNearbyPlaces({route}){
  </details>;
 }
 
-export function AreaProfile({viewport}){
+export function AreaProfile({viewport,mobile=false}){
  const [result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const sequence=useRef(0);
  useEffect(()=>()=>{sequence.current++;},[]);
@@ -42,7 +42,7 @@ export function AreaProfile({viewport}){
   }catch(e){if(id===sequence.current)setError(e.response?.data?.error||'Hãy phóng to khu vực cần xem.');}
   finally{if(id===sequence.current)setBusy(false);}
  }
- return <details className="hm-spatial-panel"><summary className="hm-tool-summary"><span className="hm-tool-symbol"><ChartNoAxesColumnIncreasing size={18}/></span><span><strong>Hồ sơ vùng đang xem</strong><small>Thống kê địa điểm trong khu vực</small></span><ChevronDown size={16} className="hm-tool-chevron"/></summary><p>Đếm địa điểm công khai theo danh mục trong khung bản đồ tại lúc tra cứu.</p><button type="button" onClick={load} disabled={busy||!viewport}>{busy?'Đang tải…':'Thống kê vùng này'}</button>{error&&<p role="alert">{error}</p>}{result&&<><p>{result.notice}</p><div className="hm-area-summary-grid">{result.items.map(x=><div key={x.slug}><span>{x.name}</span><b>{x.count}</b></div>)}</div></>}</details>;
+ return <details className="hm-spatial-panel hm-tool-area"><summary className="hm-tool-summary"><span className="hm-tool-symbol"><ChartNoAxesColumnIncreasing size={18}/></span><span><strong>Hồ sơ vùng đang xem</strong><small>Thống kê địa điểm trong khu vực</small>{mobile&&result&&<span className="hm-mobile-tool-meta">{result.items.length} danh mục đã tra cứu</span>}</span><ChevronDown size={16} className="hm-tool-chevron"/></summary><p>Đếm địa điểm công khai theo danh mục trong khung bản đồ tại lúc tra cứu.</p><button type="button" onClick={load} disabled={busy||!viewport}>{busy?'Đang tải…':'Thống kê vùng này'}</button>{error&&<p role="alert">{error}</p>}{result&&<><p>{result.notice}</p><div className="hm-area-summary-grid">{result.items.map(x=><div key={x.slug}><span>{x.name}</span><b>{x.count}</b></div>)}</div></>}</details>;
 }
 
 export function HousingAreaResults({result,onClear}){
@@ -50,7 +50,7 @@ export function HousingAreaResults({result,onClear}){
  return <div className="hm-spatial-panel"><b>Kết quả khoanh vùng · {result.meta?.total??result.items.length} tin</b><p>Hiển thị tối đa 30 tin phù hợp bộ lọc lúc tra cứu.</p><button type="button" onClick={onClear}>Xóa vùng</button><ul>{result.items.map(x=><li key={x.id}><Link to={'/place/'+x.id}>{x.name}</Link></li>)}</ul>{result.items.length===0&&<p>Chưa có tin phù hợp.</p>}</div>;
 }
 
-export function LocalActivityFeed({mapData,viewport}){
+export function LocalActivityFeed({mapData,viewport,mobile=false}){
  const [kind,setKind]=useState('ALL'),[areaData,setAreaData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const request=useRef(null);
  useEffect(()=>()=>request.current?.abort(),[]);
@@ -69,7 +69,7 @@ export function LocalActivityFeed({mapData,viewport}){
    finally{if(!controller.signal.aborted)setBusy(false);}
  }
  const items=localActivityItems(areaData||mapData,kind);
- return <details className="hm-spatial-panel"><summary className="hm-tool-summary"><span className="hm-tool-symbol amber"><TriangleAlert size={18}/></span><span><strong>Sự kiện và cảnh báo địa phương</strong><small>Bảng tin theo khu vực bản đồ</small></span><ChevronDown size={16} className="hm-tool-chevron"/></summary>
+ return <details className="hm-spatial-panel hm-tool-activity"><summary className="hm-tool-summary"><span className="hm-tool-symbol amber"><TriangleAlert size={18}/></span><span><strong>Sự kiện và cảnh báo địa phương</strong><small>Bảng tin theo khu vực bản đồ</small>{mobile&&items.length>0&&<span className="hm-mobile-tool-meta">{items.length} mục đã tải</span>}</span><ChevronDown size={16} className="hm-tool-chevron"/></summary>
  <div className="hm-activity-toolbar"><button type="button" onClick={loadArea} disabled={busy}>{busy?'Đang tải…':'Tải tin trong vùng đang xem'}</button>
  <label>Loại tin<select value={kind} onChange={event=>setKind(event.target.value)}><option value="ALL">Tất cả</option>{ACTIVITY_TYPES.map(type=><option key={type} value={type}>{ACTIVITY_LABELS[type]}</option>)}</select></label></div>
  <p>{areaData?'Theo vùng tại thời điểm bấm tải, kể cả lớp đang tắt.':'Từ các lớp đang hiển thị.'} Hiển thị tối đa 30 mục; không phải nguồn cảnh báo thời gian thực.</p>
