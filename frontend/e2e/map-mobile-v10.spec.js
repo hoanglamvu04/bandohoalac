@@ -228,3 +228,59 @@ test('V10.1 a generic property preview loads public housing item only when selec
   expect(detailCalls).toBe(1);
   expect(privateCalls).toBe(0);
 });
+
+for (const width of [320,390,430]) {
+  test('V11 map layer sheet has reachable styles and all ten toggles at ' + width,async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await mock(page);
+    await page.goto('/map');
+    const open=page.getByRole('button',{name:'Mở lớp bản đồ',exact:true});
+    await expect(open).toBeInViewport({ratio:1});
+    await expect(page.locator('.hm-basemap-switcher')).toHaveCount(0);
+    await open.click();
+    const dialog=page.getByRole('dialog',{name:'Loại bản đồ'});
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal','true');
+    expect((await dialog.boundingBox()).width).toBeLessThanOrEqual(width+1);
+    const styles=dialog.getByRole('group',{name:'Nền bản đồ'});
+    await expect(styles.getByRole('button')).toHaveCount(3);
+    await expect(styles.getByRole('button',{name:'Mặc định',exact:true})).toHaveAttribute('aria-pressed','true');
+    const details=dialog.getByRole('group',{name:'Lớp dữ liệu'});
+    await expect(details.getByRole('button')).toHaveCount(10);
+    const terrain=details.getByRole('button',{name:'Địa hình',exact:true});
+    const initial=await terrain.getAttribute('aria-pressed');
+    await terrain.click();
+    await expect(terrain).toHaveAttribute('aria-pressed',initial==='true'?'false':'true');
+    await dialog.getByRole('button',{name:'Thêm kiểu nền'}).click();
+    await expect(styles.getByRole('button')).toHaveCount(6);
+    await styles.getByRole('button',{name:'Ban đêm',exact:true}).click();
+    await expect(styles.getByRole('button',{name:'Ban đêm',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(styles.getByRole('button',{name:'Mặc định',exact:true})).toHaveAttribute('aria-pressed','false');
+    await dialog.getByRole('button',{name:'Đóng lớp bản đồ',exact:true}).click();
+    await expect(dialog).toHaveCount(0);
+    await open.click();
+    await expect(dialog.getByRole('button',{name:'Ban đêm',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(terrain).toHaveAttribute('aria-pressed',initial==='true'?'false':'true');
+    await styles.getByRole('button',{name:'Mặc định',exact:true}).click();
+    await terrain.click();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await expect(page.locator('.hm-sidebar-v6')).not.toHaveClass(/\bopen\b/);
+  });
+}
+test('V11 list layers shortcut uses same independent picker without replacing the list tab',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  await page.goto('/map');
+  await page.locator('.hm-mobile-list-toggle').click();
+  const rail=page.locator('.hm-sidebar-v6');
+  await expect(rail).toHaveClass(/open/);
+  await rail.getByRole('button',{name:'Lớp bản đồ',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Loại bản đồ'});
+  await expect(dialog).toBeVisible();
+  await expect(rail.locator('#hm-sidebar-layers')).toBeHidden();
+  await dialog.getByRole('button',{name:'Đóng lớp bản đồ',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rail.getByRole('button',{name:'Địa điểm',exact:true})).toHaveAttribute('aria-pressed','true');
+});
