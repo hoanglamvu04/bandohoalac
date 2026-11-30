@@ -18,3 +18,7 @@
 8. Ưu tiên PR nhỏ, bảo toàn chức năng cũ; kiểm thử PG16/PostGIS + frontend/build/E2E/security tương ứng. CI lỗi phải sửa rồi ghi lại kết quả.
 
 **Điểm kiểm tra đầu tiên:** `LUU_Y_CODE/README.md`. **Hợp đồng triển khai production:** `docs/PUBLIC_LAUNCH_P0_RUNBOOK.md`. **Chi tiết giao ca:** `LUU_Y_CODE/QUY_TAC_CHATGPT.md`.
+
+
+### Ngoại lệ triển khai nhanh giao diện (chủ dự án phê duyệt 30/11/2026)
+Với nhiệm vụ UI/CSS/UX thuần frontend HOLA Maps, chủ dự án yêu cầu đưa code lên `main` ngay sau khi rà soát thay đổi, không bắt buộc chờ toàn bộ CI; có thể merge PR sớm hoặc commit fast-forward trực tiếp. Phải ghi rõ kiểm tra nào còn chờ, không bỏ/bypass kiểm tra bắt buộc, không merge khi đã biết có lỗi build/test nghiêm trọng, giữ đủ ba file bàn giao và sửa lỗi CI phát hiện. Ngoại lệ này không áp dụng cho backend, database/migration, auth/RBAC, bảo mật, dữ liệu, consent/GPS, tích hợp WA-005 hay tự deploy VPS. Không được ghi CI PASS khi còn chạy.

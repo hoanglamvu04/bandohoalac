@@ -49,3 +49,7 @@ Tài liệu này dành cho bất kỳ ChatGPT, Codex hoặc lập trình viên n
 5. Nội dung trò chuyện cũ hoặc nhận định — chỉ là gợi ý, không chứng minh đã triển khai.
 
 **Một ví dụ phân biệt:** “Đã merge API vào main” không có nghĩa “API đang chạy trên maps.dothihoalac.vn”; “đã dùng PostGIS” không tự chứng minh số liệu giá có đủ mẫu; “PR #92 tồn tại” không có nghĩa đã kết nối X-HUB production.
+
+
+### Ngoại lệ triển khai nhanh giao diện (chủ dự án phê duyệt 30/11/2026)
+Với nhiệm vụ UI/CSS/UX thuần frontend HOLA Maps, chủ dự án yêu cầu đưa code lên `main` ngay sau khi rà soát thay đổi, không bắt buộc chờ toàn bộ CI; có thể merge PR sớm hoặc commit fast-forward trực tiếp. Phải ghi rõ kiểm tra nào còn chờ, không bỏ/bypass kiểm tra bắt buộc, không merge khi đã biết có lỗi build/test nghiêm trọng, giữ đủ ba file bàn giao và sửa lỗi CI phát hiện. Ngoại lệ này không áp dụng cho backend, database/migration, auth/RBAC, bảo mật, dữ liệu, consent/GPS, tích hợp WA-005 hay tự deploy VPS. Không được ghi CI PASS khi còn chạy.

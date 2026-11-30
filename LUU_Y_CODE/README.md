@@ -48,3 +48,7 @@ Thư mục `LUU_Y_CODE/` là sổ bàn giao chung giữa chủ dự án, lập t
 - Không đưa mật khẩu, token, dữ liệu khách hàng, số điện thoại, tọa độ GPS cá nhân, ảnh nhạy cảm hoặc bản sao DB vào thư mục này.
 
 Tham chiếu kiến trúc: `README.md`, `docs/`, `docs/PUBLIC_LAUNCH_P0_RUNBOOK.md`, `docs/integrations/`. Tài liệu `docs/IMPLEMENTATION_PLAN.md` là kế hoạch MVP cũ, không phản ánh đủ Sprint hiện tại.
+
+
+### Ngoại lệ triển khai nhanh giao diện (chủ dự án phê duyệt 30/11/2026)
+Với nhiệm vụ UI/CSS/UX thuần frontend HOLA Maps, chủ dự án yêu cầu đưa code lên `main` ngay sau khi rà soát thay đổi, không bắt buộc chờ toàn bộ CI; có thể merge PR sớm hoặc commit fast-forward trực tiếp. Phải ghi rõ kiểm tra nào còn chờ, không bỏ/bypass kiểm tra bắt buộc, không merge khi đã biết có lỗi build/test nghiêm trọng, giữ đủ ba file bàn giao và sửa lỗi CI phát hiện. Ngoại lệ này không áp dụng cho backend, database/migration, auth/RBAC, bảo mật, dữ liệu, consent/GPS, tích hợp WA-005 hay tự deploy VPS. Không được ghi CI PASS khi còn chạy.
