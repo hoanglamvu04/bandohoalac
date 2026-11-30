@@ -1,6 +1,7 @@
 import { readSearchPreferences, normalizeSearchPreferences, rememberSearch, SEARCH_PREFS_KEY, SEARCH_CATEGORIES } from '../lib/searchPreferences.js';
 import { parseHousingIntent } from '../lib/housingIntent.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   GraduationCap,
   House,
@@ -13,7 +14,7 @@ import {
   UtensilsCrossed,
   X
 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { getHousingListings, getNearbyPlaces, getPlaces } from '../services/api.js';
 import { getBestBrowserLocation } from '../utils/geolocation.js';
 import { focusHolaMapPoint } from '../mapInteractionBridge.js';
@@ -116,6 +117,18 @@ async function nearbySearch(query, location) {
 
 export default function MapSearchV2() {
   const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const [headerSlot, setHeaderSlot] = useState(null);
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(max-width: 760px)');
+    function sync() {
+      setHeaderSlot(pathname === '/map' && media.matches
+        ? document.getElementById('hola-mobile-map-search-slot') : null);
+    }
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, [pathname]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -277,7 +290,7 @@ export default function MapSearchV2() {
     setParams(next, { replace: true });
   }
 
-  return (
+  const searchSurface = (
     <div className="hm-search-v2-wrap" ref={rootRef}>
       <div className={open ? 'hm-search-v2 active' : 'hm-search-v2'}>
         <Search size={19} />
@@ -377,4 +390,5 @@ export default function MapSearchV2() {
       )}
     </div>
   );
+  return headerSlot ? createPortal(searchSurface, headerSlot) : searchSurface;
 }

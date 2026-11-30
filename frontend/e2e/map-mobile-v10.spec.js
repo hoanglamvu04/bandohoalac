@@ -1,0 +1,103 @@
+import { test, expect } from '@playwright/test';
+
+const image = '/__mobile_v10_test.svg';
+const place = {
+  id:9201, name:'Cafe kiểm thử mobile', slug:'cafe-kiem-thu-mobile', category:'Cafe',
+  categorySlug:'cafe', address:'Tân Xã, Hòa Lạc', lat:21.01354,lng:105.52522,
+  status:'PUBLISHED', rating:4.6,reviews:12,images:[image],cardImages:[image],
+  description:'Cà phê và không gian sân vườn.'
+};
+async function mock(page, signedIn=false) {
+  await page.route('**/__mobile_v10_test.svg',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="800" height="450" fill="#97b5a9"/></svg>'}));
+  await page.route('**/api/**',r=>{
+    const path=new URL(r.request().url()).pathname;
+    if(path==='/api/auth/refresh') return r.fulfill(signedIn?{json:{token:'mobile-test-token',user:{id:7,name:'QA',email:'qa@example.invalid',role:'USER'}}}:{status:401,json:{}});
+    if(path==='/api/places/9201') return r.fulfill({json:place});
+    if(path==='/api/places/bounds'||path==='/api/places') return r.fulfill({json:{items:[place],total:1,hasMore:false}});
+    if(path.startsWith('/api/map-layers')) return r.fulfill({json:{type:'FeatureCollection',features:[]}});
+    return r.fulfill({json:{items:[],total:0,ok:true}});
+  });
+}
+for(const width of [320,390,430]) {
+  test('V10 mobile search, chip strip and full sheet do not overlap at '+width,async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await mock(page);
+    await page.goto('/map',{waitUntil:'domcontentloaded'});
+    const search=page.locator('.navbar .hm-search-v2');
+    const header=page.locator('.navbar');
+    const chips=page.locator('.hm-discovery-filters');
+    const rail=page.locator('.hm-sidebar-v6');
+    await expect(search).toBeVisible();
+    await expect(page.locator('.hm-search-v2')).toHaveCount(1);
+    const sr=await search.boundingBox(),hr=await header.boundingBox(),cr=await chips.boundingBox();
+    expect(sr.y).toBeGreaterThanOrEqual(hr.y-1);
+    expect(sr.y+sr.height).toBeLessThanOrEqual(hr.y+hr.height+1);
+    expect(cr.y).toBeGreaterThanOrEqual(hr.y+hr.height-1);
+    expect(cr.x).toBeGreaterThanOrEqual(0);
+    expect(cr.x+cr.width).toBeLessThanOrEqual(width+1);
+    expect(await search.locator('input').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    expect(await chips.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+    const toggle=page.locator('.hm-mobile-list-toggle');
+    if(!(await rail.getAttribute('class')).includes('open')) await toggle.click();
+    await expect(rail).toHaveClass(/open/);
+    await rail.getByRole('button',{name:'Công cụ',exact:true}).click();
+    await expect(rail).toHaveClass(/sheet-full/);
+    const rb=await rail.boundingBox(),bottom=await page.locator('.bottom-nav').boundingBox();
+    expect(rb.y).toBeGreaterThanOrEqual(cr.y+cr.height-2);
+    expect(rb.y+rb.height).toBeLessThanOrEqual(bottom.y+2);
+    await rail.getByRole('button',{name:'Chuyển về bản đồ'}).click();
+    await expect(rail).not.toHaveClass(/\bopen\b/);
+  });
+}
+test('V10 filter dialog opens independently and closes on Escape or results',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await mock(page);
+  await page.goto('/map?vertical=food');
+  const trigger=page.getByRole('button',{name:'Mở bộ lọc địa điểm'});
+  await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'Bộ lọc địa điểm'});
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('.hm-mobile-filter-modal')).toBeVisible();
+  await dialog.locator('.hm-filter-select').first().locator('summary').click();
+  await dialog.getByRole('option',{name:'Cafe',exact:true}).click();
+  await expect(dialog.locator('.hm-filter-select').first().locator('summary')).toContainText('Cafe');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await trigger.click();
+  await dialog.getByRole('button',{name:'Xem kết quả'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.hm-sidebar-v6')).toHaveClass(/open/);
+});
+test('V10 mobile place preview prioritizes actions before photo and can expand',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await mock(page);
+  await page.goto('/map?vertical=food');
+  const rail=page.locator('.hm-sidebar-v6');
+  if(!(await rail.getAttribute('class')).includes('open')) await page.locator('.hm-mobile-list-toggle').click();
+  await page.locator('.hm-place-row').first().click();
+  const card=page.locator('.hm-place-inspector.hm-inspector-v9');
+  await expect(card).toBeVisible();
+  const heading=await card.locator('.hm-inspector-heading').boundingBox();
+  const actions=await card.locator('.hm-inspector-actions').boundingBox();
+  const hero=await card.locator('.hm-inspector-hero').boundingBox();
+  expect(heading.y).toBeLessThan(actions.y);
+  expect(actions.y+actions.height).toBeLessThanOrEqual(hero.y+1);
+  expect(hero.height).toBe(200);
+  const expand=card.getByRole('button',{name:'Mở rộng xem nhanh'});
+  await expand.click();
+  await expect(card).toHaveClass(/hm-inspector-expanded/);
+  await card.getByRole('button',{name:'Đóng địa điểm'}).click();
+  await expect(card).toHaveCount(0);
+});
+test('V10 authenticated mobile account menu remains above chips and has readable links',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await mock(page,true);
+  await page.goto('/map');
+  await page.locator('.mobile-account-button').click();
+  const menu=page.locator('.compact-mobile-account-menu');
+  await expect(menu).toBeVisible();
+  const item=menu.getByRole('link',{name:'Trang cá nhân'});
+  await expect(item).toBeVisible();
+  expect(await item.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+  const hit=await item.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+  expect(hit).toBe(true);
+  await item.click();
+  await expect(page).toHaveURL(/\/profile/);
+});
