@@ -426,6 +426,47 @@ function MobileFilterTiles({ label, value, options, onChange, searchable, search
   </section>;
 }
 
+// Mobile housing budget: reuse the established VND URL/API fields. Never
+// mix monthly rent and total sale price in a single range.
+function MobileHousingPrice({ sale, min, max, onChange }) {
+  const minimums = sale ? [1000000000,2000000000,3000000000,5000000000] : [1000000,1500000,2000000,2500000,3000000];
+  const maximums = sale ? [2000000000,3000000000,5000000000,10000000000] : [1500000,2000000,2500000,3000000,4000000,5000000];
+  const presets = sale
+    ? [['','', 'Mọi mức giá'],['','2000000000','Dưới / đến 2 tỷ'],['2000000000','5000000000','2–5 tỷ'],['5000000000','','Từ 5 tỷ']]
+    : [['','','Mọi mức giá'],['','1500000','Đến 1,5 triệu'],['1500000','3000000','1,5–3 triệu'],['3000000','','Từ 3 triệu']];
+  const format = value => sale ? formatHousingSalePrice(value) : formatHousingRent(value).replace('/tháng','');
+  const optionsFor = (numbers,value) => [...new Set([...numbers.map(String),...(value ? [String(value)] : [])])].sort((a,b)=>Number(a)-Number(b));
+  const low = String(min || ''), high = String(max || '');
+  const invalid = low && high && Number(low)>Number(high);
+  return <section className="hm-mobile-budget">
+    <div className="hm-mobile-budget-heading">
+      <span className="hm-mobile-budget-icon"><Building2 size={22} aria-hidden="true"/></span>
+      <div><h3>{sale ? 'Khoảng giá bán' : 'Khoảng giá thuê'}</h3>
+      <small>{sale ? 'Tổng giá trị bất động sản' : 'VNĐ / tháng · Chọn Cần bán để xem giá bán'}</small></div>
+    </div>
+    <div className="hm-mobile-budget-current">{low || high ? (low ? format(low) : 'Không giới hạn')+' – '+(high ? format(high) : 'Không giới hạn') : 'Mọi mức giá'}</div>
+    <div className="hm-mobile-budget-presets" role="group" aria-label={sale ? 'Khoảng giá bán nhanh' : 'Khoảng giá thuê nhanh'}>
+      {presets.map(([lo,hi,label])=><button key={label} type="button" aria-pressed={low===lo&&high===hi}
+        onClick={()=>onChange(lo,hi)}>{label}{low===lo&&high===hi&&<Check size={14} aria-hidden="true"/>}</button>)}
+    </div>
+    <div className="hm-mobile-budget-range">
+      <label><span>{sale ? 'Giá bán từ' : 'Giá từ'}</span>
+        <select value={low} onChange={event=>onChange(event.target.value,high)}>
+          <option value="">Không giới hạn</option>
+          {optionsFor(minimums,low).map(value=><option key={value} value={value} disabled={!!high&&Number(value)>Number(high)}>{format(value)}</option>)}
+        </select>
+      </label>
+      <label><span>{sale ? 'Giá bán tối đa' : 'Giá tối đa'}</span>
+        <select value={high} onChange={event=>onChange(low,event.target.value)}>
+          <option value="">Không giới hạn</option>
+          {optionsFor(maximums,high).map(value=><option key={value} value={value} disabled={!!low&&Number(value)<Number(low)}>{format(value)}</option>)}
+        </select>
+      </label>
+    </div>
+    {invalid&&<p role="alert">Giá tối thiểu không được lớn hơn giá tối đa. Chọn lại khoảng giá.</p>}
+  </section>;
+}
+
 function MapFilterSelect({
   label,
   value,
@@ -456,7 +497,8 @@ function MapFilterSelect({
 
   const FieldIcon = label === 'Đánh giá' ? Star : label === 'Sắp xếp' ? SlidersHorizontal
     : label.includes('Giá') ? Building2 : label.includes('Diện tích') ? MapIcon
-      : label.includes('FPT') ? Navigation : label === 'Tình trạng' ? BadgeCheck : House;
+      : label.includes('FPT') ? Navigation : label === 'Tình trạng' ? BadgeCheck
+        : label === 'Nội thất' ? Landmark : label === 'Loại hình chi tiết' ? Layers : House;
   return (
     <div className="hm-filter-field hm-filter-select-field">
       <span>{label}</span>
@@ -737,6 +779,7 @@ export default function MapPage() {
   const [categories, setCategories] = useState([]);
   const [category, setCategory] = useState(() => searchParams.get('category') || 'all');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const keepFilterOnModeSwitch = useRef(false);
   const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
   useEffect(() => { if (!mobileV10) setMobileLayersOpen(false); }, [mobileV10]);
   const [minRating, setMinRating] = useState(() => searchParams.get('rating') || '');
@@ -1069,7 +1112,9 @@ export default function MapPage() {
   useEffect(() => {
     // Vertical navigation should immediately reveal the discovery list instead
     // of leaving Housing/Food hidden behind a previously closed side panel.
-    if (!verticalMode) return;
+    const keepOpen = keepFilterOnModeSwitch.current;
+    keepFilterOnModeSwitch.current = false;
+    if (!verticalMode || keepOpen) return;
 
     setFilterMenuOpen(false);
     setLeftOpen(true);
@@ -2675,6 +2720,57 @@ export default function MapPage() {
     });
   }
 
+  // A mode change is explicit: clear the previous vertical's query, scope,
+  // category, prices and other URL filters in one navigation. Do not carry
+  // food/housing-only state into the mixed map. Preserve camera/region.
+  function switchMobileMapMode(mode, keepOpen = false) {
+    const nextVertical = mode === 'all' ? '' : mode;
+    keepFilterOnModeSwitch.current = keepOpen && nextVertical !== verticalMode;
+    const params = new URLSearchParams();
+    for (const key of ['region','mapView']) {
+      const value = searchParams.get(key);
+      if (value) params.set(key,value);
+    }
+    if (nextVertical) params.set('vertical',nextVertical);
+    if (mode === 'housing') params.set('category','bat-dong-san');
+    const alreadyClean = params.toString() === searchParams.toString()
+      && placeScope === 'viewport' && !query && !openNow && !minRating && sortMode === 'relevant';
+    if (!alreadyClean) {
+      lastPlacesRequestKeyRef.current = '';
+      loadedPlaceBoundsRef.current = [];
+      boundsPaginationRef.current.clear();
+      setPlaces([]);
+      setListPagination({kind:'none',offset:0,total:null,hasMore:false,params:null});
+    }
+    setQuery('');
+    setCategory(mode === 'housing' ? 'bat-dong-san' : 'all');
+    setOpenNow(false);
+    setMinRating('');
+    setSortMode('relevant');
+    setSelectedId(null);
+    setHoveredPlaceId(null);
+    setPlaceScope('viewport');
+    setNearbyRadius(0);
+    setSidebarTab('places');
+    setFilterMenuOpen(keepOpen);
+    setSearchParams(params,{replace:true});
+  }
+
+  function handleHousingPriceRange(min, max) {
+    const sale = housingListingType === 'SALE';
+    if (min === (sale ? housingMinPrice : housingMinRent) && max === (sale ? housingMaxPrice : housingMaxRent)) return;
+    if (min && max && Number(min)>Number(max)) return;
+    void trackXHubEvent('filter_used');
+    lastPlacesRequestKeyRef.current = '';
+    loadedPlaceBoundsRef.current = [];
+    setSelectedId(null);
+    setPlaceScope('viewport');
+    setPlaces([]);
+    syncDiscoveryParams(housingListingType === 'SALE'
+      ? {minPrice:min,maxPrice:max,place:null}
+      : {minRent:min,maxRent:max,place:null});
+  }
+
   function handleCategoryChange(value) {
     void trackXHubEvent('filter_used');
     lastPlacesRequestKeyRef.current = '';
@@ -3288,7 +3384,8 @@ export default function MapPage() {
           {tripStops.length > 0 && <b>{tripStops.length}</b>}
         </button>
 
-        {mobileV10 && <Link className={'hm-mobile-mode-chip hm-mobile-mode-all' + (isCommonMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung — tất cả địa điểm" aria-current={isCommonMode ? 'page' : undefined}><MapIcon size={16} /> Tất cả</Link>}
+        {mobileV10 && <Link className={'hm-mobile-mode-chip hm-mobile-mode-all' + (isCommonMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung — tất cả địa điểm" aria-current={isCommonMode ? 'page' : undefined}
+          onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();switchMobileMapMode('all');}}}><MapIcon size={16} /> Tất cả</Link>}
         <div className="hm-discovery-filters">
           <button
             type="button"
@@ -3373,6 +3470,24 @@ export default function MapPage() {
                   </button>
                 </div>
 
+                {mobileV10 && <section className="hm-mobile-filter-section hm-mobile-map-modes">
+                  <h3>Phạm vi bản đồ</h3>
+                  <div className="hm-mobile-filter-tiles" role="group" aria-label="Phạm vi bản đồ">
+                    {[
+                      ['all','Bản đồ chung',MapIcon,'blue',isCommonMode],
+                      ['food','Ăn uống',UtensilsCrossed,'gold',isFoodMode],
+                      ['housing','Bất động sản',House,'violet',isHousingMode]
+                    ].map(([mode,label,Icon,tone,active])=><button key={mode} type="button"
+                      className={'hm-mobile-filter-tile tone-'+tone} aria-pressed={active}
+                      onClick={()=>switchMobileMapMode(mode,true)}>
+                      <span className="hm-mobile-filter-swatch"><Icon size={24} aria-hidden="true"/>
+                        {active&&<span className="hm-mobile-layer-check" aria-hidden="true"><Check size={12}/></span>}
+                      </span><span>{label}</span>
+                    </button>)}
+                  </div>
+                  <small>Tất cả địa điểm, ăn uống và nhà đất trong Bản đồ chung.</small>
+                </section>}
+
                 {mobileV10 && <div className="hm-mobile-filter-context" role="status">
                   <span className="hm-mobile-filter-context-icon"><SlidersHorizontal size={19} aria-hidden="true"/></span>
                   <div>
@@ -3387,7 +3502,7 @@ export default function MapPage() {
                 </div>}
 
                 {isHousingMode ? (
-                  <div className="hm-filter-mode-card housing">
+                  !mobileV10 && <div className="hm-filter-mode-card housing">
                     <House size={18} />
                     <span><b>Bất động sản</b><small>Tin bán và cho thuê đã được kiểm duyệt</small></span>
                   </div>
@@ -3417,13 +3532,31 @@ export default function MapPage() {
 
                 {isHousingMode && (
                   <div className="hm-map-housing-filters">
+                    {mobileV10 && <>
+                      <section className="hm-mobile-filter-section hm-mobile-housing-transactions">
+                        <h3>Giao dịch</h3>
+                        <div role="group" aria-label="Giao dịch" className="hm-mobile-transaction-grid">
+                          {[['','Tất cả tin',Layers],['SALE','Cần bán',House],['RENT','Cho thuê',Building2]].map(([value,label,Icon])=><button key={label} type="button"
+                            aria-pressed={housingListingType===value} onClick={()=>{if(housingListingType!==value)handleHousingFilterChange('listingType',value);}}>
+                            <Icon size={18} aria-hidden="true"/>{label}
+                          </button>)}
+                        </div>
+                      </section>
+                      <MobileHousingPrice sale={housingListingType==='SALE'}
+                        min={housingListingType==='SALE'?housingMinPrice:housingMinRent}
+                        max={housingListingType==='SALE'?housingMaxPrice:housingMaxRent}
+                        onChange={handleHousingPriceRange}/>
+                      <h3 className="hm-mobile-housing-details-title">Đặc điểm bất động sản</h3>
+                    </>}
                     <div className="hm-filter-popover-grid housing-grid">
+                      {!mobileV10 && (
                       <MapFilterSelect
                         label="Giao dịch"
                         value={housingListingType}
                         options={[{ value: '', label: 'Tất cả tin' }, { value: 'SALE', label: 'Cần bán' }, { value: 'RENT', label: 'Cho thuê' }]}
                         onChange={(value) => handleHousingFilterChange('listingType', value)}
                       />
+                      )}
                       <MapFilterSelect
                         label="Loại bất động sản"
                         value={housingPropertyType}
@@ -3470,7 +3603,7 @@ export default function MapPage() {
                         ]}
                         onChange={(value) => handleHousingFilterChange('maxArea', value)}
                       />
-                      {housingListingType === 'SALE' ? (
+                      {!mobileV10 && (housingListingType === 'SALE' ? (
                         <>
                           <MapFilterSelect
                             label="Giá bán từ"
@@ -3527,7 +3660,7 @@ export default function MapPage() {
                             onChange={(value) => handleHousingFilterChange('maxRent', value)}
                           />
                         </>
-                      )}
+                      ))}
                       <MapFilterSelect
                         label="Tới ĐH FPT"
                         value={housingMaxDistanceFpt}

@@ -1435,3 +1435,91 @@
     z-index:5300!important;
   }
 }
+
+/* HOLA-P1-138.06: always expose the mixed map within the mobile filter.
+   Budget comes before property details and uses the existing VND fields. */
+@media (max-width:760px) {
+  body.public-map-v10 .hm-mobile-filter-modal .hm-mobile-map-modes {
+    border-top:0; padding:2px 0 12px; border-bottom:1px solid #e2e8f0;
+  }
+  body.public-map-v10 .hm-mobile-map-modes .hm-mobile-filter-swatch {
+    width:55px; height:55px; flex-basis:55px;
+  }
+  body.public-map-v10 .hm-mobile-map-modes > small {
+    display:block; margin:9px 0 0; text-align:center; color:#64748b;
+    font-size:12px; line-height:1.4;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-mobile-filter-context {
+    margin:12px 0; padding:9px 10px;
+  }
+  body.public-map-v10 .hm-mobile-housing-transactions { padding:12px 0 10px; }
+  body.public-map-v10 .hm-mobile-transaction-grid {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px;
+    padding:4px; border-radius:13px; background:#f1f5f9;
+  }
+  body.public-map-v10 .hm-mobile-transaction-grid button {
+    box-sizing:border-box; min-width:0; min-height:44px; display:flex; flex-direction:column;
+    justify-content:center; align-items:center; gap:4px; padding:7px 2px;
+    border:1px solid transparent; border-radius:10px; background:transparent;
+    color:#475569; font-size:13px; font-weight:600; line-height:1.3;
+  }
+  body.public-map-v10 .hm-mobile-transaction-grid button[aria-pressed=true] {
+    background:#fff; color:#145fc3; border-color:#c7d9f4; box-shadow:0 1px 3px #1e293b12;
+  }
+  body.public-map-v10 .hm-mobile-budget {
+    box-sizing:border-box; margin:2px 0 16px; padding:12px;
+    border:1px solid #d6e6fa; border-radius:16px; background:#f7faff;
+    color:#1e293b;
+  }
+  body.public-map-v10 .hm-mobile-budget-heading { display:flex; align-items:center; gap:9px; }
+  body.public-map-v10 .hm-mobile-budget-heading > div { min-width:0; }
+  body.public-map-v10 .hm-mobile-budget-icon {
+    display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px;
+    border-radius:11px; color:#145fc3; background:#e0edff;
+  }
+  body.public-map-v10 .hm-mobile-budget-heading h3 {
+    margin:0 0 3px; font-size:16px; font-weight:650; line-height:1.3;
+  }
+  body.public-map-v10 .hm-mobile-budget-heading small {
+    display:block; font-size:12px; color:#64748b; line-height:1.35;
+  }
+  body.public-map-v10 .hm-mobile-budget-current {
+    color:#145fc3; font-size:18px; font-weight:650; line-height:1.4; margin:12px 0 9px;
+    overflow-wrap:anywhere;
+  }
+  body.public-map-v10 .hm-mobile-budget-presets,
+  body.public-map-v10 .hm-mobile-budget-range {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px;
+  }
+  body.public-map-v10 .hm-mobile-budget-presets button {
+    min-width:0; min-height:44px; border:1px solid #dce4ed; border-radius:12px;
+    padding:6px; background:#fff; color:#334155; font-size:13px; line-height:1.3;
+    font-weight:550; white-space:normal; display:flex; align-items:center; justify-content:center; gap:4px;
+  }
+  body.public-map-v10 .hm-mobile-budget-presets button[aria-pressed=true] {
+    color:#145fc3; background:#eaf2ff; border-color:#1467d5; font-weight:650;
+  }
+  body.public-map-v10 .hm-mobile-budget-presets svg { flex-shrink:0; }
+  body.public-map-v10 .hm-mobile-budget-range { margin-top:13px; }
+  body.public-map-v10 .hm-mobile-budget-range label {
+    min-width:0; display:grid; gap:6px; color:#475569; font-size:12px; font-weight:600;
+  }
+  body.public-map-v10 .hm-mobile-budget-range select {
+    box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:46px;
+    padding:7px 5px; border:1px solid #c7d9f4; border-radius:10px; background:#fff;
+    color:#1e293b; font-size:16px!important; font-weight:500;
+  }
+  body.public-map-v10 .hm-mobile-budget-range select:focus-visible {
+    outline:2px solid #1467d5; outline-offset:2px;
+  }
+  body.public-map-v10 .hm-mobile-budget p[role=alert] {
+    margin:9px 0 0; font-size:12px; color:#b42318;
+  }
+  body.public-map-v10 .hm-mobile-housing-details-title {
+    border-top:1px solid #e2e8f0; padding-top:14px; margin:0 0 10px;
+    font-size:16px; font-weight:650; color:#1e293b;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .housing-grid {
+    gap:9px!important;
+  }
+}

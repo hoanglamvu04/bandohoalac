@@ -400,3 +400,47 @@ test('V11.2 signed-out report preserves login gate without showing submission',a
   await dialog.getByRole('button',{name:'Đóng',exact:true}).click();
   await expect(dialog).toHaveCount(0);
 });
+
+for(const width of [320,390,430]){
+  test('V11.3 housing budget presets and mixed map scope at '+width,async({page})=>{
+    await page.setViewportSize({width,height:844});await mock(page);
+    const requestParams=[];
+    const property={...place,id:9250,name:'Nhà ở QA',category:'Bất động sản',categorySlug:'bat-dong-san',housing:{listingType:'RENT',monthlyRent:2500000,areaM2:25,availabilityStatus:'AVAILABLE'}};
+    await page.route('**/api/housing?**',r=>{
+      requestParams.push(Object.fromEntries(new URL(r.request().url()).searchParams));
+      return r.fulfill({json:{items:[property],meta:{total:1,hasMore:false}}});
+    });
+    await page.goto('/map?vertical=housing&category=bat-dong-san&listingType=RENT&minRent=1000000');
+    await page.getByRole('button',{name:'Mở bộ lọc địa điểm'}).click();
+    const dialog=page.getByRole('dialog',{name:'Bộ lọc địa điểm'});
+    const modes=dialog.getByRole('group',{name:'Phạm vi bản đồ'});
+    await expect(modes.getByRole('button',{name:'Bất động sản',exact:true})).toHaveAttribute('aria-pressed','true');
+    const budget=dialog.locator('.hm-mobile-budget');
+    await budget.getByRole('button',{name:'1,5–3 triệu',exact:true}).click();
+    await expect(page).toHaveURL(/minRent=1500000/);
+    await expect(page).toHaveURL(/maxRent=3000000/);
+    await expect.poll(()=>requestParams.some(p=>p.minRent==='1500000'&&p.maxRent==='3000000')).toBe(true);
+    await budget.getByLabel('Giá từ',{exact:true}).selectOption('2000000');
+    await expect(page).toHaveURL(/minRent=2000000/);
+    const send=dialog.getByRole('button',{name:'Xem kết quả'});
+    await expect(send).toBeInViewport({ratio:1});
+    await dialog.getByRole('group',{name:'Giao dịch'}).getByRole('button',{name:'Cần bán'}).click();
+    await expect(budget.getByText('Khoảng giá bán',{exact:true})).toBeVisible();
+    await expect(page).not.toHaveURL(/minRent=/);
+    await budget.getByRole('button',{name:'2–5 tỷ',exact:true}).click();
+    await expect(page).toHaveURL(/minPrice=2000000000/);
+    await expect(page).toHaveURL(/maxPrice=5000000000/);
+    await expect.poll(()=>requestParams.some(p=>p.listingType==='SALE'&&p.minPrice==='2000000000'&&p.maxPrice==='5000000000')).toBe(true);
+    await modes.getByRole('button',{name:'Bản đồ chung',exact:true}).click();
+    await expect(page).toHaveURL(/\/map$/);
+    await expect(dialog).toBeVisible();
+    await expect(modes.getByRole('button',{name:'Bản đồ chung',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(budget).toHaveCount(0);
+    await expect(dialog.getByRole('group',{name:'Danh mục'})).toBeVisible();
+    await send.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('link',{name:'Bản đồ chung — tất cả địa điểm'})).toHaveAttribute('aria-current','page');
+    await expect(page.locator('.hm-sidebar-v6').getByRole('button',{name:/Cafe kiểm thử mobile/})).toBeVisible();
+    await expect(page.locator('.hm-sidebar-v6').getByRole('button',{name:/Nhà ở QA/})).toHaveCount(1);
+  });
+}
