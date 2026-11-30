@@ -5,6 +5,7 @@ import '../discovery-v1.css';
 import '../map-power-v3.css';
 import '../map-mobile-place-fallback.css';
 import '../map-ui-v8.css';
+import '../map-mobile-v10.css';
 import MapPage from './MapPage.jsx';
 import MapSearchV2 from '../components/MapSearchV2.jsx';
 import MapPinOverlay from '../components/MapPinOverlay.jsx';

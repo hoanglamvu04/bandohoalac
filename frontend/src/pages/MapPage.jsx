@@ -4,6 +4,7 @@ import { AreaProfile,HousingAreaResults,RouteNearbyPlaces,LocalActivityFeed } fr
 import { searchHousingArea } from '../services/api.js';
 import MapSavedViews from '../components/MapSavedViews.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BadgeCheck,
   BookmarkPlus,
@@ -277,6 +278,47 @@ function normalizePlaceCategory(value) {
     .trim();
 }
 
+// The mobile filter is outside the scrollable chip row, with its own
+// scrolling surface and focus scope. Desktop/embed keep the existing popover.
+function MobileFilterSurface({ mobile, onClose, children }) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!mobile) return undefined;
+    const previous = document.activeElement;
+    const dialog = document.getElementById('hm-discovery-filter-panel');
+    dialog?.querySelector('button')?.focus({ preventScroll: true });
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRef.current();
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusable = [...dialog.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),summary,[tabindex="0"]')]
+        .filter(el => el.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [mobile]);
+  if (!mobile) return children;
+  return createPortal(
+    <div className="hm-mobile-filter-modal">
+      <button type="button" tabIndex={-1} className="hm-mobile-filter-backdrop" aria-label="Đóng bộ lọc ngoài panel" onClick={onClose} />
+      {children}
+    </div>, document.body
+  );
+}
+
 function MapFilterSelect({
   label,
   value,
@@ -528,6 +570,17 @@ function stripHousingIntent(value) {
 
 export default function MapPage() {
   const location = useLocation();
+  const [mobileViewport, setMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
+  );
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 760px)');
+    const sync = () => setMobileViewport(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+  const mobileV10 = location.pathname === '/map' && mobileViewport;
   const inEmbed = location.pathname === '/embed' || location.pathname.startsWith('/embed/') || location.pathname.startsWith('/local-map/');
   const { isModerator, user } = useAuth();
   const { showToast } = useToast();
@@ -600,6 +653,9 @@ export default function MapPage() {
   const [placeScopeLoading, setPlaceScopeLoading] = useState(false);
   const [nearbyRadius, setNearbyRadius] = useState(0);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [inspectorExpanded, setInspectorExpanded] = useState(false);
+  const inspectorDragRef = useRef(null);
+  const inspectorDraggedRef = useRef(false);
   const [favorite, setFavorite] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -1528,7 +1584,7 @@ export default function MapPage() {
     [sidebarPlaces, visiblePlaceCount]
   );
 
-  const virtualRowHeight = isHousingMode ? 144 : 116;
+  const virtualRowHeight = mobileV10 ? (isHousingMode ? 174 : 132) : (isHousingMode ? 144 : 116);
   const virtualStartIndex = Math.max(
     0,
     Math.floor(listScrollTop / virtualRowHeight) - VIRTUAL_LIST_OVERSCAN
@@ -1604,6 +1660,7 @@ export default function MapPage() {
 
   useEffect(() => {
     setGalleryIndex(0);
+    setInspectorExpanded(false);
   }, [selectedId]);
 
   useEffect(() => {
@@ -3104,7 +3161,9 @@ export default function MapPage() {
             </button>
 
             {filterMenuOpen && (
-              <div id="hm-discovery-filter-panel" aria-label="Bộ lọc địa điểm" role="region"
+              <MobileFilterSurface mobile={mobileV10} onClose={() => setFilterMenuOpen(false)}>
+              <div id="hm-discovery-filter-panel" aria-label="Bộ lọc địa điểm"
+                role={mobileV10 ? 'dialog' : 'region'} aria-modal={mobileV10 || undefined}
                 className={isHousingMode ? 'hm-filter-popover housing-mode' : isFoodMode ? 'hm-filter-popover food-mode' : 'hm-filter-popover'}>
                 <div className="hm-filter-popover-head">
                   <div>
@@ -3368,6 +3427,7 @@ export default function MapPage() {
                   </button>
                 </div>
               </div>
+              </MobileFilterSurface>
             )}
           </div>
 
@@ -3394,6 +3454,17 @@ export default function MapPage() {
             <PanelLeftOpen size={14} />
             <span>{leftOpen ? 'Ẩn danh sách' : 'Danh sách'}</span>
           </button>
+          {mobileV10 && (
+            <>
+              <Link className={'hm-mobile-mode-chip' + (!isHousingMode && !isFoodMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung"><MapIcon size={16} /> Chung</Link>
+              <Link className={'hm-mobile-mode-chip' + (isHousingMode ? ' active' : '')} to="/map?vertical=housing&category=bat-dong-san" aria-label="Bản đồ bất động sản"><House size={16} /> Nhà đất</Link>
+              <Link className={'hm-mobile-mode-chip' + (isFoodMode && category !== 'cafe' ? ' active' : '')} to="/map?vertical=food&category=an-uong"><UtensilsCrossed size={16} /> Quán ăn</Link>
+              <Link className={'hm-mobile-mode-chip' + (isFoodMode && category === 'cafe' ? ' active' : '')} to="/map?vertical=food&category=cafe"><Coffee size={16} /> Cafe</Link>
+              <button type="button" className="hm-mobile-mode-chip" onClick={() => {
+                setLeftOpen(true); chooseSidebarTab('layers');
+              }}><Layers size={16} /> Lớp bản đồ</button>
+            </>
+          )}
         </div>
 
         <Link
@@ -3950,9 +4021,36 @@ export default function MapPage() {
 
         return (
           <section
-            className={['hm-place-inspector discovery-v3', selectedImages.length ? 'has-gallery' : 'no-gallery', compactInspector ? 'hm-inspector-v9' : ''].filter(Boolean).join(' ')}
+            className={['hm-place-inspector discovery-v3', selectedImages.length ? 'has-gallery' : 'no-gallery', compactInspector ? 'hm-inspector-v9' : '', mobileV10 && inspectorExpanded ? 'hm-inspector-expanded' : ''].filter(Boolean).join(' ')}
             aria-label="Xem nhanh địa điểm"
           >
+            {mobileV10 && (
+              <button type="button" className="hm-mobile-inspector-handle"
+                aria-label={inspectorExpanded ? 'Thu gọn xem nhanh' : 'Mở rộng xem nhanh'}
+                aria-expanded={inspectorExpanded}
+                onPointerDown={(event) => {
+                  inspectorDraggedRef.current = false;
+                  inspectorDragRef.current = event.clientY;
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                }}
+                onPointerUp={(event) => {
+                  const start = inspectorDragRef.current;
+                  inspectorDragRef.current = null;
+                  if (start == null || Math.abs(event.clientY - start) < 28) return;
+                  inspectorDraggedRef.current = true;
+                  setInspectorExpanded(event.clientY < start);
+                }}
+                onPointerCancel={() => {
+                  inspectorDragRef.current = null;
+                  inspectorDraggedRef.current = false;
+                }}
+                onClick={() => {
+                  if (inspectorDraggedRef.current) { inspectorDraggedRef.current = false; return; }
+                  setInspectorExpanded(value => !value);
+                }}>
+                <span />
+              </button>
+            )}
             <button
               className="hm-inspector-close"
               type="button"

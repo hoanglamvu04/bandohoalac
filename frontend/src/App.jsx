@@ -28,16 +28,18 @@ export default function App() {
   // map controls during the first frame of a route load.
   useLayoutEffect(() => {
     document.body.classList.toggle('map-route-active', isMapRoute);
+    document.body.classList.toggle('public-map-v10', location.pathname === '/map');
     document.body.classList.toggle('map-embed-active', isEmbedRoute);
     document.body.classList.toggle('map-picker-active', isPickerRoute);
     document.body.classList.toggle('halo-map-active', isHaloRoute);
     return () => {
       document.body.classList.remove('map-route-active');
+      document.body.classList.remove('public-map-v10');
       document.body.classList.remove('map-embed-active');
       document.body.classList.remove('map-picker-active');
       document.body.classList.remove('halo-map-active');
     };
-  }, [isMapRoute, isEmbedRoute, isPickerRoute, isHaloRoute]);
+  }, [isMapRoute, isEmbedRoute, isPickerRoute, isHaloRoute, location.pathname]);
 
   useLayoutEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
@@ -86,6 +88,8 @@ export default function App() {
           Math.max(visualBottom, bottomNavInset) + 'px'
         );
         root.style.setProperty('--app-visual-height', visualHeight + 'px');
+        root.style.setProperty('--app-layout-height', window.innerHeight + 'px');
+        root.style.setProperty('--app-visual-bottom', visualBottom + 'px');
       });
     };
 

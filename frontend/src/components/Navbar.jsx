@@ -343,6 +343,8 @@ export default function Navbar() {
         </span>
       </Link>
 
+      {location.pathname === '/map' && <div id="hola-mobile-map-search-slot" className="mobile-map-search-slot" hidden />}
+
       {isHome && (
         <form className="mobile-home-search" onSubmit={submitHomeHeaderSearch}>
           <Search size={16} />

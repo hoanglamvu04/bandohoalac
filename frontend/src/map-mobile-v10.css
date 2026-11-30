@@ -1,0 +1,668 @@
+/* HOLA-P1-138 mobile public map. Route-lazy, scoped; desktop/embed untouched.
+   One header/search row, independently scrolling controls and one foreground
+   surface. App's measured safe viewport is the single geometry contract. */
+@media (max-width:760px) {
+  body.public-map-v10 {
+    --hm-mobile-actions-top: calc(var(--app-safe-top,56px) + 6px);
+    --hm-v10-top-clearance: 58px;
+    --hm-v10-blue: #1467d5;
+    --hm-v10-ink: #1e293b;
+    --hm-v10-line: #e1e7ef;
+    --hm-v10-sheet-max: max(0px, calc(var(--app-layout-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px) - var(--hm-v10-top-clearance)));
+  }
+  /* Render the real search component inside the shared header, not a clone. */
+  body.public-map-v10 .map-app-shell > .navbar.reference-navbar.compact-product-navbar {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto !important;
+    height: calc(56px + env(safe-area-inset-top,0px)) !important;
+    min-height: calc(56px + env(safe-area-inset-top,0px)) !important;
+    padding: calc(4px + env(safe-area-inset-top,0px)) 8px 4px !important;
+    margin: 0 !important;
+    gap: 6px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none !important;
+    z-index: 2600 !important;
+  }
+  body.public-map-v10 .navbar.reference-navbar .premium-brand.brand-official {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 40px !important;
+    margin: 0 !important;
+  }
+  body.public-map-v10 .navbar.reference-navbar .brand-official-lockup {
+    display: grid !important;
+    place-items: center;
+    width: 36px !important;
+    height: 40px !important;
+    max-width: 36px !important;
+  }
+  body.public-map-v10 .navbar.reference-navbar .brand-logo-main { display: none !important; }
+  body.public-map-v10 .navbar.reference-navbar .brand-logo-compact {
+    display: block !important;
+    width: 34px !important;
+    max-width: 34px !important;
+    height: 34px !important;
+    max-height: 34px !important;
+    object-fit: contain;
+  }
+  body.public-map-v10 .navbar .mobile-map-search-slot {
+    display: flex !important;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 46px;
+  }
+  body.public-map-v10 .navbar.reference-navbar .compact-nav-actions {
+    display: flex !important;
+    flex: 0 0 44px !important;
+    min-width: 44px !important;
+    width: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  body.public-map-v10 .navbar.reference-navbar .compact-nav-actions > :not(.mobile-account-control) { display: none !important; }
+  body.public-map-v10 .navbar.reference-navbar .mobile-account-button {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    background: #eff4fb !important;
+    color: #145fc3 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  body.public-map-v10 .navbar.reference-navbar .mobile-account-button > span::before {
+    background: linear-gradient(#145fc3,#145fc3) 0 0/18px 2px no-repeat,linear-gradient(#145fc3,#145fc3) 0 6px/18px 2px no-repeat,linear-gradient(#145fc3,#145fc3) 0 12px/18px 2px no-repeat;
+  }
+  body.public-map-v10 .navbar .mobile-map-search-slot .hm-search-v2-wrap {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    z-index: 3 !important;
+  }
+  body.public-map-v10 .hm-search-v2-wrap .hm-search-v2 {
+    box-sizing: border-box;
+    width: 100% !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    border: 1px solid #e1e7ef !important;
+    border-radius: 24px !important;
+    padding: 0 11px !important;
+    gap: 8px !important;
+    background: #f7f9fc !important;
+    box-shadow: none !important;
+    color: #334155 !important;
+  }
+  body.public-map-v10 .hm-search-v2 input {
+    min-width: 0 !important;
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+    color: var(--hm-v10-ink) !important;
+  }
+  body.public-map-v10 .navbar .hm-search-v2-dropdown {
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    top: calc(var(--app-safe-top,56px) + 4px) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: min(60dvh, var(--hm-v10-sheet-max)) !important;
+    overflow-y: auto !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    z-index: 30 !important;
+  }
+  body.public-map-v10 .hm-search-v2-copy strong { font-size: 15px !important; }
+  body.public-map-v10 .hm-search-v2-copy small { font-size: 13px !important; }
+  body.public-map-v10 .hm-search-chips button { min-height: 40px; font-size: 14px !important; }
+  body.public-map-v10 .navbar .mobile-account-control { z-index: 40 !important; }
+  body.public-map-v10 .navbar.reference-navbar .mobile-account-menu.compact-mobile-account-menu {
+    position: fixed !important;
+    top: calc(var(--app-safe-top,56px) + 6px) !important;
+    left: auto !important;
+    right: 8px !important;
+    width: min(320px,calc(100vw - 16px)) !important;
+    max-height: max(0px,calc(var(--app-layout-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px) - 12px)) !important;
+    box-sizing: border-box;
+    overflow-y: auto !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    z-index: 40 !important;
+    padding: 8px !important;
+  }
+  body.public-map-v10 .navbar .compact-mobile-account-menu > :is(a,button) {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    min-height: 46px !important;
+    line-height: 1.35 !important;
+  }
+  body.public-map-v10 .navbar .compact-mobile-account-menu .compact-account-summary b { font-size: 15px !important; }
+  body.public-map-v10 .navbar .compact-mobile-account-menu .compact-account-summary small { font-size: 12px !important; }
+
+  /* A horizontal strip can scroll, so none of the chips need tiny text.
+     The real advanced filters are portalled to a separate modal. */
+  body.public-map-v10 .map-ui-v8 .hm-map-topbar {
+    top: var(--hm-mobile-actions-top) !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 48px !important;
+    z-index: 1050 !important;
+    width: 100% !important;
+    padding: 0 !important;
+    pointer-events: none;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-map-topbar .hm-discovery-filters {
+    box-sizing: border-box;
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 48px !important;
+    padding: 2px 8px !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.public-map-v10 .hm-discovery-filters::-webkit-scrollbar { display: none; }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > :is(.hm-quick-filter,.hm-filter-menu,.hm-report-status,.hm-mobile-mode-chip) {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters :is(.hm-quick-filter,.hm-filter-trigger,.hm-report-status,.hm-mobile-mode-chip) {
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px !important;
+    height: 44px !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+    padding: 0 10px !important;
+    gap: 5px !important;
+    border-radius: 22px !important;
+    border: 1px solid #dce4ed !important;
+    background: #fff !important;
+    color: #334155 !important;
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+    text-decoration: none;
+    box-shadow: 0 2px 5px #0f172a14 !important;
+    transform: none !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters :is(.hm-quick-filter,.hm-filter-trigger,.hm-report-status,.hm-mobile-mode-chip).active,
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters .hm-my-location-filter.located {
+    background: #eaf2ff !important;
+    color: #145fc3 !important;
+    border-color: #b9d3f6 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters :is(.hm-quick-filter,.hm-filter-trigger) > span {
+    display: inline !important;
+    font-size: inherit !important;
+    max-width: none !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-my-location-filter {
+    order: -5 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    padding: 0 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-my-location-filter > span { display: none !important; }
+  body.public-map-v10 .map-ui-v8 .hm-my-location-filter svg { width: 20px; height: 20px; }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-quick-filter:first-child { order: -4 !important; }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-filter-menu { order: -3 !important; }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-mobile-list-toggle { order: -2 !important; }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters .hm-filter-count {
+    position: static !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+    background: #1467d5 !important;
+    color: #fff !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-discovery-filters .hm-filter-trigger > svg:last-child { display: none !important; }
+  body.public-map-v10 .theme-layer-dock:not(.open) {
+    top: calc(var(--app-safe-top,56px) + 62px) !important;
+    left: auto !important;
+    right: 8px !important;
+    z-index: 1030 !important;
+  }
+
+  /* Sheet is anchored above the measured navigation, not an arbitrary
+     second bottom inset inside the workspace. Map stays tappable. */
+  body.public-map-v10 .map-ui-v8 .hm-mobile-panel-backdrop { display: none !important; }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6 {
+    position: fixed !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: var(--app-safe-bottom,64px) !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #e1e7ef !important;
+    border-radius: 20px 20px 0 0 !important;
+    background: #fff !important;
+    box-shadow: 0 -4px 18px #0f172a18 !important;
+    z-index: 1080 !important;
+    overflow: hidden !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6:not(.open) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6.open {
+    visibility: visible;
+    transform: none !important;
+    max-height: var(--hm-v10-sheet-max) !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6.open.sheet-peek { height: min(186px,var(--hm-v10-sheet-max)) !important; }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6.open.sheet-half { height: min(54dvh,var(--hm-v10-sheet-max)) !important; min-height: 0 !important; }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6.open.sheet-full { height: var(--hm-v10-sheet-max) !important; min-height: 0 !important; }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6 .hm-sheet-drag-handle {
+    flex: 0 0 22px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    touch-action: none;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6 .hm-panel-heading {
+    padding: 0 14px 8px !important;
+    min-height: 44px !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6 .hm-panel-heading h1 {
+    color: var(--hm-v10-ink) !important;
+    font-size: 19px !important;
+    line-height: 1.3 !important;
+    overflow-wrap: anywhere;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-workspace .hm-sidebar-v6 .hm-panel-heading > button {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs {
+    margin: 0 10px !important;
+    padding: 3px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: #f1f5f9 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs button {
+    min-height: 44px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    gap: 4px !important;
+    color: #475569 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs button.active {
+    color: #145fc3 !important;
+    background: #fff !important;
+    border-color: #dce7f5 !important;
+    box-shadow: none !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs button svg { width: 15px; height: 15px; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-housing-publish-link {
+    font-size: 14px !important;
+    min-height: 44px !important;
+    padding: 8px 10px !important;
+    margin: 0 0 8px !important;
+    border-radius: 9px !important;
+    background: #eff6ff !important;
+    color: #145fc3 !important;
+    border-color: #d6e6fa !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-quick-actions {
+    display: flex;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-quick-actions button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 13px !important;
+    border-radius: 18px;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-place-row.hm-place-row-virtual {
+    display: grid !important;
+    grid-template-columns: 82px minmax(0,1fr) !important;
+    align-items: start;
+    gap: 10px !important;
+    padding: 10px 4px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e8edf3 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    transform: none !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-place-row.active { background: #eff6ff !important; }
+  body.public-map-v10 .map-ui-v8 .hm-place-thumb {
+    width: 82px !important;
+    height: 82px !important;
+    border-radius: 10px !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-place-copy { min-width: 0; gap: 3px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-place-copy > b {
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--hm-v10-ink) !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-place-copy > em { font-size: 13px !important; color: #64748b !important; }
+  body.public-map-v10 .map-ui-v8 .hm-place-topline small { font-size: 12px !important; letter-spacing: 0 !important; }
+  body.public-map-v10 .map-ui-v8 .hm-place-inline-meta { gap: 4px; flex-wrap: wrap; }
+  body.public-map-v10 .map-ui-v8 .hm-place-inline-meta i { font-size: 12px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-housing-row { gap: 4px; }
+  body.public-map-v10 .map-ui-v8 .hm-housing-row strong { font-size: 16px !important; color: #145fc3; }
+  body.public-map-v10 .map-ui-v8 .hm-housing-row i { font-size: 11px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-place-empty {
+    border: 0 !important;
+    background: #f7f9fc !important;
+    box-shadow: none !important;
+    padding: 14px !important;
+    border-radius: 12px !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-place-empty > b { font-size: 16px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-place-empty > p { font-size: 14px !important; line-height: 1.45; }
+  body.public-map-v10 .map-ui-v8 .hm-place-empty button { min-height: 44px !important; font-size: 14px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-tool-summary strong,
+  body.public-map-v10 .map-ui-v8 .hm-layer-card b { font-size: 15px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-tool-summary small,
+  body.public-map-v10 .map-ui-v8 .hm-layer-card small { font-size: 13px !important; }
+
+  /* Full-width modal; options grow in normal flow, footer always reachable. */
+  body.public-map-v10 .hm-mobile-filter-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    isolation: isolate;
+  }
+  body.public-map-v10 .hm-mobile-filter-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(15,23,42,.32);
+  }
+  body.public-map-v10 .hm-mobile-filter-modal > .hm-filter-popover {
+    position: absolute !important;
+    inset: auto 0 var(--app-visual-bottom,0px) !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(86dvh,calc(var(--app-visual-height,100dvh) - 12px)) !important;
+    box-sizing: border-box;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding: 0 14px calc(10px + env(safe-area-inset-bottom,0px)) !important;
+    border-radius: 20px 20px 0 0 !important;
+    background: #fff !important;
+    z-index: 1 !important;
+    transform: none !important;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    align-items: center;
+    margin: 0 0 12px !important;
+    padding: 10px 0 !important;
+    background: #fff;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-head strong { font-size: 20px !important; color: #1e293b; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-head button { width: 44px; height: 44px; border-radius: 50%; }
+  body.public-map-v10 .hm-mobile-filter-modal :is(.hm-filter-field,.hm-filter-select-field) > span { font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-select > summary { min-height: 46px !important; border-radius: 9px !important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-select > summary strong { font-size: 15px !important; font-weight: 600 !important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-select-options button { min-height: 44px !important; font-size: 15px !important; font-weight: 500; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-select-search input,
+  body.public-map-v10 .hm-mobile-filter-modal input:not([type=checkbox]) { font-size: 16px !important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-grid { grid-template-columns: minmax(0,1fr) !important; gap: 12px; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: #fff;
+    padding: 10px 0 2px !important;
+    gap: 8px;
+  }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-footer > span { flex: 1 0 100%; font-size: 12px !important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-footer > button { min-height: 44px !important; font-size: 14px !important; }
+  body.public-map-v10 .hm-mobile-filter-modal .hm-filter-popover-footer .hm-filter-results-button {
+    display: inline-flex !important;
+    flex: 1;
+    justify-content: center;
+    background: #1467d5 !important;
+    color: #fff !important;
+    border-color: #1467d5 !important;
+  }
+
+  /* Place sheet: title and primary actions first, then real photos and
+     supplementary information. Retain all existing contact safeguards. */
+  body.public-map-v10 .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-v9 {
+    position: fixed !important;
+    display: flex !important;
+    flex-direction: column !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: var(--app-safe-bottom,64px) !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: min(60dvh,var(--hm-v10-sheet-max)) !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding: 0 0 12px !important;
+    box-shadow: 0 -5px 20px #0f172a24 !important;
+    overflow: auto !important;
+    overscroll-behavior: contain;
+    z-index: 1120 !important;
+    background: #fff !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-place-inspector.discovery-v3.hm-inspector-expanded {
+    max-height: var(--hm-v10-sheet-max) !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9::before { display: none !important; }
+  body.public-map-v10 .map-ui-v8 .hm-mobile-inspector-handle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 24px;
+    min-height: 24px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    touch-action: none;
+    order: 0;
+  }
+  body.public-map-v10 .hm-mobile-inspector-handle span { width: 40px; height: 4px; border-radius: 8px; background: #c5ced7; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-body { display: contents !important; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-body > * { flex: 0 0 auto; min-width: 0; margin-inline: 14px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-heading { order: 1; padding-right: 44px; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-heading h2 { font-size: 21px !important; line-height: 1.22 !important; color: #1e293b !important; margin: 0 0 5px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-heading p { font-size: 14px !important; line-height: 1.45 !important; align-items: flex-start; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-heading p svg { flex-shrink: 0; margin-top: 3px; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-close {
+    top: 24px !important;
+    right: 12px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    border: 0 !important;
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    box-shadow: none !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-facts { order: 2; font-size: 14px; margin-top: 6px; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-price strong { font-size: 21px; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-open {
+    order: 3;
+    margin-top: 6px !important;
+    padding: 4px 0 !important;
+    background: transparent !important;
+    font-size: 14px !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-open span { font-size: 13px !important; font-weight: 500; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-actions.discovery-actions {
+    order: 4;
+    position: static !important;
+    display: grid !important;
+    grid-template-columns: 1.25fr .8fr .85fr !important;
+    gap: 6px !important;
+    padding: 0 !important;
+    margin-top: 10px !important;
+    margin-bottom: 12px !important;
+    background: transparent !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .discovery-actions > * {
+    min-height: 44px !important;
+    height: 44px !important;
+    border-radius: 22px !important;
+    padding: 0 6px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .discovery-actions .primary { background: #1467d5 !important; color: #fff !important; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-housing { order: 5; font-size: 14px; padding: 10px; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-housing-head .status { font-size: 12px; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-housing-amenities span { font-size: 11px; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-housing-contact { order: 6; margin-top: 4px !important; margin-bottom: 10px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-hero {
+    order: 7;
+    flex: 0 0 auto;
+    margin: 0 14px 4px;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9.has-gallery :is(.hm-inspector-hero,.hm-inspector-gallery,.hm-inspector-gallery-main) {
+    height: 200px !important;
+    min-height: 200px !important;
+    max-height: 200px !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9.has-gallery .hm-inspector-gallery img { max-height: none !important; object-fit: cover !important; height: 100% !important; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9.no-gallery :is(.hm-inspector-hero,.hm-inspector-fallback) {
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    background: #f1f5f9 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9.no-gallery .hm-inspector-fallback { display: none; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9.no-gallery .hm-inspector-hero-badges { inset: 7px 10px !important; align-items: center; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-hero-badges > span { font-size: 12px; font-weight: 600; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-trust {
+    order: 8;
+    margin-top: 8px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-trust b { font-size: 13px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-trust small { display: none; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-description { order: 9; font-size: 14px !important; line-height: 1.45; }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-v9 .hm-inspector-secondary-actions {
+    order: 10;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 10px !important;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-secondary-actions > button {
+    margin: 0 !important;
+    min-height: 44px;
+    padding: 5px 6px;
+    font-size: 13px !important;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-inspector-secondary-actions svg { flex-shrink: 0; }
+
+  body.public-map-v10 .bottom-nav {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    min-height: calc(62px + env(safe-area-inset-bottom,0px)) !important;
+    height: calc(62px + env(safe-area-inset-bottom,0px)) !important;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom,0px)) !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: 0 -2px 10px #0f172a12 !important;
+    z-index: 1400 !important;
+  }
+  body.public-map-v10 .bottom-nav .bottom-link {
+    min-width: 0 !important;
+    min-height: 50px !important;
+    padding: 4px 2px !important;
+    margin: 0 !important;
+    gap: 4px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: #64748b !important;
+    box-shadow: none !important;
+  }
+  body.public-map-v10 .bottom-nav .bottom-link.active,
+  body.public-map-v10 .bottom-nav .bottom-link:nth-child(3) {
+    color: #145fc3 !important;
+    background: #eaf2ff !important;
+  }
+  body.public-map-v10 .bottom-nav .bottom-link span {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+    text-align: center;
+  }
+}
+@media (max-width:359px) {
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs button { font-size: 12px !important; gap: 3px !important; }
+  body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tabs button svg { width: 13px; height: 13px; }
+  body.public-map-v10 .bottom-nav .bottom-link span { font-size: 11px !important; }
+}

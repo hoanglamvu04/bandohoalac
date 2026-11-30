@@ -48,7 +48,13 @@ test('dense public POIs form WebGL clusters on a mobile viewport and show single
   });
 
   await expect.poll(clusters, { timeout:20000 }).toBeGreaterThan(0);
-  await expect(page.getByRole('complementary', { name: 'Danh sách địa điểm' })).toHaveCount(1);
+  // V10 keeps the result sheet mounted, but excludes it from accessibility
+  // and pointer interaction until the user opens it.
+  const rail = page.locator('#hm-place-list-panel');
+  await expect(rail).toHaveCount(1);
+  await expect(rail).toBeHidden();
+  await expect(page.getByRole('complementary', { name: 'Danh sách địa điểm' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mở danh sách địa điểm' })).toBeVisible();
 
   await page.evaluate(() => window.__HOLA_MAP_INSTANCE__.jumpTo({
     center:[105.52505,21.01503],zoom:16.5
