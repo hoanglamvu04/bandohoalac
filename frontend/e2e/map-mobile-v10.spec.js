@@ -167,14 +167,18 @@ test('V10.1 all map mixes ordinary, food and approved housing data without dupli
   await expect(rail.getByRole('button',{name:/Trường kiểm thử chung/})).toBeVisible();
   const property=rail.getByRole('button',{name:/Nhà đất kiểm thử chung/});
   await expect(property).toContainText('2,5 triệu/tháng');
-  await expect.poll(()=>page.evaluate(()=>{
-    const map=window.__HOLA_MAP_INSTANCE__;
-    const source=map?.getSource('hola-place-points');
-    const data=source?.getData ? null : source?._data;
-    if(data?.features) return data.features.some(f=>String(f.properties?.placeId)==='9202' && Boolean(f.properties?.priceLabel));
-    if(!map?.getLayer('hm-housing-price-label')) return false;
-    return map.querySourceFeatures('hola-place-points').some(f=>String(f.properties?.placeId)==='9202' && Boolean(f.properties?.priceLabel));
-  }),{timeout:15000}).toBe(true);
+  await expect.poll(async ()=>{
+    try {
+      return await page.evaluate(async ()=>{
+        const map=window.__HOLA_MAP_INSTANCE__;
+        const source=map?.getSource('hola-place-points');
+        if(!source || !map?.getLayer('hm-housing-price-label')) return '';
+        const data=await source.getData();
+        const feature=data?.features?.find(f=>String(f.properties?.placeId)==='9202');
+        return feature?.properties?.priceLabel || '';
+      });
+    } catch { return ''; }
+  },{timeout:20000}).toBe('2,5 tr/th');
   await property.click();
   const card=page.locator('.hm-inspector-v9');
   await expect(card.locator('.hm-inspector-price')).toContainText('2,5 triệu/tháng');
