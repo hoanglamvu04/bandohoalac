@@ -1,3 +1,4 @@
+import '../profile-v13.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Award,
@@ -5,7 +6,6 @@ import {
   Building2,
   Camera,
   ChevronRight,
-  Coins,
   ExternalLink,
   Flag,
   Gift,
@@ -35,6 +35,23 @@ const TYPE_LABELS = {
   REPORT_CLOSED: 'Báo đóng cửa',
   REPORT_WRONG_INFO: 'Báo sai thông tin'
 };
+
+const STATUS_LABELS = {
+  APPROVED: 'Đã duyệt', PENDING: 'Chờ duyệt', REJECTED: 'Không được duyệt',
+  NEEDS_REVIEW: 'Cần kiểm tra', NEEDS_INFO: 'Cần bổ sung', DRAFT: 'Bản nháp'
+};
+
+function ProfileActionGroup({title, items}) {
+  return <section className="profile-action-group" aria-label={title}>
+    <h2>{title}</h2>
+    {items.map(({to,icon:Icon,title:label,description})=>
+      <Link className="profile-action-row" to={to} key={to}>
+        <span className="profile-action-icon"><Icon size={21} aria-hidden="true"/></span>
+        <span className="profile-action-copy"><b>{label}</b><small>{description}</small></span>
+        <ChevronRight size={17} aria-hidden="true"/>
+      </Link>)}
+  </section>;
+}
 
 function ContributionListModal({
   type,
@@ -204,7 +221,7 @@ export default function ProfilePage() {
   );
 
   if (loading) {
-    return <main className="profile-page page-container"><div className="loading-card">Đang tải hồ sơ...</div></main>;
+    return <main className="profile-page profile-white-dashboard profile-v13 page-container"><div className="loading-card">Đang tải hồ sơ...</div></main>;
   }
 
   function handleLogout() {
@@ -213,7 +230,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="profile-page profile-white-dashboard page-container">
+    <main className="profile-page profile-white-dashboard profile-v13 page-container">
       <ExplorerProfile
         user={profile?.user || user}
         stats={profile?.stats}
@@ -221,63 +238,17 @@ export default function ProfilePage() {
         onOpenStat={setActiveContributionView}
       />
 
-      <div className="profile-community-links">
-        <Link className="profile-rewards-entry" to="/tin-bat-dong-san-cua-toi">
-          <span className="profile-rewards-icon"><Building2 size={24} /></span>
-          <span>
-            <small>BẤT ĐỘNG SẢN · TIN CỦA TÔI</small>
-            <b>Quản lý tin đang bán hoặc cho thuê</b>
-            <em><ShieldCheck size={13} /> Xác nhận hiệu lực, cập nhật giá và lịch xem nhà</em>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
-        <Link className="profile-rewards-entry collections" to="/collections">
-          <span className="profile-rewards-icon"><Images size={24} /></span>
-          <span>
-            <small>HOLA COLLECTIONS</small>
-            <b>Tạo và chia sẻ bộ sưu tập địa điểm yêu thích</b>
-            <em><MapPinned size={13} /> Quản lý bộ sưu tập của tôi</em>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
-        <Link className="profile-rewards-entry security" to="/security">
-          <span className="profile-rewards-icon"><ShieldCheck size={24} /></span>
-          <span>
-            <small>BẢO MẬT TÀI KHOẢN</small>
-            <b>2FA và thiết bị đang đăng nhập</b>
-            <em><ShieldCheck size={13} /> Quản lý bảo mật</em>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
-        <Link className="profile-rewards-entry" to="/rewards">
-          <span className="profile-rewards-icon"><Gift size={24} /></span>
-          <span>
-            <small>ƯU ĐÃI THÀNH VIÊN</small>
-            <b>Dùng điểm đóng góp để đổi voucher đối tác</b>
-            <em><Coins size={13} /> Khám phá ưu đãi đang có</em>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
-
-        <Link className="profile-rewards-entry mission" to="/missions">
-          <span className="profile-rewards-icon"><Flag size={24} /></span>
-          <span>
-            <small>NHIỆM VỤ CỘNG ĐỒNG</small>
-            <b>Tham gia nhiệm vụ để nhận thêm điểm thưởng</b>
-            <em><Flag size={13} /> Theo dõi tiến độ chiến dịch</em>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
-
-        <Link className="profile-rewards-entry partner" to="/partner">
-          <span className="profile-rewards-icon"><Building2 size={24} /></span>
-          <span>
-            <small>DÀNH CHO ĐỐI TÁC</small>
-            <b>Quản lý địa điểm đã xác minh và voucher</b>
-            <em><Building2 size={13} /> Dành cho chủ quán và đối tác</em>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
+      <div className="profile-actions-v13">
+        <ProfileActionGroup title="Công cụ của tôi" items={[
+          {to:'/tin-bat-dong-san-cua-toi',icon:Building2,title:'Tin bất động sản',description:'Quản lý tin, giá và lịch xem nhà'},
+          {to:'/collections',icon:Images,title:'Bộ sưu tập',description:'Tạo, lưu và chia sẻ địa điểm'},
+          {to:'/security',icon:ShieldCheck,title:'Bảo mật tài khoản',description:'Xác thực 2 lớp và thiết bị đăng nhập'}
+        ]}/>
+        <ProfileActionGroup title="Cộng đồng & đối tác" items={[
+          {to:'/rewards',icon:Gift,title:'Ưu đãi thành viên',description:'Đổi điểm lấy voucher'},
+          {to:'/missions',icon:Flag,title:'Nhiệm vụ cộng đồng',description:'Tham gia và theo dõi chiến dịch'},
+          {to:user?.partnerAccess?.hasAccess ? '/partner' : '/doi-tac',icon:Building2,title:'HOLA Partner',description:'Quản lý địa điểm hoặc tìm hiểu đối tác'}
+        ]}/>
       </div>
 
       <section className="profile-grid">
@@ -285,8 +256,7 @@ export default function ProfilePage() {
           <div className="panel-heading">
             <span className="profile-panel-icon"><TrendingUp size={20} /></span>
             <div><span className="eyebrow">HOẠT ĐỘNG</span><h2>Đóng góp gần đây</h2></div>
-            <span className="profile-panel-arrow"><ChevronRight size={20} /></span>
-            <TrendingUp className="profile-panel-desktop-icon" size={22} />
+            <Link className="profile-panel-action" to="/contribute">Đóng góp <ChevronRight size={15}/></Link>
           </div>
 
           <div className="activity-list">
@@ -302,9 +272,9 @@ export default function ProfilePage() {
                 <span className="activity-icon"><MapPin size={18} /></span>
                 <div>
                   <b>{activity.place_name || TYPE_LABELS[activity.type] || activity.type}</b>
-                  <span>{TYPE_LABELS[activity.type] || activity.type} · {activity.status}</span>
+                  <span className="profile-activity-meta">{TYPE_LABELS[activity.type] || activity.type}<span className="profile-activity-status" data-status={activity.status}>{STATUS_LABELS[activity.status] || activity.status}</span></span>
                 </div>
-                <strong>{activity.points_awarded ? '+' + activity.points_awarded : '—'}</strong>
+                <strong>{Number(activity.points_awarded) > 0 ? '+' + activity.points_awarded : Number(activity.points_awarded) < 0 ? activity.points_awarded : '—'}</strong>
               </div>
             ))}
           </div>
@@ -314,8 +284,7 @@ export default function ProfilePage() {
           <div className="panel-heading">
             <span className="profile-panel-icon"><Medal size={20} /></span>
             <div><span className="eyebrow">THÀNH TÍCH</span><h2>Huy hiệu</h2></div>
-            <span className="profile-panel-arrow"><ChevronRight size={20} /></span>
-            <Medal className="profile-panel-desktop-icon" size={22} />
+            <span className="profile-panel-count">{profile?.badges?.length || 0} huy hiệu</span>
           </div>
 
           <div className="badge-grid">
@@ -341,8 +310,7 @@ export default function ProfilePage() {
         <div className="panel-heading">
           <span className="profile-panel-icon"><Heart size={20} /></span>
           <div><span className="eyebrow">ĐÃ LƯU</span><h2>Địa điểm yêu thích</h2></div>
-          <span className="profile-panel-arrow"><ChevronRight size={20} /></span>
-          <Heart className="profile-panel-desktop-icon" size={22} />
+          <Link className="profile-panel-action" to="/map">Khám phá <ChevronRight size={15}/></Link>
         </div>
 
         {!favorites.length ? (
@@ -370,6 +338,16 @@ export default function ProfilePage() {
           </div>
         )}
       </section>
+
+      <footer className="profile-account-footer">
+        <nav aria-label="Hỗ trợ tài khoản">
+          <Link to="/huong-dan">Hướng dẫn</Link>
+          <Link to="/gop-y">Góp ý / báo lỗi</Link>
+          <Link to="/quyen-rieng-tu">Quyền riêng tư</Link>
+          <Link to="/dieu-khoan">Điều khoản</Link>
+        </nav>
+        <span>© {new Date().getFullYear()} HOLA Maps · <Link to="/">Về trang chủ</Link></span>
+      </footer>
 
       {activeContributionView && (
         <ContributionListModal

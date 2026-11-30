@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Camera,
   ChevronRight,
+  ChevronDown,
   Coins,
   Crown,
   Gauge,
@@ -104,7 +105,8 @@ export default function ExplorerProfile({
   }, [user?.id]);
 
   const initials = (user?.name || '?')
-    .split(' ')
+    .trim().split(/\s+/)
+    .filter(Boolean)
     .map((word) => word[0])
     .slice(0, 2)
     .join('')
@@ -124,6 +126,7 @@ export default function ExplorerProfile({
     || rawLevelLabel
     || 'Thành viên mới';
   const reputationScore = Number(reputation?.score || 0);
+  const hasExpertise = Boolean(reputation?.expertise?.primaryArea || reputation?.expertise?.primaryDomain || reputation?.expertise?.badges?.length);
   const reputationProgress = Math.min(Math.max(Number(reputation?.progress || 0), 0), 1);
   const nextLevel = reputation?.nextLevel || null;
   const blockers = Array.isArray(reputation?.blockers)
@@ -162,19 +165,6 @@ export default function ExplorerProfile({
           </div>
         </div>
 
-        <div className="explorer-score explorer-score-light reputation-v2-score">
-          <div className="reputation-score-copy">
-            <span className="reputation-score-main">
-              <strong>{reputationScore}</strong>
-              <span>/100 uy tín</span>
-            </span>
-            <span className="reputation-reward-points">
-              <Coins size={13} /> {(user?.points ?? 0).toLocaleString('vi-VN')} điểm thưởng
-            </span>
-          </div>
-          <ChevronRight size={18} />
-        </div>
-
         {onLogout && (
           <button
             type="button"
@@ -189,107 +179,9 @@ export default function ExplorerProfile({
         )}
       </div>
 
-      <div className="explorer-reputation-strip">
-        <div className="explorer-reputation-heading">
-          <span>
-            <ShieldCheck size={15} />
-            <b>Reputation v{reputation?.version || '2.4'}</b>
-          </span>
-          <em>
-            {nextLevel ? `Tiến tới ${nextLevel.name}` : 'Bạn đã đạt cấp cao nhất'}
-          </em>
-        </div>
-
-        <div className="explorer-reputation-v22-meta">
-          <span className={'confidence ' + String(confidence?.band || 'LOW').toLowerCase()}>
-            <Gauge size={13} /> Confidence {Number(confidence?.score || 0)}/100 · {confidenceLabel(confidence?.band)}
-          </span>
-          <span className={'freshness ' + String(freshness?.state || 'BUILDING').toLowerCase()}>
-            {freshnessLabel(freshness?.state)}
-            {Number(freshness?.penalty || 0) > 0 ? ` · -${freshness.penalty} điểm` : ''}
-          </span>
-          {stability?.atRisk && (
-            <span className="risk"><AlertTriangle size={12} /> Cấp hiện tại cần được duy trì</span>
-          )}
-        </div>
-
-        {(primaryArea || primaryDomain || expertiseBadges.length > 0) && (
-          <div className="explorer-expertise-v23">
-            <div className="explorer-expertise-v23-head">
-              <span><Award size={14} /><b>Chuyên môn đã chứng minh</b></span>
-              <em>{Number(expertise?.expertCount || 0)} expert · {Number(expertise?.specialistCount || 0)} specialist</em>
-            </div>
-            <div className="explorer-expertise-v23-grid">
-              {primaryArea && (
-                <article>
-                  <MapPinned size={15} />
-                  <span><small>KHU VỰC MẠNH NHẤT</small><b>{primaryArea.label}</b></span>
-                  <em>{primaryArea.score}/100 · {expertiseTierLabel(primaryArea.tier)}</em>
-                </article>
-              )}
-              {primaryDomain && (
-                <article>
-                  <Sparkles size={15} />
-                  <span><small>CHUYÊN MÔN MẠNH NHẤT</small><b>{primaryDomain.label}</b></span>
-                  <em>{primaryDomain.score}/100 · {expertiseTierLabel(primaryDomain.tier)}</em>
-                </article>
-              )}
-            </div>
-            {expertiseBadges.length > 0 && (
-              <div className="explorer-expertise-badges">
-                {expertiseBadges.map((badge) => (
-                  <span className={badge.tier === 'EXPERT' ? 'expert' : 'specialist'} key={badge.code}>
-                    <Award size={12} /> {badge.title}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="explorer-reputation-track" aria-label="Tiến độ cấp thành viên">
-          <span style={{ width: `${Math.round(reputationProgress * 100)}%` }} />
-        </div>
-        <div className="explorer-reputation-foot">
-          <span>{Math.round(reputationProgress * 100)}% tiến độ</span>
-          {blockers.length > 0 ? (
-            <div className="explorer-reputation-blockers">
-              {blockers.map((item) => (
-                <span key={item.key}>{formatRequirement(item)}</span>
-              ))}
-            </div>
-          ) : (
-            <span className="explorer-reputation-ready">Đã đủ mọi điều kiện cấp hiện tại</span>
-          )}
-        </div>
-
-        <div className="explorer-reputation-permission">
-          <Sparkles size={14} />
-          <span>{permissionSummary(permissions)}</span>
-          <em>{permissions?.confidenceGated ? 'Quyền đang giới hạn theo confidence' : 'Không cấp quyền tự duyệt'}</em>
-        </div>
-
-        {history.length > 0 && (
-          <div className="explorer-reputation-history">
-            <div className="explorer-reputation-history-title">
-              <History size={14} />
-              <b>Lịch sử uy tín gần đây</b>
-            </div>
-            <div className="explorer-reputation-history-list">
-              {history.map((item) => (
-                <div key={item.id}>
-                  <span>
-                    <b>{historyLabel(item)}</b>
-                    <small>{new Date(item.createdAt).toLocaleDateString('vi-VN')}</small>
-                  </span>
-                  <em className={Number(item.delta) >= 0 ? 'positive' : 'negative'}>
-                    {Number(item.delta) > 0 ? '+' : ''}{Number(item.delta)}
-                  </em>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+      <div className="profile-metric-grid" aria-label="Điểm tài khoản">
+        <div className="profile-metric-card reputation"><span><ShieldCheck size={19}/> Điểm uy tín</span><strong>{reputationScore}<small>/100</small></strong></div>
+        <div className="profile-metric-card points"><span><Coins size={19}/> Điểm thưởng</span><strong>{(user?.points ?? 0).toLocaleString('vi-VN')}<small>điểm</small></strong></div>
       </div>
 
       <div className="explorer-stats explorer-stats-light">
@@ -324,6 +216,112 @@ export default function ExplorerProfile({
           <Star className="explorer-stat-muted" size={16} />
         </div>
       </div>
+      <div className="explorer-reputation-strip">
+        <div className="explorer-reputation-heading">
+          <span>
+            <ShieldCheck size={15} />
+            <b>Uy tín & cấp thành viên</b>
+          </span>
+          <em>
+            {nextLevel ? `Tiến tới ${localizedLevelLabels[nextLevel.name] || nextLevel.name}` : reputation ? 'Bạn đã đạt cấp cao nhất' : 'Chưa có dữ liệu cấp thành viên'}
+          </em>
+        </div>
+
+        <div className="explorer-reputation-v22-meta">
+          <span className={'confidence ' + String(confidence?.band || 'LOW').toLowerCase()}>
+            <Gauge size={13} /> Độ tin cậy {Number(confidence?.score || 0)}/100 · {confidenceLabel(confidence?.band)}
+          </span>
+          <span className={'freshness ' + String(freshness?.state || 'BUILDING').toLowerCase()}>
+            {freshnessLabel(freshness?.state)}
+            {Number(freshness?.penalty || 0) > 0 ? ` · -${freshness.penalty} điểm` : ''}
+          </span>
+          {stability?.atRisk && (
+            <span className="risk"><AlertTriangle size={12} /> Cấp hiện tại cần được duy trì</span>
+          )}
+        </div>
+
+        <div className="explorer-reputation-track" role="progressbar" aria-label="Tiến độ cấp thành viên" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(reputationProgress * 100)}>
+          <span style={{ width: `${Math.round(reputationProgress * 100)}%` }} />
+        </div>
+        <div className="explorer-reputation-foot">
+          <span>{Math.round(reputationProgress * 100)}% tiến độ</span>
+          {blockers.length > 0 ? (
+            <div className="explorer-reputation-blockers">
+              {blockers.map((item) => (
+                <span key={item.key}>{formatRequirement(item)}</span>
+              ))}
+            </div>
+          ) : (
+            <span className="explorer-reputation-ready">Đã đủ mọi điều kiện cấp hiện tại</span>
+          )}
+        </div>
+
+        <div className="explorer-reputation-permission">
+          <Sparkles size={14} />
+          <span>{permissionSummary(permissions)}</span>
+          <em>{permissions?.confidenceGated ? 'Quyền giới hạn theo độ tin cậy' : 'Không cấp quyền tự duyệt'}</em>
+        </div>
+
+        {(hasExpertise || history.length > 0) && <details className="profile-reputation-details">
+          <summary><span>Chuyên môn và lịch sử uy tín</span><ChevronDown size={18} aria-hidden="true"/></summary>
+        {(primaryArea || primaryDomain || expertiseBadges.length > 0) && (
+          <div className="explorer-expertise-v23">
+            <div className="explorer-expertise-v23-head">
+              <span><Award size={14} /><b>Chuyên môn đã chứng minh</b></span>
+              <em>{Number(expertise?.expertCount || 0)} chuyên gia · {Number(expertise?.specialistCount || 0)} chuyên môn</em>
+            </div>
+            <div className="explorer-expertise-v23-grid">
+              {primaryArea && (
+                <article>
+                  <MapPinned size={15} />
+                  <span><small>KHU VỰC MẠNH NHẤT</small><b>{primaryArea.label}</b></span>
+                  <em>{primaryArea.score}/100 · {expertiseTierLabel(primaryArea.tier)}</em>
+                </article>
+              )}
+              {primaryDomain && (
+                <article>
+                  <Sparkles size={15} />
+                  <span><small>CHUYÊN MÔN MẠNH NHẤT</small><b>{primaryDomain.label}</b></span>
+                  <em>{primaryDomain.score}/100 · {expertiseTierLabel(primaryDomain.tier)}</em>
+                </article>
+              )}
+            </div>
+            {expertiseBadges.length > 0 && (
+              <div className="explorer-expertise-badges">
+                {expertiseBadges.map((badge) => (
+                  <span className={badge.tier === 'EXPERT' ? 'expert' : 'specialist'} key={badge.code}>
+                    <Award size={12} /> {badge.title}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {history.length > 0 && (
+          <div className="explorer-reputation-history">
+            <div className="explorer-reputation-history-title">
+              <History size={14} />
+              <b>Lịch sử uy tín gần đây</b>
+            </div>
+            <div className="explorer-reputation-history-list">
+              {history.map((item) => (
+                <div key={item.id}>
+                  <span>
+                    <b>{historyLabel(item)}</b>
+                    <small>{new Date(item.createdAt).toLocaleDateString('vi-VN')}</small>
+                  </span>
+                  <em className={Number(item.delta) >= 0 ? 'positive' : 'negative'}>
+                    {Number(item.delta) > 0 ? '+' : ''}{Number(item.delta)}
+                  </em>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        </details>}
+      </div>
+
     </section>
   );
 }

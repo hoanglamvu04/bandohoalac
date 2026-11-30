@@ -213,7 +213,7 @@ export default function App() {
       isEmbedRoute ? 'map-embed-shell' : '',
       isPickerRoute ? 'map-picker-shell' : '',
       isHaloRoute ? 'halo-map-shell' : '',
-      isProfileRoute ? 'profile-app-shell' : '',
+      isProfileRoute ? 'profile-account-shell' : '',
       isPartnerScannerRoute ? 'partner-scanner-app-shell' : ''
     ].filter(Boolean).join(' ')}>
       <RouteSeoRuntime />
@@ -230,7 +230,7 @@ export default function App() {
         <Outlet />
       </main>
 
-      {!isMapRoute && !isPartnerScannerRoute && !isEmbedRoute && <Footer />}
+      {!isMapRoute && !isPartnerScannerRoute && !isEmbedRoute && !isProfileRoute && <Footer />}
       {!isPartnerScannerRoute && !isEmbedRoute && <BottomNav />}
       {isSmartNavRoute && <button type="button" className="smart-nav-reveal" onClick={revealNavigation} aria-label="Hiện menu điều hướng"><ChevronUp size={18} aria-hidden="true"/>Điều hướng</button>}
       {!isPartnerScannerRoute && !isEmbedRoute && <XHubAnalyticsConsent compactByDefault={isMapRoute} />}
