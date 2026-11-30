@@ -1,3 +1,5 @@
+import ProgramNavigation from '../components/ProgramNavigation.jsx';
+import '../public-pages-v13.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
@@ -61,7 +63,8 @@ export default function Leaderboard() {
   );
 
   return (
-    <main className="community-page">
+    <main className="community-page hm-pages-v13">
+      <ProgramNavigation />
       <section className="community-hero">
         <div className="community-hero-content">
           <div className="community-trophy">

@@ -1,3 +1,5 @@
+import ProgramNavigation from '../components/ProgramNavigation.jsx';
+import '../public-pages-v13.css';
 import { useEffect, useState } from 'react';
 import {
   Award,
@@ -60,7 +62,7 @@ export default function MissionsPage() {
   const level = profile?.user?.explorerLevel;
 
   return (
-    <main className="missions-page page-container">
+    <main className="missions-page page-container hm-pages-v13">
       <section className="missions-hero">
         <div>
           <span className="eyebrow">HOLA EXPLORER MISSIONS</span>
@@ -97,6 +99,7 @@ export default function MissionsPage() {
         </div>
       </section>
 
+      <ProgramNavigation />
       <section className="missions-section">
         <div className="missions-section-head">
           <div>

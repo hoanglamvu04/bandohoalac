@@ -1,3 +1,5 @@
+import ProgramNavigation from '../components/ProgramNavigation.jsx';
+import '../public-pages-v13.css';
 import {
   ArrowRight,
   BadgeCheck,
@@ -23,7 +25,7 @@ export default function PartnerLandingPage() {
   const hasPartnerAccess = Boolean(user?.partnerAccess?.hasAccess);
 
   return (
-    <main className="commercial-landing partner-landing">
+    <main className="commercial-landing partner-landing hm-pages-v13">
       <SeoHead
         title="HOLA Partner"
         description="Chương trình đối tác HOLA Maps dành cho phòng trọ, quán ăn, cafe, homestay và doanh nghiệp địa phương tại Hòa Lạc."
@@ -43,24 +45,29 @@ export default function PartnerLandingPage() {
               {hasPartnerAccess ? (
                 <Link className="primary" to="/partner">Mở Partner Portal <ArrowRight size={16} /></Link>
               ) : (
-                <Link className="primary" to="/map">Tìm địa điểm để claim <ArrowRight size={16} /></Link>
+                <Link className="primary" to="/map">Tìm địa điểm để xác minh <ArrowRight size={16} /></Link>
               )}
               <Link to="/contribute">Chưa có địa điểm? Thêm mới</Link>
             </div>
           </div>
 
           <div className="commercial-hero-panel">
-            <span><MapPin size={27} /></span>
-            <strong>Phòng trọ · Quán ăn · Cafe · Homestay · Dịch vụ</strong>
-            <p>Một hồ sơ địa điểm, một vị trí trên bản đồ và một luồng quản lý thống nhất.</p>
+            <div className="hm-program-panel-heading"><span className="hm-program-icon"><MapPin size={25} /></span><div><small>HOLA PARTNER</small><strong>Địa điểm của bạn trên bản đồ</strong></div></div>
+            <div className="hm-program-flow">
+              <div><MapPin size={20}/><span><b>Hồ sơ địa điểm</b><small>Tên, địa chỉ, hình ảnh và thông tin liên hệ</small></span></div>
+              <div><BadgeCheck size={20}/><span><b>Xác minh chủ sở hữu</b><small>Gửi yêu cầu và chờ HOLA Maps duyệt</small></span></div>
+              <div><Building2 size={20}/><span><b>Partner Portal</b><small>Quản lý địa điểm, nhân viên và ưu đãi</small></span></div>
+            </div>
+            <div className="hm-program-tags">{['Phòng trọ','Quán ăn','Cafe','Homestay','Dịch vụ'].map(label=><span key={label}>{label}</span>)}</div>
           </div>
         </div>
       </section>
 
+      <ProgramNavigation />
       <section className="commercial-shell commercial-section">
         <div className="commercial-section-head">
           <span>ĐÃ CÓ TRONG HỆ THỐNG</span>
-          <h2>Nền tảng Partner đã có sẵn lõi vận hành</h2>
+          <h2>Quản lý kinh doanh cùng HOLA Maps</h2>
           <p>Không cần tạo một hệ thống kinh doanh tách rời khỏi HOLA Maps.</p>
         </div>
 
@@ -83,7 +90,7 @@ export default function PartnerLandingPage() {
 
         <div className="commercial-steps">
           <article><b>01</b><h3>Tìm hoặc thêm địa điểm</h3><p>Địa điểm cần tồn tại trên HOLA Maps trước khi bắt đầu xác minh chủ sở hữu.</p></article>
-          <article><b>02</b><h3>Gửi yêu cầu claim</h3><p>Chủ kinh doanh gửi thông tin xác minh. Hệ thống quản trị sẽ duyệt quyền quản lý.</p></article>
+          <article><b>02</b><h3>Gửi yêu cầu xác minh</h3><p>Chủ kinh doanh gửi thông tin xác minh. Hệ thống quản trị sẽ duyệt quyền quản lý.</p></article>
           <article><b>03</b><h3>Vận hành Partner Portal</h3><p>Sau khi được duyệt, đối tác quản lý thông tin, nhân viên và chương trình ưu đãi.</p></article>
         </div>
       </section>

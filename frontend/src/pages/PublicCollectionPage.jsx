@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -82,12 +83,12 @@ export default function PublicCollectionPage() {
   }
 
   if (loading) {
-    return <main className="hc-public-page page-container"><div className="hc-public-loading">Đang mở bộ sưu tập…</div></main>;
+    return <main className="hc-public-page page-container hm-pages-v13"><div className="hc-public-loading">Đang mở bộ sưu tập…</div></main>;
   }
 
   if (error || !collection) {
     return (
-      <main className="hc-public-page page-container">
+      <main className="hc-public-page page-container hm-pages-v13">
         <div className="hc-public-not-found">
           <Bookmark size={34} />
           <h1>Không tìm thấy bộ sưu tập</h1>
@@ -99,7 +100,7 @@ export default function PublicCollectionPage() {
   }
 
   return (
-    <main className="hc-public-page page-container">
+    <main className="hc-public-page page-container hm-pages-v13">
       <header className="hc-public-hero">
         <div>
           <span className="hc-eyebrow"><Globe2 size={14} /> HOLA COLLECTIONS · BỘ SƯU TẬP CÔNG KHAI</span>

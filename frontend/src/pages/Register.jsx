@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useState } from 'react';
 import { Sparkles, UserPlus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -32,7 +33,7 @@ export default function Register() {
   }
 
   return (
-    <main className="auth-page page-container">
+    <main className="auth-page page-container hm-pages-v13">
       <form className="auth-card" onSubmit={submit}>
         <span className="eyebrow"><Sparkles size={15} /> HOLA MAPS</span>
         <h1>Tạo tài khoản Explorer</h1>

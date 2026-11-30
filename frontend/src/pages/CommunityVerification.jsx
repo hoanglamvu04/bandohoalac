@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -170,7 +171,7 @@ export default function CommunityVerification() {
   }
 
   return (
-    <main className="community-verification-page page-container">
+    <main className="community-verification-page page-container hm-pages-v13">
       <section className="community-verification-hero">
         <div>
           <span className="eyebrow">REPUTATION V2.4 · COMMUNITY VERIFICATION</span>

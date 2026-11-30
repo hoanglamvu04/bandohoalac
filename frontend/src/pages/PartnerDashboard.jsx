@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import {PartnerCatalogManager} from '../components/BusinessCatalog.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -698,12 +699,12 @@ export default function PartnerDashboard() {
   }
 
   if (loading) {
-    return <main className="partner-dashboard page-container"><div className="loading-card">Đang tải Partner Dashboard...</div></main>;
+    return <main className="partner-dashboard page-container hm-pages-v13"><div className="loading-card">Đang tải Partner Dashboard...</div></main>;
   }
 
   if (!data?.hasAccess) {
     return (
-      <main className="partner-dashboard page-container">
+      <main className="partner-dashboard page-container hm-pages-v13">
         <section className="partner-no-access">
           <Building2 size={36} />
           <h1>Chưa có địa điểm được xác minh</h1>
@@ -718,7 +719,7 @@ export default function PartnerDashboard() {
   }
 
   return (
-    <main className="partner-dashboard page-container">
+    <main className="partner-dashboard page-container hm-pages-v13">
       <section className="partner-dashboard-hero">
         <div>
           <span className="eyebrow">HOLA MAPS PARTNER</span>

@@ -1,3 +1,5 @@
+import ProgramNavigation from '../components/ProgramNavigation.jsx';
+import '../public-pages-v13.css';
 import { useEffect, useState } from 'react';
 import {
   BadgePercent,
@@ -90,7 +92,7 @@ export default function RewardsPage() {
   }
 
   return (
-    <main className="rewards-page page-container">
+    <main className="rewards-page page-container hm-pages-v13">
       <section className="rewards-hero">
         <div className="rewards-hero-copy">
           <span className="eyebrow">HOLA EXPLORER REWARDS</span>
@@ -117,6 +119,7 @@ export default function RewardsPage() {
         </div>
       </section>
 
+      <ProgramNavigation />
       <section className="rewards-section">
         <div className="rewards-section-head">
           <div><span className="eyebrow">ƯU ĐÃI ĐANG CÓ</span><h2>Voucher từ đối tác</h2></div>

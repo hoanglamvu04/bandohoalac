@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, Database, LockKeyhole, MapPinned, ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -176,7 +177,7 @@ export default function PublicInfoPage() {
   const Icon = page.icon || MapPinned;
 
   return (
-    <main className="public-info-page">
+    <main className="public-info-page hm-pages-v13">
       <SeoHead
         title={page.title.replace(/\.$/, '')}
         description={page.intro}
@@ -190,17 +191,23 @@ export default function PublicInfoPage() {
         <p>{page.intro}</p>
       </section>
 
-      <section className="public-info-grid">
-        {page.sections.map((section, index) => (
-          <article className="public-info-card" key={section.title}>
-            <span className="public-info-number">{String(index + 1).padStart(2, '0')}</span>
-            <div>
-              <h2>{section.title}</h2>
-              <p>{section.body}</p>
-            </div>
-          </article>
-        ))}
-      </section>
+      <div className="hm-info-layout">
+        <nav className="hm-info-toc" aria-label="Mục lục">
+          <b>Trong trang này</b>
+          {page.sections.map((section,index)=><a key={section.title} href={'#info-section-'+(index+1)}><span>{String(index+1).padStart(2,'0')}</span>{section.title}</a>)}
+        </nav>
+        <section className="public-info-grid" aria-label="Nội dung">
+          {page.sections.map((section, index) => (
+            <article id={'info-section-'+(index+1)} className="public-info-card" key={section.title}>
+              <span className="public-info-number">{String(index + 1).padStart(2, '0')}</span>
+              <div>
+                <h2>{section.title}</h2>
+                <p>{section.body}</p>
+              </div>
+            </article>
+          ))}
+        </section>
+      </div>
 
       {location.pathname === '/quyen-rieng-tu' && <><PrivacyPerformanceChoice /><HousingMetricsChoice /></>}
 

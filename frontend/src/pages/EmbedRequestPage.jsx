@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ClipboardCopy, Globe2, KeyRound, Send, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -73,7 +74,7 @@ export default function EmbedRequestPage() {
   }
 
   return (
-    <main className="hola-embed-request page-container">
+    <main className="hola-embed-request page-container hm-pages-v13">
       <Link to="/developers"><ArrowLeft size={16} /> Tài liệu tích hợp</Link>
       <div className="hola-embed-request-hero">
         <span><KeyRound size={16} /> HOLA EMBED · PARTNER ACCESS</span>

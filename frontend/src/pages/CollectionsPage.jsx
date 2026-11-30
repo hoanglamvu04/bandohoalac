@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
@@ -263,7 +264,7 @@ export default function CollectionsPage() {
   }
 
   return (
-    <main className="hola-collections-page page-container">
+    <main className="hola-collections-page page-container hm-pages-v13">
       <header className="hc-page-hero">
         <div className="hc-hero-copy">
           <span className="hc-eyebrow"><Sparkles size={14} /> HOLA MAPS · YOUR PLACES, YOUR STORIES</span>

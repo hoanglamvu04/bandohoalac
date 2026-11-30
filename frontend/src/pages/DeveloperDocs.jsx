@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Copy, KeyRound, MapPinned, Server, ShieldCheck } from 'lucide-react';
 import { API_URL, getPublicOpenApi } from '../services/api.js';
@@ -56,7 +57,7 @@ export default function DeveloperDocs() {
     + "}";
 
   return (
-    <main className="developer-docs">
+    <main className="developer-docs hm-pages-v13">
       <section className="developer-docs-hero">
         <span className="developer-docs-kicker"><BookOpen size={15} /> HOLA MAPS DEVELOPERS</span>
         <h1>Developer API v1</h1>

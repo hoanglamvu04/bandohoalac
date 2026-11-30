@@ -1,3 +1,4 @@
+import '../public-pages-v13.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
@@ -78,15 +79,15 @@ export default function ClaimPlacePage() {
   }
 
   if (loading) {
-    return <main className="claim-place-page page-container"><div className="loading-card">Đang tải thông tin xác minh...</div></main>;
+    return <main className="claim-place-page page-container hm-pages-v13"><div className="loading-card">Đang tải thông tin xác minh...</div></main>;
   }
 
   if (!place) {
-    return <main className="claim-place-page page-container"><div className="empty-state"><MapPin size={24} /><b>Không tìm thấy địa điểm</b></div></main>;
+    return <main className="claim-place-page page-container hm-pages-v13"><div className="empty-state"><MapPin size={24} /><b>Không tìm thấy địa điểm</b></div></main>;
   }
 
   return (
-    <main className="claim-place-page page-container">
+    <main className="claim-place-page page-container hm-pages-v13">
       <section className="claim-place-hero">
         <div>
           <span className="eyebrow">BUSINESS CLAIM</span>

@@ -1,3 +1,5 @@
+import ProgramNavigation from '../components/ProgramNavigation.jsx';
+import '../public-pages-v13.css';
 import {
   ArrowRight,
   BadgeCheck,
@@ -23,7 +25,7 @@ export default function ContributorHubPage() {
   const { user } = useAuth();
 
   return (
-    <main className="commercial-landing contributor-landing">
+    <main className="commercial-landing contributor-landing hm-pages-v13">
       <SeoHead
         title="HOLA Contributor"
         description="Cộng tác viên và cộng đồng Explorer cùng cập nhật địa điểm, ảnh và dữ liệu địa phương cho HOLA Maps."
@@ -48,13 +50,17 @@ export default function ContributorHubPage() {
           </div>
 
           <div className="commercial-hero-panel contributor-panel">
-            <span><Trophy size={27} /></span>
-            <strong>Đóng góp → được duyệt → nhận điểm → lên cấp → đổi ưu đãi</strong>
-            <p>Vòng lặp cộng đồng đã nối với Reputation, Missions và Rewards hiện có.</p>
+            <div className="hm-program-panel-heading"><span className="hm-program-icon"><Trophy size={25}/></span><div><small>HOLA EXPLORER</small><strong>Hành trình đóng góp</strong></div></div>
+            <div className="hm-program-flow">
+              <div><MapPin size={20}/><span><b>Đóng góp thực tế</b><small>Địa điểm, hình ảnh và thông tin địa phương</small></span></div>
+              <div><BadgeCheck size={20}/><span><b>Kiểm duyệt chất lượng</b><small>Điểm được ghi nhận sau khi duyệt</small></span></div>
+              <div><Gift size={20}/><span><b>Tích điểm và đổi ưu đãi</b><small>Khám phá nhiệm vụ, cấp độ và Rewards</small></span></div>
+            </div>
           </div>
         </div>
       </section>
 
+      <ProgramNavigation />
       <section className="commercial-shell commercial-section">
         <div className="commercial-section-head">
           <span>BẠN CÓ THỂ LÀM GÌ?</span>
