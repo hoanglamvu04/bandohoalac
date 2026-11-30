@@ -169,8 +169,44 @@
     height: 48px !important;
     z-index: 1050 !important;
     width: 100% !important;
-    padding: 0 !important;
+    box-sizing: border-box;
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 0 8px !important;
     pointer-events: none;
+  }
+  /* Keep All outside the scroll container. No CSS order/snap can push it
+     offscreen, even while switching between food and housing. */
+  body.public-map-v10 .map-ui-v8 .hm-map-topbar > .hm-mobile-mode-all {
+    box-sizing: border-box;
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto !important;
+    gap: 5px;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 1px solid #dce4ed !important;
+    border-radius: 22px !important;
+    background: #fff !important;
+    color: #334155 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+    text-decoration: none;
+    transform: none !important;
+    pointer-events: auto;
+  }
+  body.public-map-v10 .map-ui-v8 .hm-map-topbar > .hm-mobile-mode-all.active {
+    color: #145fc3 !important;
+    background: #eaf2ff !important;
+    border-color: #b9d3f6 !important;
   }
   body.public-map-v10 .map-ui-v8 .hm-map-topbar .hm-discovery-filters {
     box-sizing: border-box;
@@ -178,15 +214,18 @@
     justify-content: flex-start !important;
     align-items: center !important;
     flex-wrap: nowrap !important;
-    width: 100% !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: 0 !important;
     max-width: 100% !important;
     height: 48px !important;
-    padding: 2px 8px !important;
+    padding: 2px 0 !important;
     gap: 6px !important;
     margin: 0 !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     overscroll-behavior-x: contain;
+    scroll-snap-type: none !important;
     scrollbar-width: none;
     pointer-events: auto;
     -webkit-overflow-scrolling: touch;
@@ -278,7 +317,15 @@
     white-space: nowrap;
   }
   body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot > .hm-my-location-filter > span::after { content: none !important; }
-  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot svg { width: 20px; height: 20px; flex-shrink: 0; }
+  body.public-map-v10 .map-ui-v8 .hm-mobile-location-slot > .hm-floating-location svg {
+    display: block !important;
+    visibility: visible !important;
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    flex: 0 0 22px !important;
+    stroke: currentColor;
+  }
   body.public-map-v10 .map-ui-v8:has(.hm-sidebar-v6.open.sheet-peek) .hm-mobile-location-slot {
     bottom: calc(var(--app-safe-bottom,64px) + min(186px,var(--hm-v10-sheet-max)) + 10px);
   }
@@ -291,7 +338,6 @@
   body.public-map-v10 .map-ui-v8:has(.hm-sidebar-v6.open.sheet-full,.hm-inspector-expanded) .hm-mobile-location-slot {
     visibility: hidden;
   }
-  body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-mobile-mode-all { order: -6 !important; }
   body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-quick-filter:first-child { order: -4 !important; }
   body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-filter-menu { order: -3 !important; }
   body.public-map-v10 .map-ui-v8 .hm-discovery-filters > .hm-mobile-list-toggle { order: -2 !important; }

@@ -41,12 +41,25 @@ for(const width of [320,390,430]) {
     expect(labelRect.x+labelRect.width).toBeLessThanOrEqual(gpsRect.x+gpsRect.width+1);
     expect(gpsRect.x+gpsRect.width).toBeLessThanOrEqual(width+1);
     expect(gpsRect.height).toBeGreaterThanOrEqual(44);
-    await expect(chips.getByRole('link',{name:'Bản đồ chung — tất cả địa điểm'})).toBeInViewport();
+    const all=page.locator('.hm-map-topbar > .hm-mobile-mode-all');
+    await expect(all).toBeInViewport({ratio:1});
+    const ar=await all.boundingBox();
+    expect(ar.x).toBeGreaterThanOrEqual(0);
+    const icon=gps.locator('svg');
+    await expect(icon).toBeVisible();
+    const ir=await icon.boundingBox();
+    expect(ir.width).toBeGreaterThanOrEqual(22);
+    expect(ir.x).toBeGreaterThanOrEqual(gpsRect.x);
+    expect(ir.x+ir.width).toBeLessThanOrEqual(labelRect.x+1);
+    expect(await gps.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })).toBe(true);
     const sr=await search.boundingBox(),hr=await header.boundingBox(),cr=await chips.boundingBox();
     expect(sr.y).toBeGreaterThanOrEqual(hr.y-1);
     expect(sr.y+sr.height).toBeLessThanOrEqual(hr.y+hr.height+1);
     expect(cr.y).toBeGreaterThanOrEqual(hr.y+hr.height-1);
-    expect(cr.x).toBeGreaterThanOrEqual(0);
+    expect(cr.x).toBeGreaterThanOrEqual(ar.x+ar.width-1);
     expect(cr.x+cr.width).toBeLessThanOrEqual(width+1);
     expect(await search.locator('input').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
     expect(await chips.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
@@ -133,6 +146,7 @@ test('V10.1 location is a visible floating action and requests GPS only on tap',
   expect(await page.evaluate(()=>window.__v101GpsRequests)).toBe(0);
   await button.click();
   await expect(button).toHaveText('Đã định vị',{timeout:15000});
+  await expect(button.locator('svg.lucide-locate-fixed')).toBeVisible();
   expect(await page.evaluate(()=>window.__v101GpsRequests)).toBeGreaterThan(0);
   await expect(page.locator('.hm-location-notice.success')).toBeVisible();
 });

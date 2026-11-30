@@ -3147,6 +3147,7 @@ export default function MapPage() {
           {tripStops.length > 0 && <b>{tripStops.length}</b>}
         </button>
 
+        {mobileV10 && <Link className={'hm-mobile-mode-chip hm-mobile-mode-all' + (isCommonMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung — tất cả địa điểm" aria-current={isCommonMode ? 'page' : undefined}><MapIcon size={16} /> Tất cả</Link>}
         <div className="hm-discovery-filters">
           <button
             type="button"
@@ -3509,7 +3510,6 @@ export default function MapPage() {
           </button>
           {mobileV10 && (
             <>
-              <Link className={'hm-mobile-mode-chip hm-mobile-mode-all' + (isCommonMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung — tất cả địa điểm" aria-current={isCommonMode ? 'page' : undefined}><MapIcon size={16} /> Tất cả</Link>
               <Link className={'hm-mobile-mode-chip' + (isHousingMode ? ' active' : '')} to="/map?vertical=housing&category=bat-dong-san" aria-label="Bản đồ bất động sản"><House size={16} /> Nhà đất</Link>
               <Link className={'hm-mobile-mode-chip' + (isFoodMode && category !== 'cafe' ? ' active' : '')} to="/map?vertical=food&category=an-uong"><UtensilsCrossed size={16} /> Quán ăn</Link>
               <Link className={'hm-mobile-mode-chip' + (isFoodMode && category === 'cafe' ? ' active' : '')} to="/map?vertical=food&category=cafe"><Coffee size={16} /> Cafe</Link>
