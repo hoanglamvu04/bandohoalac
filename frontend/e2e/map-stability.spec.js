@@ -228,6 +228,8 @@ test('mobile place dismissal preserves camera and does not reopen the fallback c
   });
 
   await page.goto('/map', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.hm-left-panel')).not.toHaveClass(/\bopen\b/);
+  await page.locator('.hm-mobile-list-toggle').click();
   await expect(page.locator('.hm-place-row').first()).toBeVisible({ timeout: 20000 });
   await expect.poll(() => page.evaluate(() => {
     const map = window.__HOLA_MAP_INSTANCE__;
@@ -249,7 +251,6 @@ test('mobile place dismissal preserves camera and does not reopen the fallback c
     };
   });
 
-  await page.locator('.hm-mobile-list-toggle').click();
   await page.locator('.hm-place-row').first().click();
   await expect(page.locator('.hm-place-inspector.discovery-v3')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__holaPlaceFocuses)).toBe(1);

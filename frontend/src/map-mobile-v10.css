@@ -8,7 +8,7 @@
     --hm-v10-blue: #1467d5;
     --hm-v10-ink: #1e293b;
     --hm-v10-line: #e1e7ef;
-    --hm-v10-sheet-max: max(120px, calc(var(--app-visual-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px) - var(--hm-v10-top-clearance)));
+    --hm-v10-sheet-max: max(0px, calc(var(--app-layout-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px) - var(--hm-v10-top-clearance)));
   }
   /* Render the real search component inside the shared header, not a clone. */
   body.public-map-v10 .map-app-shell > .navbar.reference-navbar.compact-product-navbar {
@@ -31,6 +31,9 @@
     background: #fff !important;
     box-shadow: none !important;
     overflow: visible !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none !important;
     z-index: 2600 !important;
   }
   body.public-map-v10 .navbar.reference-navbar .premium-brand.brand-official {
@@ -138,7 +141,7 @@
     left: auto !important;
     right: 8px !important;
     width: min(320px,calc(100vw - 16px)) !important;
-    max-height: calc(var(--app-visual-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px) - 12px) !important;
+    max-height: max(0px,calc(var(--app-layout-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px) - 12px)) !important;
     box-sizing: border-box;
     overflow-y: auto !important;
     border-radius: 14px !important;
@@ -248,7 +251,7 @@
     color: #fff !important;
   }
   body.public-map-v10 .map-ui-v8 .hm-discovery-filters .hm-filter-trigger > svg:last-child { display: none !important; }
-  body.public-map-v10 .theme-layer-dock {
+  body.public-map-v10 .theme-layer-dock:not(.open) {
     top: calc(var(--app-safe-top,56px) + 62px) !important;
     left: auto !important;
     right: 8px !important;
@@ -427,7 +430,7 @@
   }
   body.public-map-v10 .hm-mobile-filter-modal > .hm-filter-popover {
     position: absolute !important;
-    inset: auto 0 0 !important;
+    inset: auto 0 var(--app-visual-bottom,0px) !important;
     width: 100% !important;
     max-width: none !important;
     max-height: min(86dvh,calc(var(--app-visual-height,100dvh) - 12px)) !important;

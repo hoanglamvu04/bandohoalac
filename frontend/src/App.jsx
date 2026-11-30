@@ -88,6 +88,8 @@ export default function App() {
           Math.max(visualBottom, bottomNavInset) + 'px'
         );
         root.style.setProperty('--app-visual-height', visualHeight + 'px');
+        root.style.setProperty('--app-layout-height', window.innerHeight + 'px');
+        root.style.setProperty('--app-visual-bottom', visualBottom + 'px');
       });
     };
 
