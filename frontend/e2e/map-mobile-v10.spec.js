@@ -29,11 +29,37 @@ for(const width of [320,390,430]) {
     const rail=page.locator('.hm-sidebar-v6');
     await expect(search).toBeVisible();
     await expect(page.locator('.hm-search-v2')).toHaveCount(1);
+    const logo=header.locator('.brand-logo-main');
+    await expect(logo).toBeVisible();
+    await expect(header.locator('.brand-logo-compact')).toBeHidden();
+    await expect.poll(() => logo.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
+    const gps=page.locator('#hm-mobile-location-slot .hm-my-location-filter');
+    await expect(gps).toBeVisible();
+    await expect(gps).toHaveText('Vị trí của tôi');
+    const gpsRect=await gps.boundingBox(), labelRect=await gps.locator('span').boundingBox();
+    expect(labelRect.x).toBeGreaterThanOrEqual(gpsRect.x);
+    expect(labelRect.x+labelRect.width).toBeLessThanOrEqual(gpsRect.x+gpsRect.width+1);
+    expect(gpsRect.x+gpsRect.width).toBeLessThanOrEqual(width+1);
+    expect(gpsRect.height).toBeGreaterThanOrEqual(44);
+    const all=page.locator('.hm-map-topbar > .hm-mobile-mode-all');
+    await expect(all).toBeInViewport({ratio:1});
+    const ar=await all.boundingBox();
+    expect(ar.x).toBeGreaterThanOrEqual(0);
+    const icon=gps.locator('svg');
+    await expect(icon).toBeVisible();
+    const ir=await icon.boundingBox();
+    expect(ir.width).toBeGreaterThanOrEqual(22);
+    expect(ir.x).toBeGreaterThanOrEqual(gpsRect.x);
+    expect(ir.x+ir.width).toBeLessThanOrEqual(labelRect.x+1);
+    expect(await gps.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })).toBe(true);
     const sr=await search.boundingBox(),hr=await header.boundingBox(),cr=await chips.boundingBox();
     expect(sr.y).toBeGreaterThanOrEqual(hr.y-1);
     expect(sr.y+sr.height).toBeLessThanOrEqual(hr.y+hr.height+1);
     expect(cr.y).toBeGreaterThanOrEqual(hr.y+hr.height-1);
-    expect(cr.x).toBeGreaterThanOrEqual(0);
+    expect(cr.x).toBeGreaterThanOrEqual(ar.x+ar.width-1);
     expect(cr.x+cr.width).toBeLessThanOrEqual(width+1);
     expect(await search.locator('input').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
     expect(await chips.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
@@ -100,4 +126,95 @@ test('V10 authenticated mobile account menu remains above chips and has readable
   expect(hit).toBe(true);
   await item.click();
   await expect(page).toHaveURL(/\/profile/);
+});
+
+test('V10.1 location is a visible floating action and requests GPS only on tap',async({page,context})=>{
+  await page.setViewportSize({width:390,height:844});
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({latitude:21.01354,longitude:105.52522,accuracy:15});
+  await page.addInitScript(()=>{
+    window.__v101GpsRequests=0;
+    for (const name of ['watchPosition','getCurrentPosition']) {
+      const original=navigator.geolocation[name].bind(navigator.geolocation);
+      navigator.geolocation[name]=(...args)=>{window.__v101GpsRequests++;return original(...args);};
+    }
+  });
+  await mock(page);
+  await page.goto('/map');
+  const button=page.locator('#hm-mobile-location-slot .hm-my-location-filter');
+  await expect(button).toHaveText('Vị trí của tôi');
+  expect(await page.evaluate(()=>window.__v101GpsRequests)).toBe(0);
+  await button.click();
+  await expect(button).toHaveText('Đã định vị',{timeout:15000});
+  await expect(button.locator('svg.lucide-locate-fixed')).toBeVisible();
+  expect(await page.evaluate(()=>window.__v101GpsRequests)).toBeGreaterThan(0);
+  await expect(page.locator('.hm-location-notice.success')).toBeVisible();
+});
+test('V10.1 all map mixes ordinary, food and approved housing data without duplicate pins',async({page})=>{
+  const home={id:9202,name:'Nhà đất kiểm thử chung',slug:'nha-dat-kiem-thu',category:'Bất động sản',categorySlug:'bat-dong-san',address:'Hòa Lạc',lat:21.0137,lng:105.5256,status:'PUBLISHED',rating:0,images:[]};
+  const structured={...home,phone:null,housing:{listingType:'RENT',monthlyRent:2500000,areaM2:25,availabilityStatus:'AVAILABLE',listingStatus:'ACTIVE',contactName:'QA'}};
+  const school={...place,id:9203,name:'Trường kiểm thử chung',category:'Giáo dục',categorySlug:'giao-duc',images:[],cardImages:[]};
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  const boundsRequests=[],housingRequests=[];
+  await page.route('**/api/places/bounds?**',r=>{
+    const p=new URL(r.request().url()).searchParams;
+    boundsRequests.push(p.get('category'));
+    const items=p.get('category')==='cafe'?[place]:p.get('category')==='an-uong'?[]:[place,school,home];
+    return r.fulfill({json:{items,total:items.length,hasMore:false}});
+  });
+  await page.route('**/api/housing?**',r=>{
+    housingRequests.push(Object.fromEntries(new URL(r.request().url()).searchParams));
+    return r.fulfill({json:{items:[structured],meta:{total:1,hasMore:false}}});
+  });
+  await page.goto('/map?vertical=food&category=cafe');
+  const all=page.getByRole('link',{name:'Bản đồ chung — tất cả địa điểm'});
+  await all.click();
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(all).toHaveAttribute('aria-current','page');
+  await expect.poll(()=>housingRequests.some(p=>p.west&&p.east&&p.south&&p.north)).toBe(true);
+  await expect.poll(()=>boundsRequests.includes('all')).toBe(true);
+  const rail=page.locator('.hm-sidebar-v6');
+  if(!(await rail.getAttribute('class')).includes('open')) await page.locator('.hm-mobile-list-toggle').click();
+  await expect(rail.getByRole('button',{name:/Nhà đất kiểm thử chung/})).toHaveCount(1);
+  await expect(rail.getByRole('button',{name:/Cafe kiểm thử mobile/})).toBeVisible();
+  await expect(rail.getByRole('button',{name:/Trường kiểm thử chung/})).toBeVisible();
+  const property=rail.getByRole('button',{name:/Nhà đất kiểm thử chung/});
+  await expect(property).toContainText('2,5 triệu/tháng');
+  await expect.poll(async ()=>{
+    try {
+      return await page.evaluate(async ()=>{
+        const map=window.__HOLA_MAP_INSTANCE__;
+        const source=map?.getSource('hola-place-points');
+        if(!source || !map?.getLayer('hm-housing-price-label')) return '';
+        const data=await source.getData();
+        const feature=data?.features?.find(f=>String(f.properties?.placeId)==='9202');
+        return feature?.properties?.priceLabel || '';
+      });
+    } catch { return ''; }
+  },{timeout:20000}).toBe('2,5 tr/th');
+  await property.click();
+  const card=page.locator('.hm-inspector-v9');
+  await expect(card.locator('.hm-inspector-price')).toContainText('2,5 triệu/tháng');
+  await expect(card.getByRole('link',{name:'Đăng nhập để hiện số'})).toBeVisible();
+});
+
+test('V10.1 a generic property preview loads public housing item only when selected',async({page})=>{
+  const home={id:9204,name:'Nhà kiểm thử chi tiết chung',slug:'nha-kiem-thu-chi-tiet',category:'Bất động sản',categorySlug:'bat-dong-san',lat:21.01354,lng:105.52522,status:'PUBLISHED',images:[]};
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  let detailCalls=0,privateCalls=0;
+  await page.route('**/api/places/bounds?**',r=>r.fulfill({json:{items:[home],total:1,hasMore:false}}));
+  await page.route('**/api/housing/9204',r=>{detailCalls++;return r.fulfill({json:{item:{...home,phone:null,housing:{listingType:'RENT',monthlyRent:3000000,areaM2:30,availabilityStatus:'AVAILABLE'}}}});});
+  await page.route('**/api/housing/9204/contact',r=>{privateCalls++;return r.fulfill({status:403,json:{}});});
+  await page.goto('/map');
+  await page.locator('.hm-mobile-list-toggle').click();
+  const row=page.getByRole('button',{name:/Nhà kiểm thử chi tiết chung/});
+  await expect(row).toBeVisible();
+  expect(detailCalls).toBe(0);
+  await row.click();
+  await expect(page.locator('.hm-inspector-price')).toContainText('3 triệu/tháng');
+  await expect(page.getByRole('link',{name:'Đăng nhập để hiện số'})).toBeVisible();
+  expect(detailCalls).toBe(1);
+  expect(privateCalls).toBe(0);
 });

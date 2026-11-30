@@ -11,7 +11,8 @@ export default function MapMobileLocationButton() {
     if (typeof document === 'undefined') return undefined;
 
     const syncTarget = () => {
-      setTarget(document.querySelector('.hm-discovery-filters'));
+      setTarget(document.getElementById('hm-mobile-location-slot') ||
+        document.querySelector('.hm-discovery-filters'));
     };
 
     syncTarget();
@@ -64,18 +65,21 @@ export default function MapMobileLocationButton() {
     nativeButton.click();
   };
 
+  const floating = target.id === 'hm-mobile-location-slot';
   const label = locating ? 'Đang định vị' : located ? 'Đã định vị' : 'Vị trí của tôi';
 
   return createPortal(
     <button
       type="button"
-      className={'hm-quick-filter hm-my-location-filter' + (located ? ' located' : '')}
+      className={(floating ? 'hm-floating-location hm-my-location-filter' : 'hm-quick-filter hm-my-location-filter') + (located ? ' located' : '')}
       onClick={locate}
       disabled={locating}
       aria-label={label}
       title={label}
     >
-      {located && !locating ? <Check size={14} /> : <LocateFixed size={14} />}
+      {!floating && located && !locating
+        ? <Check size={14} aria-hidden="true" />
+        : <LocateFixed size={floating ? 22 : 14} aria-hidden="true" />}
       <span>{label}</span>
     </button>,
     target
