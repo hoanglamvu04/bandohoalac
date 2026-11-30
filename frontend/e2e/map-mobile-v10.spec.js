@@ -149,6 +149,16 @@ test('V10.1 location is a visible floating action and requests GPS only on tap',
   await expect(button.locator('svg.lucide-locate-fixed')).toBeVisible();
   expect(await page.evaluate(()=>window.__v101GpsRequests)).toBeGreaterThan(0);
   await expect(page.locator('.hm-location-notice.success')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>{
+    const map=window.__HOLA_MAP_INSTANCE__;
+    return map && !map.isMoving() ? Number(map.getZoom().toFixed(1)) : null;
+  }),{timeout:10000}).toBe(12.8);
+  const camera=await page.evaluate(()=>{
+    const center=window.__HOLA_MAP_INSTANCE__.getCenter();
+    return {lng:center.lng,lat:center.lat};
+  });
+  expect(camera.lng).toBeCloseTo(105.52522,3);
+  expect(camera.lat).toBeCloseTo(21.01354,3);
 });
 test('V10.1 all map mixes ordinary, food and approved housing data without duplicate pins',async({page})=>{
   const home={id:9202,name:'Nhà đất kiểm thử chung',slug:'nha-dat-kiem-thu',category:'Bất động sản',categorySlug:'bat-dong-san',address:'Hòa Lạc',lat:21.0137,lng:105.5256,status:'PUBLISHED',rating:0,images:[]};

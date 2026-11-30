@@ -11,8 +11,9 @@ const densePins = Array.from({ length: 65 }, (_, i) => ({
   images: [], address: 'Hòa Lạc'
 }));
 
-test('dense public POIs form WebGL clusters on a mobile viewport and show singles after zooming', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const [width,height] of [[390,844],[1440,900]]) {
+test('dense public POIs use count-free overview dots and show actual pins at normal zoom: ' + width, async ({ page }) => {
+  await page.setViewportSize({ width, height });
   await page.route('**/api/**', (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/api/auth/refresh') {
@@ -37,7 +38,7 @@ test('dense public POIs form WebGL clusters on a mobile viewport and show single
   ), { timeout: 20000 }).toBe(true);
 
   await page.evaluate(() => window.__HOLA_MAP_INSTANCE__.jumpTo({
-    center: [105.52505,21.01503], zoom: 12.5
+    center: [105.52505,21.01503], zoom: 11.9
   }));
 
   const clusters = () => page.evaluate(() => {
@@ -48,6 +49,21 @@ test('dense public POIs form WebGL clusters on a mobile viewport and show single
   });
 
   await expect.poll(clusters, { timeout:20000 }).toBeGreaterThan(0);
+  const policy = () => page.evaluate(() => {
+    const map = window.__HOLA_MAP_INSTANCE__;
+    const source = map.getStyle().sources['hola-place-points'];
+    return {
+      cluster: source.cluster,
+      radius: source.clusterRadius,
+      maxZoom: source.clusterMaxZoom,
+      countLayer: Boolean(map.getLayer('hm-place-cluster-count')),
+      countSymbols: map.getStyle().layers.filter(layer =>
+        layer.source === 'hola-place-points' && layer.type === 'symbol' &&
+        JSON.stringify(layer.layout?.['text-field'] || '').includes('point_count')).length
+    };
+  });
+  expect(await policy()).toEqual({cluster:true,radius:28,maxZoom:11,countLayer:false,countSymbols:0});
+  if (width <= 760) {
   // V10 keeps the result sheet mounted, but excludes it from accessibility
   // and pointer interaction until the user opens it.
   const rail = page.locator('#hm-place-list-panel');
@@ -55,14 +71,18 @@ test('dense public POIs form WebGL clusters on a mobile viewport and show single
   await expect(rail).toBeHidden();
   await expect(page.getByRole('complementary', { name: 'Danh sách địa điểm' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Mở danh sách địa điểm' })).toBeVisible();
+  }
 
   await page.evaluate(() => window.__HOLA_MAP_INSTANCE__.jumpTo({
-    center:[105.52505,21.01503],zoom:16.5
+    center:[105.52505,21.01503],zoom:12.8
   }));
   await expect.poll(async () => page.evaluate(() => {
     const map = window.__HOLA_MAP_INSTANCE__;
     return map.getLayer('hm-place-point-label')
       ? map.queryRenderedFeatures({ layers:['hm-place-point-label'] }).length
       : 0;
-  }), { timeout:20000 }).toBeGreaterThan(0);
+  }), { timeout:20000 }).toBeGreaterThan(1);
+  await expect.poll(clusters,{timeout:20000}).toBe(0);
+  expect((await policy()).countLayer).toBe(false);
 });
+}
