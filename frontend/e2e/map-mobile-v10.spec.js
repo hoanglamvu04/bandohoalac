@@ -494,3 +494,34 @@ test('V11.4 reselecting food scope preserves filters and removing rating keeps c
   await expect(applied.getByRole('button',{name:'Bỏ lọc: Cafe'})).toBeVisible();
   await expect(dialog.getByRole('group',{name:'Đánh giá'}).getByRole('button',{name:'Mọi đánh giá'})).toHaveAttribute('aria-pressed','true');
 });
+
+// Public homepage shares the map's legible account text but keeps its own
+// page layout. Verify computed font sizes and scroll reachability on short phones.
+for(const [width,height] of [[320,568],[390,844],[430,932]]){
+  test('Mobile readable homepage and account menu at '+width,async({page})=>{
+    await page.setViewportSize({width,height});await mock(page,true);
+    await page.goto('/');
+    const intro=page.locator('.home-info-main p');
+    await expect(intro).toBeVisible();
+    const font=el=>parseFloat(getComputedStyle(el).fontSize);
+    expect(await intro.evaluate(font)).toBeGreaterThanOrEqual(15);
+    expect(await page.locator('.home-info-primary').evaluate(font)).toBeGreaterThanOrEqual(14);
+    const nav=page.locator('.bottom-nav');
+    const label=nav.getByRole('link',{name:'Trang chủ'}).locator('span');
+    expect(await label.evaluate(font)).toBeGreaterThanOrEqual(12);
+    await page.locator('.mobile-account-control .mobile-account-button').click();
+    const menu=page.locator('.mobile-account-control .compact-mobile-account-menu');
+    await expect(menu).toBeVisible();
+    const profile=menu.getByRole('link',{name:'Trang cá nhân'});
+    expect(await profile.evaluate(font)).toBeGreaterThanOrEqual(15);
+    expect(await menu.locator('.compact-account-summary b').evaluate(font)).toBeGreaterThanOrEqual(16);
+    expect(await menu.locator('.compact-account-summary small').evaluate(font)).toBeGreaterThanOrEqual(13);
+    const bounds=await menu.boundingBox(), bottom=await nav.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+    expect(bounds.y+bounds.height).toBeLessThanOrEqual(bottom.y+2);
+    await menu.getByRole('button',{name:'Đăng xuất'}).scrollIntoViewIfNeeded();
+    await expect(menu.getByRole('button',{name:'Đăng xuất'})).toBeInViewport({ratio:1});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  });
+}

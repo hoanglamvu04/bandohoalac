@@ -1,0 +1,101 @@
+/* HOLA-P1-138.08 — Mobile readability for ordinary page routes.
+   The map has a separate measured-geometry typography system; leave it intact.
+   No global zoom, transform, or text-size-adjust: preserve accessible zoom. */
+@media (max-width:760px) {
+  body:not(.map-route-active) .app-shell .navbar.reference-navbar .mobile-account-menu.compact-mobile-account-menu {
+    box-sizing:border-box;
+    width:min(320px,calc(100vw - 24px))!important;
+    max-height:max(0px,calc(var(--app-layout-height,100dvh) - var(--app-safe-top,70px) - var(--app-safe-bottom,70px) - 20px))!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    background:#fff!important;
+    padding:8px!important;
+  }
+  body:not(.map-route-active) .app-shell .navbar.reference-navbar .compact-mobile-account-menu .compact-account-summary b {
+    font-size:16px!important; line-height:1.35; font-weight:700;
+  }
+  body:not(.map-route-active) .app-shell .navbar.reference-navbar .compact-mobile-account-menu .compact-account-summary small {
+    font-size:13px!important; line-height:1.4; color:#526861!important;
+  }
+  body:not(.map-route-active) .app-shell .navbar.reference-navbar .compact-mobile-account-menu .compact-account-avatar {
+    font-size:16px!important;
+  }
+  body:not(.map-route-active) .app-shell .navbar.reference-navbar .compact-mobile-account-menu > :is(a,button) {
+    box-sizing:border-box;
+    min-height:46px!important; height:auto!important;
+    padding:9px 10px!important;
+    gap:10px!important;
+    font-size:15px!important; font-weight:600!important; line-height:1.4!important;
+    white-space:normal!important; overflow-wrap:anywhere;
+  }
+  body:not(.map-route-active) .app-shell .navbar.reference-navbar .compact-mobile-account-menu > :is(a,button) svg {
+    flex:0 0 19px; width:19px; height:19px;
+  }
+  body:not(.map-route-active) .app-shell .bottom-nav .bottom-link {
+    min-width:0; min-height:48px; padding-inline:1px;
+  }
+  body:not(.map-route-active) .app-shell .bottom-nav .bottom-link span {
+    font-size:12px!important; font-weight:650!important; line-height:1.2!important;
+    white-space:normal!important; text-align:center; overflow-wrap:anywhere;
+  }
+  body:not(.map-route-active) .reference-home .home-info-main p {
+    font-size:16px!important; line-height:1.6!important; color:#465f78!important;
+  }
+  body:not(.map-route-active) .reference-home .home-info-kicker,
+  body:not(.map-route-active) .reference-home .reference-kicker {
+    font-size:12px!important; line-height:1.4; letter-spacing:.065em;
+  }
+  body:not(.map-route-active) .reference-home .home-info-main h3 {
+    font-size:clamp(24px,6.5vw,30px)!important; line-height:1.18!important;
+  }
+  body:not(.map-route-active) .reference-home .home-info-actions {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  body:not(.map-route-active) .reference-home :is(.home-info-primary,.home-info-secondary) {
+    min-width:0; min-height:48px; height:auto; padding:9px 7px!important;
+    font-size:14px!important; line-height:1.3!important; white-space:normal!important;
+  }
+  body:not(.map-route-active) .reference-home :is(.home-info-primary,.home-info-secondary) svg {
+    flex-shrink:0;
+  }
+  body:not(.map-route-active) .reference-home .home-info-banner {
+    min-width:min(260px,calc(100vw - 64px));
+    flex-basis:min(260px,calc(100vw - 64px));
+    min-height:76px;
+  }
+  body:not(.map-route-active) .reference-home .home-info-banner b { font-size:15px!important; line-height:1.35; }
+  body:not(.map-route-active) .reference-home .home-info-banner div>span {
+    font-size:13px!important; line-height:1.4; color:#526b83!important;
+  }
+  body:not(.map-route-active) .reference-home .reference-section-head p {
+    font-size:15px!important; line-height:1.5!important; color:#526b83!important;
+  }
+  body:not(.map-route-active) .reference-home .home-category-title>div>span { font-size:11px!important; }
+  body:not(.map-route-active) .reference-home .home-category-title h3 { font-size:22px!important; }
+  body:not(.map-route-active) .reference-home .home-category-title p {
+    font-size:13px!important; line-height:1.45!important; white-space:normal!important;
+    overflow-wrap:anywhere; text-overflow:clip; color:#526b83!important;
+  }
+  body:not(.map-route-active) .reference-home .home-category-track .home-place-title { font-size:18px!important; }
+  body:not(.map-route-active) .reference-home .home-category-track .home-place-address { font-size:13px!important; line-height:1.4!important; }
+  body:not(.map-route-active) .reference-home .home-place-category { font-size:12px!important; }
+  body:not(.map-route-active) .reference-home .home-place-footer { font-size:13px!important; }
+  /* Raise common page/form text without blanket overrides of map/editor controls. */
+  body:not(.map-route-active) .app-main :is(.auth-card .auth-subtitle,.auth-card .auth-switch,.auth-card label,.contribution-form label,.form-heading p,.detail-description,.profile-page .explorer-body p,.local-market-card-address) {
+    font-size:15px!important; line-height:1.5!important;
+  }
+  body:not(.map-route-active) .app-main :is(.auth-card,.contribution-form) :is(input:not([type=checkbox]):not([type=radio]),textarea,select) {
+    font-size:16px!important;
+  }
+  body:not(.map-route-active) .reference-footer :is(.footer-brand p,.footer-column a) {
+    font-size:14px!important; line-height:1.5;
+  }
+}
+@media(max-width:390px) {
+  body:not(.map-route-active) .reference-home :is(.home-info-primary,.home-info-secondary) svg:last-child { display:none; }
+}
+@media(min-width:391px) and (max-width:760px) {
+  body:not(.map-route-active) .app-shell .bottom-nav .bottom-link span { font-size:13px!important; }
+}

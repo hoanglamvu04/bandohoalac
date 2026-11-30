@@ -451,13 +451,13 @@ function MobileHousingPrice({ sale, min, max, onChange }) {
     </div>
     <div className="hm-mobile-budget-range">
       <label><span>{sale ? 'Giá bán từ' : 'Giá từ'}</span>
-        <select value={low} onChange={event=>onChange(event.target.value,high)}>
+        <select aria-label={sale ? 'Giá bán từ' : 'Giá từ'} value={low} onChange={event=>onChange(event.target.value,high)}>
           <option value="">Không giới hạn</option>
           {optionsFor(minimums,low).map(value=><option key={value} value={value} disabled={!!high&&Number(value)>Number(high)}>{format(value)}</option>)}
         </select>
       </label>
       <label><span>{sale ? 'Giá bán tối đa' : 'Giá tối đa'}</span>
-        <select value={high} onChange={event=>onChange(low,event.target.value)}>
+        <select aria-label={sale ? 'Giá bán tối đa' : 'Giá tối đa'} value={high} onChange={event=>onChange(low,event.target.value)}>
           <option value="">Không giới hạn</option>
           {optionsFor(maximums,high).map(value=><option key={value} value={value} disabled={!!low&&Number(value)<Number(low)}>{format(value)}</option>)}
         </select>

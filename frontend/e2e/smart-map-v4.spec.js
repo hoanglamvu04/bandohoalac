@@ -52,8 +52,9 @@ test('mobile map movement preserves pending housing results and filters open the
     await expect(panel).toHaveAttribute('aria-modal', 'true');
     const showResults = panel.getByRole('button', { name: 'Xem kết quả' });
     await expect(showResults).toBeInViewport();
-    await panel.locator('summary').filter({ hasText: 'Tất cả tin' }).click();
-    await panel.getByRole('option', { name: 'Cần bán' }).click();
+    const transaction = panel.getByRole('group', { name: 'Giao dịch' });
+    await expect(transaction.getByRole('button', { name: 'Tất cả tin' })).toHaveAttribute('aria-pressed', 'true');
+    await transaction.getByRole('button', { name: 'Cần bán' }).click();
     await expect(page).toHaveURL(/listingType=SALE/);
     await expect.poll(() => housingRequests.map((request) => request.listingType || 'ALL'))
       .toEqual(['ALL', 'SALE']);
