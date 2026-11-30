@@ -134,3 +134,9 @@
   .hm-account-tools .hm-estate-count{padding:8px}
   .hm-account-tools .hm-estate-count span{font-size:12px}
 }
+
+/* Password confirmation is a local form validation state. */
+.hm-account-tools .security-password-card .security-form input[aria-invalid=true]{border-color:#b94747;box-shadow:0 0 0 2px #b9474712}
+.hm-account-tools .security-password-card .security-form .hm-password-mismatch{margin:0;color:#a22f35;font-size:13px;font-weight:600;line-height:1.5}
+.hm-account-tools .security-password-card .hm-password-hint{color:var(--at-muted);font-size:13px;line-height:1.5}
+.hm-account-tools .security-password-card .security-form button:disabled{opacity:.55;cursor:not-allowed}

@@ -69,6 +69,8 @@ export default function SecurityPage() {
   const [disableForm, setDisableForm] = useState({ password: '', code: '', recoveryCode: '' });
   const [disableWithRecovery, setDisableWithRecovery] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '' });
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const passwordsMismatch = confirmNewPassword.length > 0 && passwordForm.newPassword !== confirmNewPassword;
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -147,6 +149,9 @@ export default function SecurityPage() {
 
   async function rotatePassword(event) {
     event.preventDefault();
+    // Local typo prevention only. Confirmation is never sent to the API.
+    if (busy || passwordForm.newPassword.length < 10 || !passwordForm.currentPassword ||
+        !confirmNewPassword || passwordForm.newPassword !== confirmNewPassword) return;
     setBusy(true);
     try {
       await changePassword(passwordForm);
@@ -354,7 +359,21 @@ export default function SecurityPage() {
               aria-label="Mật khẩu mới" placeholder="Mật khẩu mới"
               required
             />
-            <button disabled={busy}>Đổi mật khẩu an toàn</button>
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              aria-label="Nhập lại mật khẩu mới"
+              placeholder="Nhập lại mật khẩu mới"
+              aria-invalid={passwordsMismatch}
+              aria-describedby={passwordsMismatch ? 'security-password-mismatch' : undefined}
+              required
+            />
+            {passwordsMismatch && <p id="security-password-mismatch" className="hm-password-mismatch" role="alert">Hai mật khẩu mới không trùng khớp.</p>}
+            <small className="hm-password-hint">Mật khẩu mới phải có ít nhất 10 ký tự.</small>
+            <button disabled={busy || !passwordForm.currentPassword || passwordForm.newPassword.length < 10 || !confirmNewPassword || passwordsMismatch}>Đổi mật khẩu an toàn</button>
           </form>
         </article>
       </section>

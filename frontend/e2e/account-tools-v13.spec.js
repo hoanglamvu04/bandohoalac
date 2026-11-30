@@ -48,3 +48,42 @@ for(const width of [320,390,1440]){
     await expect(page.locator('footer.hola-footer-v13')).toHaveCount(0);
   });
 }
+
+
+test('Password confirmation prevents mismatch and preserves the existing API payload',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  const submitted=[];
+  await page.route('**/api/auth/security/password',route=>{
+    submitted.push(route.request().postDataJSON());
+    return route.fulfill({status:400,json:{error:'Kiểm thử: không thay đổi mật khẩu thực tế.'}});
+  });
+  await page.goto('/security');
+  const form=page.locator('.security-password-card form');
+  const current=form.getByLabel('Mật khẩu hiện tại',{exact:true});
+  const next=form.getByLabel('Mật khẩu mới',{exact:true});
+  const confirmation=form.getByLabel('Nhập lại mật khẩu mới',{exact:true});
+  const submit=form.getByRole('button',{name:'Đổi mật khẩu an toàn'});
+  await expect(confirmation).toHaveAttribute('autocomplete','new-password');
+  await expect(submit).toBeDisabled();
+  await current.fill('FixtureOldPassword123!');
+  await next.fill('FixtureNewPassword123!');
+  await expect(submit).toBeDisabled();
+  await confirmation.fill('FixtureWrongPassword123!');
+  await expect(form.getByRole('alert')).toHaveText('Hai mật khẩu mới không trùng khớp.');
+  await expect(confirmation).toHaveAttribute('aria-invalid','true');
+  await expect(submit).toBeDisabled();
+  // Even a directly dispatched submit event must not send a mismatch.
+  await form.evaluate(el=>el.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  expect(submitted).toHaveLength(0);
+  await confirmation.fill('FixtureNewPassword123!');
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(submit).toBeEnabled();
+  await next.fill('FixtureNewPassword456!');
+  await expect(submit).toBeDisabled();
+  await confirmation.fill('FixtureNewPassword456!');
+  await expect(submit).toBeEnabled();
+  await form.evaluate(el=>el.requestSubmit());
+  await expect.poll(()=>submitted.length).toBe(1);
+  expect(submitted[0]).toEqual({currentPassword:'FixtureOldPassword123!',newPassword:'FixtureNewPassword456!'});
+});
