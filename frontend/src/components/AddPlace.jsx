@@ -27,6 +27,7 @@ import {
 import { getBestBrowserLocation } from '../utils/geolocation.js';
 import { reverseGeocodeLocation } from '../utils/reverseGeocoding.js';
 import LocationPicker from './LocationPicker.jsx';
+import FormSectionNav from './FormSectionNav.jsx';
 
 const initialForm = {
   name: '',
@@ -392,6 +393,9 @@ export default function AddPlace() {
         </div>
         <span className="reward-pill">Tối đa +20 điểm</span>
       </div>
+      <FormSectionNav sections={[
+        ['contribute-location','Vị trí'],['contribute-details','Thông tin'],['contribute-photos','Hình ảnh']
+      ]} />
       {form.categorySlug === 'bat-dong-san' && (
         <div className="form-status info">
           <strong>Đăng bán hoặc cho thuê bất động sản?</strong>
@@ -400,7 +404,7 @@ export default function AddPlace() {
         </div>
       )}
 
-      <div className="form-section">
+      <div className="form-section" id="contribute-location" tabIndex={-1}>
         <div className="section-title">
           <MapPin size={19} />
           <div>
@@ -508,7 +512,7 @@ export default function AddPlace() {
         )}
       </div>
 
-      <div className="form-section">
+      <div className="form-section" id="contribute-details" tabIndex={-1}>
         <div className="section-title">
           <span className="step-dot">2</span>
           <div>
@@ -668,7 +672,7 @@ export default function AddPlace() {
         </div>
       </div>
 
-      <div className="form-section">
+      <div className="form-section" id="contribute-photos" tabIndex={-1}>
         <div className="section-title">
           <Camera size={19} />
           <div>
@@ -691,7 +695,7 @@ export default function AddPlace() {
       </div>
 
       {status.message && (
-        <div className={'form-status ' + status.type}>
+        <div className={'form-status ' + status.type} role={status.type === 'error' ? 'alert' : 'status'}>
           {status.message}
         </div>
       )}

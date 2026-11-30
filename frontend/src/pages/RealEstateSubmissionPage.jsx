@@ -12,6 +12,8 @@ import { DEFAULT_CENTER, isInsideServiceCoverage } from '../mapConfig.js';
 import { getBestBrowserLocation } from '../utils/geolocation.js';
 import '../real-estate-submission.css';
 import '../spatial-discovery.css';
+import '../form-experience-v12.css';
+import FormSectionNav from '../components/FormSectionNav.jsx';
 
 const PROPERTY_TYPES = [
   { value: 'LAND', label: 'Đất' },
@@ -295,12 +297,13 @@ export default function RealEstateSubmissionPage() {
 
         <header className="estate-submit-head">
           <span className="estate-eyebrow"><MapPin size={15} /> HOLA MAPS · BẤT ĐỘNG SẢN</span>
-          <h1>Gửi tin bất động sản lên bản đồ</h1>
+          <h1>Đăng tin bất động sản</h1>
           <p>Ghim đúng vị trí, điền thông tin bán hoặc cho thuê. Tin chỉ xuất hiện công khai khi quản trị viên chấp thuận.</p>
           <div className="estate-submit-promises">
             <span><ShieldCheck size={16} /> Kiểm duyệt trước khi hiển thị</span>
             <span><BadgeCheck size={16} /> Không tự động đăng tin</span>
           </div>
+          {user && <Link className="hm-form-manage-link" to="/tin-bat-dong-san-cua-toi">Quản lý tin của tôi <ArrowLeft size={15} className="hm-forward-icon" /></Link>}
         </header>
 
         {!user ? (
@@ -315,12 +318,16 @@ export default function RealEstateSubmissionPage() {
             <h2>Đã gửi yêu cầu #{submittedId}</h2>
             <p>Thông tin hiện đang <b>CHỜ DUYỆT</b>. Quản trị viên sẽ kiểm tra; tin chỉ lên bản đồ sau khi được duyệt.</p>
             <div className="estate-submit-next">
-              <Link className="estate-primary-link" to="/profile">Theo dõi đóng góp</Link>
+              <Link className="estate-primary-link" to="/tin-bat-dong-san-cua-toi">Quản lý tin của tôi</Link>
+              <Link to="/profile">Theo dõi đóng góp</Link>
               <Link to="/map?vertical=housing&category=bat-dong-san">Về bản đồ bất động sản</Link>
             </div>
           </section>
         ) : (
           <form className="estate-submit-form" onSubmit={submit} data-testid="estate-submission-form">
+            <FormSectionNav sections={[
+              ['estate-location','Vị trí'],['estate-details','Thông tin'],['estate-contact','Liên hệ & ảnh']
+            ]} />
             <aside className="estate-draft-tools" aria-label="Lưu nháp đăng tin">
               <div>
                 <strong>Tiếp tục đăng tin sau?</strong>
@@ -336,7 +343,7 @@ export default function RealEstateSubmissionPage() {
                   onClick={removeDraft}>Xóa nháp</button>}
               </div>
             </aside>
-            <section className="estate-section">
+            <section className="estate-section" id="estate-location" tabIndex={-1}>
               <div className="estate-section-title">
                 <span>01</span>
                 <div><h2>Vị trí bất động sản</h2><p>Kéo bản đồ để đặt ghim tại đúng vị trí nhà, đất hoặc căn hộ.</p></div>
@@ -365,7 +372,7 @@ export default function RealEstateSubmissionPage() {
               </div>
             </section>
 
-            <section className="estate-section">
+            <section className="estate-section" id="estate-details" tabIndex={-1}>
               <div className="estate-section-title">
                 <span>02</span>
                 <div><h2>Thông tin tài sản</h2><p>Vui lòng cung cấp giá thực tế và địa chỉ rõ ràng để kiểm tra.</p></div>
@@ -437,7 +444,7 @@ export default function RealEstateSubmissionPage() {
               </div>
             </section>
 
-            <section className="estate-section">
+            <section className="estate-section" id="estate-contact" tabIndex={-1}>
               <div className="estate-section-title">
                 <span>03</span>
                 <div><h2>Liên hệ và hình ảnh</h2><p>Người kiểm duyệt có thể liên hệ để kiểm tra thông tin trước khi đăng.</p></div>

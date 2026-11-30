@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, MessageSquareWarning, Send, ShieldCheck } from
 import { Link, useLocation } from 'react-router-dom';
 import { submitSoftLaunchFeedback } from '../services/api.js';
 import '../soft-launch-feedback.css';
+import '../form-experience-v12.css';
 
 const CATEGORIES = [
   ['BUG', 'Lỗi không hoạt động'],

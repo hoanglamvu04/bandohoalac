@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { createContribution, getMyContributions, getMyHousingListings, manageMyHousingListing } from '../services/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import '../real-estate-management.css';
+import '../form-experience-v12.css';
 import HousingViewingsManager from '../components/HousingViewingsManager.jsx';
 import { RoomCatalogManager } from '../components/CommunityTools.jsx';
 import { AdvertiserReviewRequest } from '../components/ReviewWorkflows.jsx';
