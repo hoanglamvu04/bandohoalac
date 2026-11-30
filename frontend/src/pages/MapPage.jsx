@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import MapView from '../components/MapView.jsx';
+import MobileMapLayers from '../components/MobileMapLayers.jsx';
 import TripPlanner from '../components/TripPlanner.jsx';
 import TravelTimeDiscovery from '../components/TravelTimeDiscovery.jsx';
 import HousingIntelligencePanel from '../components/HousingIntelligencePanel.jsx';
@@ -623,6 +624,8 @@ export default function MapPage() {
   const [categories, setCategories] = useState([]);
   const [category, setCategory] = useState(() => searchParams.get('category') || 'all');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
+  useEffect(() => { if (!mobileV10) setMobileLayersOpen(false); }, [mobileV10]);
   const [minRating, setMinRating] = useState(() => searchParams.get('rating') || '');
   const [openNow, setOpenNow] = useState(() => searchParams.get('open') === '1');
   const [sortMode, setSortMode] = useState(() => searchParams.get('sort') || 'relevant');
@@ -2397,7 +2400,16 @@ export default function MapPage() {
       window.matchMedia('(max-width: 760px)').matches;
   }
 
+  function openMobileLayers() {
+    setFilterMenuOpen(false);
+    setMobileLayersOpen(true);
+  }
+
   function chooseSidebarTab(tab) {
+    if (mobileV10 && tab === 'layers') {
+      openMobileLayers();
+      return;
+    }
     setSidebarTab(tab);
     if (tab !== 'places' && isMobileMapViewport()) setMobileSheetLevel('full');
   }
@@ -3075,7 +3087,19 @@ export default function MapPage() {
           : ''}
       />
 
-      {mobileV10 && <div id="hm-mobile-location-slot" className="hm-mobile-location-slot" />}
+      {mobileV10 && <>
+        <div id="hm-mobile-location-slot" className="hm-mobile-location-slot" />
+        <button type="button" className="hm-mobile-layers-fab"
+          aria-label="Mở lớp bản đồ" aria-haspopup="dialog"
+          aria-expanded={mobileLayersOpen} aria-controls={mobileLayersOpen ? 'hm-mobile-layers-panel' : undefined}
+          onClick={openMobileLayers}>
+          <Layers size={23} aria-hidden="true" />
+        </button>
+        {mobileLayersOpen && <MobileMapLayers
+          options={BASEMAP_OPTIONS} layers={LAYERS} mode={basemapMode}
+          activeLayers={activeLayers} onModeChange={setBasemapMode}
+          onToggleLayer={toggleLayer} onClose={() => setMobileLayersOpen(false)} />}
+      </>}
       {areaDrawing && isHousingMode && <div className="hm-area-drawing-toolbar" role="region" aria-label="Khoanh vùng bất động sản">
         <b>Khoanh vùng tìm bất động sản</b><p>Chạm bản đồ để thêm 3–24 đỉnh, nối theo thứ tự. {areaVertices.length}/24 đỉnh.</p>
         {areaError&&<p role="alert">{areaError}</p>}
@@ -3513,9 +3537,6 @@ export default function MapPage() {
               <Link className={'hm-mobile-mode-chip' + (isHousingMode ? ' active' : '')} to="/map?vertical=housing&category=bat-dong-san" aria-label="Bản đồ bất động sản"><House size={16} /> Nhà đất</Link>
               <Link className={'hm-mobile-mode-chip' + (isFoodMode && category !== 'cafe' ? ' active' : '')} to="/map?vertical=food&category=an-uong"><UtensilsCrossed size={16} /> Quán ăn</Link>
               <Link className={'hm-mobile-mode-chip' + (isFoodMode && category === 'cafe' ? ' active' : '')} to="/map?vertical=food&category=cafe"><Coffee size={16} /> Cafe</Link>
-              <button type="button" className="hm-mobile-mode-chip" onClick={() => {
-                setLeftOpen(true); chooseSidebarTab('layers');
-              }}><Layers size={16} /> Lớp bản đồ</button>
             </>
           )}
         </div>
@@ -3724,7 +3745,9 @@ export default function MapPage() {
             { id: 'layers', label: 'Lớp bản đồ', Icon: Layers }
           ].map(({ id, label, Icon }) => (
             <button key={id} type="button" className={sidebarTab === id ? 'active' : ''}
-              aria-pressed={sidebarTab === id} aria-controls={'hm-sidebar-' + id}
+              aria-pressed={mobileV10 && id === 'layers' ? undefined : sidebarTab === id}
+              aria-haspopup={mobileV10 && id === 'layers' ? 'dialog' : undefined}
+              aria-controls={mobileV10 && id === 'layers' ? (mobileLayersOpen ? 'hm-mobile-layers-panel' : undefined) : 'hm-sidebar-' + id}
               onClick={() => chooseSidebarTab(id)}>
               <Icon size={16} aria-hidden="true" /><span>{label}</span>
             </button>
@@ -4393,7 +4416,7 @@ export default function MapPage() {
         </aside>
       )}
 
-      <div className={
+      {!mobileV10 && <div className={
         leftOpen && mobileSheetLevel === 'full'
           ? 'hm-basemap-switcher panel-open'
           : 'hm-basemap-switcher'
@@ -4421,7 +4444,7 @@ export default function MapPage() {
             </button>
           );
         })}
-      </div>
+      </div>}
 
       <div className="hm-map-legend" aria-label="Chú giải bản đồ">
         <span><i className="flood" /> Ngập</span>
