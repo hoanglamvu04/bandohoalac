@@ -525,3 +525,40 @@ for(const [width,height] of [[320,568],[390,844],[430,932]]){
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   });
 }
+
+// Smart navigation uses actual vertical scroll and preserves map chrome.
+test('Smart mobile navigation and official compact mark',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await mock(page,true);
+  await page.goto('/');
+  const shell=page.locator('.app-shell');
+  const header=page.locator('.navbar'),nav=page.locator('.bottom-nav');
+  const reveal=page.getByRole('button',{name:'Hiện menu điều hướng'});
+  await expect(page.locator('.reference-home')).toBeVisible();
+  // Guarantee scrollable height independent of inventory.
+  await page.locator('.reference-home').evaluate(el=>{el.style.minHeight='2600px';});
+  await expect(nav).toBeVisible();
+  await page.evaluate(()=>window.scrollTo({top:1100,behavior:'instant'}));
+  await expect(shell).toHaveClass(/smart-nav-hidden/);
+  await expect(nav).toBeHidden();
+  await expect(header).toBeHidden();
+  await expect(reveal).toBeVisible();
+  await page.evaluate(()=>window.scrollTo({top:980,behavior:'instant'}));
+  await expect(shell).not.toHaveClass(/smart-nav-hidden/);
+  await expect(header).toBeVisible();
+  await expect(nav).toBeVisible();
+  const compact=header.locator('.brand-logo-compact');
+  await expect(compact).toBeVisible();
+  await expect(compact).toHaveAttribute('src','/logo-compact.svg');
+  await expect.poll(()=>compact.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+  await page.evaluate(()=>window.scrollTo({top:1350,behavior:'instant'}));
+  await expect(reveal).toBeVisible();
+  await reveal.click();
+  await expect(nav).toBeVisible();
+  await expect(reveal).toBeHidden();
+  await nav.getByRole('link',{name:'Bản đồ'}).click();
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(shell).not.toHaveClass(/smart-mobile-nav/);
+  await expect(nav).toBeVisible();
+  await expect(header.locator('.brand-logo-main')).toBeVisible();
+});

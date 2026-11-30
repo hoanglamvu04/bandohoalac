@@ -99,3 +99,25 @@
 @media(min-width:391px) and (max-width:760px) {
   body:not(.map-route-active) .app-shell .bottom-nav .bottom-link span { font-size:13px!important; }
 }
+
+/* Preserve geometry and fixed map controls; only reading-route chrome fades. */
+.smart-nav-reveal { display:none; }
+@media (max-width:760px) {
+  .smart-mobile-nav > :is(.navbar,.bottom-nav) {
+    transition:opacity .18s ease,visibility .18s ease;
+  }
+  .smart-mobile-nav.smart-nav-hidden > :is(.navbar,.bottom-nav):not(:focus-within) {
+    opacity:0!important; visibility:hidden!important; pointer-events:none!important;
+  }
+  .smart-mobile-nav.smart-nav-hidden > .smart-nav-reveal {
+    position:fixed; bottom:max(12px,env(safe-area-inset-bottom)); left:12px;
+    z-index:101; display:flex; align-items:center; gap:6px; min-height:44px;
+    padding:8px 12px; border:1px solid #c7d9f4; border-radius:999px;
+    background:#fff; color:#145fc3; box-shadow:0 5px 18px #183a7020;
+    font-size:13px; font-weight:650;
+  }
+  .smart-nav-reveal:focus-visible { outline:2px solid #1467d5; outline-offset:2px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .smart-mobile-nav > :is(.navbar,.bottom-nav) { transition:none!important; }
+}

@@ -94,6 +94,9 @@ export default function Navbar() {
   const partnerTarget = isPartnerStaffOnly ? '/partner/scanner' : '/partner';
 
   const isHome = location.pathname === '/';
+  // Replace only the old PWA default; preserve a custom compact brand asset.
+  const compactLogoUrl = !brand.compactLogoUrl || String(brand.compactLogoUrl).split(/[?#]/)[0].split('/').pop() === 'pwa-icon.svg'
+    ? '/logo-compact.svg' : brand.compactLogoUrl;
   const accountInitial = String(user?.name || user?.email || 'U').trim().charAt(0).toUpperCase();
 
   const handleLogout = () => {
@@ -339,7 +342,7 @@ export default function Navbar() {
       <Link className="brand premium-brand brand-official" to="/" aria-label="Hola Maps">
         <span className="brand-official-lockup">
           <img className="brand-official-logo brand-logo-main" src={brand.headerLogoUrl} alt="Hola Maps" />
-          <img className="brand-official-logo brand-logo-compact" src={brand.compactLogoUrl} alt="Hola Maps" />
+          <img className="brand-official-logo brand-logo-compact" src={compactLogoUrl} alt="Hola Maps" />
         </span>
       </Link>
 
