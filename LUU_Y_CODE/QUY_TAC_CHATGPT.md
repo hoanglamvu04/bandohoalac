@@ -53,3 +53,6 @@ Tài liệu này dành cho bất kỳ ChatGPT, Codex hoặc lập trình viên n
 
 ### Ngoại lệ triển khai nhanh giao diện (chủ dự án phê duyệt 30/11/2026)
 Với nhiệm vụ UI/CSS/UX thuần frontend HOLA Maps, chủ dự án yêu cầu đưa code lên `main` ngay sau khi rà soát thay đổi, không bắt buộc chờ toàn bộ CI; có thể merge PR sớm hoặc commit fast-forward trực tiếp. Phải ghi rõ kiểm tra nào còn chờ, không bỏ/bypass kiểm tra bắt buộc, không merge khi đã biết có lỗi build/test nghiêm trọng, giữ đủ ba file bàn giao và sửa lỗi CI phát hiện. Ngoại lệ này không áp dụng cho backend, database/migration, auth/RBAC, bảo mật, dữ liệu, consent/GPS, tích hợp WA-005 hay tự deploy VPS. Không được ghi CI PASS khi còn chạy.
+
+### Yêu cầu thao tác trực tiếp trên Git (chủ dự án xác nhận 30/11/2026)
+Khi chủ dự án yêu cầu sửa giao diện HOLA Maps, thực hiện trực tiếp trong repository, kiểm tra phạm vi và cập nhật `LUU_Y_CODE`; không chỉ trả hướng dẫn hoặc patch để chủ dự án tự sửa. Áp dụng ngoại lệ UI nhanh ở trên khi đủ điều kiện, xác minh main sau khi đẩy, báo rõ CI/deploy chưa xác minh. Không tự triển khai VPS.

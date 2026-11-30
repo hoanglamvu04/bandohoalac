@@ -342,3 +342,61 @@ test('V11.1 tool cards keep their real accordion actions and readable icons',asy
   await tools.getByRole('button',{name:/Khám phá theo phút lái xe/}).click();
   await expect(tools.getByRole('group',{name:'Giới hạn thời gian lái xe'})).toBeVisible();
 });
+
+for(const [width,height] of [[320,568],[390,844],[430,932]]) {
+  test('V11.2 road report owns foreground and keeps send reachable at '+width,async({page})=>{
+    await page.setViewportSize({width,height});
+    await mock(page,true);
+    await page.goto('/map');
+    const trigger=page.getByRole('button',{name:'Báo ngập, đường cấm hoặc sự cố'});
+    await trigger.click();
+    const dialog=page.getByRole('dialog',{name:'Báo tình trạng khu vực'});
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal','true');
+    await expect(page.locator('body > .hm-mobile-status-surface')).toHaveCount(1);
+    await expect(page.locator('.hm-map-topbar')).toBeHidden();
+    await expect(page.locator('.hm-mobile-layers-fab')).toBeHidden();
+    await expect(page.locator('.hm-mobile-location-slot')).toBeHidden();
+    await expect(page.getByTestId('xhub-consent')).toBeHidden();
+    expect(await page.locator('.map-app-shell').evaluate(el=>el.inert)).toBe(true);
+    const close=dialog.getByRole('button',{name:'Đóng',exact:true});
+    const send=dialog.getByRole('button',{name:'Gửi báo cáo cộng đồng'});
+    const body=dialog.locator('.hm-status-form-body');
+    await expect(close).toBeFocused();
+    const hit=el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));};
+    expect(await close.evaluate(hit)).toBe(true);
+    expect(await send.evaluate(hit)).toBe(true);
+    const panelRect=await dialog.boundingBox(), header=await page.locator('.navbar').boundingBox(), nav=await page.locator('.bottom-nav').boundingBox();
+    expect(panelRect.y).toBeGreaterThanOrEqual(header.y+header.height-2);
+    expect(panelRect.y+panelRect.height).toBeLessThanOrEqual(nav.y+2);
+    expect(panelRect.width).toBeLessThanOrEqual(width+1);
+    await dialog.getByLabel('Loại tình trạng').selectOption('REPORT_ROAD_CLOSURE');
+    await dialog.getByLabel('Mức độ').selectOption('HIGH');
+    await dialog.getByLabel('Mô tả thực tế').fill('Báo cáo kiểm thử giao diện');
+    await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    await expect(send).toBeInViewport({ratio:1});
+    expect(await send.evaluate(hit)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.hm-map-topbar')).toBeVisible();
+    await expect(page.locator('.hm-mobile-layers-fab')).toBeVisible();
+    await expect(page.locator('.hm-mobile-location-slot')).toBeVisible();
+    await expect(page.getByTestId('xhub-consent')).toBeVisible();
+    expect(await page.locator('.map-app-shell').evaluate(el=>el.inert)).toBe(false);
+    await trigger.click();
+    await expect(dialog.getByLabel('Mô tả thực tế')).toHaveValue('Báo cáo kiểm thử giao diện');
+    await dialog.getByRole('button',{name:'Đóng',exact:true}).click();
+    await expect(dialog).toHaveCount(0);
+  });
+}
+test('V11.2 signed-out report preserves login gate without showing submission',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await mock(page);
+  await page.goto('/map');
+  await page.getByRole('button',{name:'Báo ngập, đường cấm hoặc sự cố'}).click();
+  const dialog=page.getByRole('dialog',{name:'Báo tình trạng khu vực'});
+  await expect(dialog.getByText('Cần đăng nhập để gửi báo cáo')).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Gửi báo cáo cộng đồng'})).toHaveCount(0);
+  await expect(dialog.getByRole('link',{name:'Đăng nhập'})).toBeVisible();
+  await dialog.getByRole('button',{name:'Đóng',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+});

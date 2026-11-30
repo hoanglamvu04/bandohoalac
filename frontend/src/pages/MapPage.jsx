@@ -321,6 +321,56 @@ function MobileFilterSurface({ mobile, onClose, children }) {
   );
 }
 
+// Keep report input above every map control and outside the map stacking
+// context. Desktop retains the legacy surface and form behavior.
+function RoadReportSurface({ mobile, onClose, children }) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!mobile) return undefined;
+    const panel = document.getElementById('hm-road-report-panel');
+    const shell = document.querySelector('.map-app-shell');
+    const previous = document.activeElement?.closest('.hm-report-status')
+      || document.querySelector('.hm-report-status');
+    const wasInert = shell?.inert;
+    if (shell) shell.inert = true;
+    panel?.querySelector('button')?.focus({ preventScroll: true });
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !panel) return;
+      const items = [...panel.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')]
+        .filter(el => el.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (shell) shell.inert = wasInert;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [mobile]);
+  if (!mobile) return <div className="hm-status-modal-backdrop" role="presentation" onMouseDown={onClose}>{children}</div>;
+  return createPortal(
+    <div className="hm-mobile-status-surface">
+      <button type="button" tabIndex={-1} className="hm-mobile-status-shade"
+        aria-label="Đóng báo cáo ngoài panel" onClick={onClose}/>
+      {children}
+    </div>, document.body
+  );
+}
+
 // Mobile choices use the same icon tile / blue check visual language as the
 // V11 layer picker. Values and callbacks come from the existing filter schema.
 function MobileFilterTiles({ label, value, options, onChange, searchable, searchPlaceholder }) {
@@ -2819,6 +2869,10 @@ export default function MapPage() {
   }
 
   function openRoadStatusReport() {
+    if (mobileV10) {
+      setFilterMenuOpen(false);
+      setMobileLayersOpen(false);
+    }
     const center = viewportCenter();
     if (center) setReportLocation(center);
     setReportOpen(true);
@@ -3596,6 +3650,9 @@ export default function MapPage() {
             onClick={openRoadStatusReport}
             title="Báo ngập, đường cấm hoặc sự cố"
             aria-label="Báo ngập, đường cấm hoặc sự cố"
+            aria-haspopup={mobileV10 ? 'dialog' : undefined}
+            aria-expanded={mobileV10 ? reportOpen : undefined}
+            aria-controls={reportOpen ? 'hm-road-report-panel' : undefined}
           >
             <TriangleAlert size={16} />
             <span>Báo tình trạng</span>
@@ -3678,22 +3735,27 @@ export default function MapPage() {
       )}
 
       {reportOpen && (
-        <div className="hm-status-modal-backdrop" role="presentation" onMouseDown={() => setReportOpen(false)}>
+        <RoadReportSurface mobile={mobileV10} onClose={() => setReportOpen(false)}>
           <form
+            id="hm-road-report-panel"
             className="hm-status-modal"
+            role={mobileV10 ? 'dialog' : undefined}
+            aria-modal={mobileV10 || undefined}
+            aria-labelledby="hm-road-report-title"
             onSubmit={submitRoadStatusReport}
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="hm-status-modal-head">
               <div>
                 <span>HOLA MAPS LIVE</span>
-                <h2>Báo tình trạng khu vực</h2>
+                <h2 id="hm-road-report-title">Báo tình trạng khu vực</h2>
               </div>
               <button type="button" onClick={() => setReportOpen(false)} aria-label="Đóng">
-                <X size={18} />
+                <X size={mobileV10 ? 23 : 18} />
               </button>
             </div>
 
+            <div className="hm-status-form-body" style={mobileV10 ? undefined : { display: 'contents' }}>
             {!user ? (
               <div className="hm-status-login">
                 <TriangleAlert size={22} />
@@ -3762,14 +3824,19 @@ export default function MapPage() {
                   Báo cáo sẽ tự hết hạn theo loại và mức độ nếu cộng đồng không còn xác nhận.
                 </p>
 
-                <button className="hm-status-submit" type="submit" disabled={reportSubmitting}>
-                  <TriangleAlert size={16} />
-                  {reportSubmitting ? 'Đang gửi...' : 'Gửi báo cáo cộng đồng'}
-                </button>
               </>
             )}
+            </div>
+            {user && (
+              <div className="hm-status-form-footer" style={mobileV10 ? undefined : { display: 'contents' }}>
+                <button className="hm-status-submit" type="submit" disabled={reportSubmitting}>
+                  <TriangleAlert size={18} />
+                  {reportSubmitting ? 'Đang gửi...' : 'Gửi báo cáo cộng đồng'}
+                </button>
+              </div>
+            )}
           </form>
-        </div>
+        </RoadReportSurface>
       )}
 
       {leftOpen && (

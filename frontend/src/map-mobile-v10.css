@@ -1217,3 +1217,221 @@
   body.public-map-v10 .hm-mobile-filter-tiles.category-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }
   body.public-map-v10 .map-ui-v8 .hm-sidebar-v6 .hm-sidebar-tools :is(.hm-tool-summary,.hm-housing-intel-heading,.hm-travel-heading) { gap:8px!important; padding:10px!important; }
 }
+
+/* HOLA-P1-138.05: report is a portal above the map, with its own scroll
+   region and persistent footer. Leave measured header/nav insets intact. */
+@media (max-width:760px) {
+  body.public-map-v10:has(.hm-mobile-status-surface) :is(
+    .hm-map-topbar,.hm-mobile-layers-fab,.hm-mobile-location-slot,
+    .theme-layer-dock,.hm-map-legend,.xhub-consent-root
+  ) { visibility:hidden!important; pointer-events:none!important; }
+  body.public-map-v10 .hm-mobile-status-surface {
+    position:fixed;
+    inset:0;
+    z-index:5200;
+    isolation:isolate;
+    overflow:hidden;
+  }
+  body.public-map-v10 .hm-mobile-status-shade {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    border:0;
+    margin:0;
+    padding:0;
+    background:rgba(15,23,42,.40);
+  }
+  body.public-map-v10 .hm-mobile-status-surface > .hm-status-modal {
+    position:absolute!important;
+    inset:auto 0 var(--app-safe-bottom,64px)!important;
+    box-sizing:border-box;
+    width:100%!important;
+    max-width:none!important;
+    max-height:max(0px,calc(var(--app-layout-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px)))!important;
+    min-height:0;
+    display:flex!important;
+    flex-direction:column;
+    padding:0!important;
+    margin:0!important;
+    border:0!important;
+    border-radius:22px 22px 0 0!important;
+    background:#fff!important;
+    color:#1e293b!important;
+    box-shadow:0 -6px 24px #0f172a24;
+    overflow:hidden!important;
+    overscroll-behavior:contain;
+    scrollbar-gutter:auto;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-modal-head {
+    position:relative!important;
+    inset:auto!important;
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:0!important;
+    padding:12px 16px!important;
+    background:#fff!important;
+    border-bottom:1px solid #e2e8f0;
+    border-radius:22px 22px 0 0;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-modal-head > div { min-width:0; }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-modal-head span {
+    font-size:10px;
+    font-weight:650;
+    color:#145fc3;
+    letter-spacing:.07em;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-modal-head h2 {
+    font-size:19px!important;
+    line-height:1.3;
+    font-weight:650;
+    color:#1e293b;
+    margin:3px 0 0;
+    overflow-wrap:anywhere;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-modal-head > button {
+    flex:0 0 44px;
+    width:44px!important;
+    height:44px!important;
+    min-width:44px;
+    background:#f1f5f9!important;
+    color:#475569!important;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-form-body {
+    flex:1 1 auto;
+    min-height:0;
+    min-width:0;
+    padding:0 16px 14px;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scroll-padding-block:12px;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-form-body label {
+    color:#334155;
+    font-size:14px;
+    font-weight:600;
+    line-height:1.35;
+    margin-top:14px;
+  }
+  body.public-map-v10 .hm-mobile-status-surface :is(select,textarea,input[type=file]) {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    min-height:44px;
+    padding:10px 12px;
+    border:1px solid #dce4ed;
+    border-radius:12px;
+    background:#f8fafc;
+    color:#1e293b;
+    font-size:16px!important;
+    font-weight:500;
+    line-height:1.4;
+  }
+  body.public-map-v10 .hm-mobile-status-surface textarea {
+    min-height:96px;
+    max-height:none;
+    resize:vertical;
+  }
+  body.public-map-v10 .hm-mobile-status-surface :is(select,textarea,input):focus {
+    outline:2px solid #1467d5;
+    outline-offset:1px;
+    border-color:#1467d5;
+    box-shadow:none;
+  }
+  body.public-map-v10 .hm-mobile-status-surface input[type=file]::file-selector-button {
+    min-height:36px;
+    border:0;
+    border-radius:8px;
+    margin-right:8px;
+    padding:6px 10px;
+    background:#eaf2ff;
+    color:#145fc3;
+    font:inherit;
+    font-size:13px;
+    font-weight:600;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-location {
+    box-sizing:border-box;
+    margin-top:14px;
+    padding:12px;
+    gap:10px;
+    border:1px solid #d6e6fa;
+    border-radius:14px;
+    background:#eff6ff;
+    color:#1e293b;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-location span {
+    color:#475569;
+    font-size:12px;
+    font-weight:600;
+    text-transform:none;
+    letter-spacing:0;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-location b {
+    color:#1e293b;
+    font-size:14px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-location button {
+    min-height:44px;
+    max-width:100%;
+    font-size:14px;
+    font-weight:600;
+    border-color:#cfe0f6;
+    color:#145fc3;
+    background:#fff;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-photo small,
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-expiry-note {
+    font-size:12px;
+    color:#64748b;
+    line-height:1.45;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-login {
+    margin-top:14px;
+    color:#1e293b;
+    background:#f7f9fc;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-login a {
+    display:inline-flex;
+    align-items:center;
+    min-height:44px;
+    background:#1467d5;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-form-footer {
+    flex:0 0 auto;
+    padding:10px 16px 12px;
+    background:#fff;
+    border-top:1px solid #e2e8f0;
+  }
+  body.public-map-v10 .hm-mobile-status-surface .hm-status-submit {
+    position:static!important;
+    margin:0!important;
+    width:100%;
+    min-height:48px!important;
+    padding:8px 12px;
+    border-radius:12px;
+    background:#1467d5!important;
+    font-size:15px;
+    font-weight:650;
+    line-height:1.3;
+    box-shadow:none!important;
+  }
+  body.public-map-v10 .hm-mobile-status-surface button:focus-visible {
+    outline:2px solid #1467d5;
+    outline-offset:2px;
+  }
+  /* Keep the existing validation / success feedback readable above modal. */
+  body.public-map-v10:has(.hm-mobile-status-surface) .toast-stack {
+    z-index:5300!important;
+  }
+}
