@@ -89,9 +89,6 @@
   body:not(.map-route-active) .app-main :is(.auth-card,.contribution-form) :is(input:not([type=checkbox]):not([type=radio]),textarea,select) {
     font-size:16px!important;
   }
-  body:not(.map-route-active) .reference-footer :is(.footer-brand p,.footer-column a) {
-    font-size:14px!important; line-height:1.5;
-  }
 }
 @media(max-width:390px) {
   body:not(.map-route-active) .reference-home :is(.home-info-primary,.home-info-secondary) svg:last-child { display:none; }

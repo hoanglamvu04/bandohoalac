@@ -1,73 +1,75 @@
-/* Hola Maps Footer */
-.site-footer {
-  width: 100%;
-  margin-top: 48px;
-  padding: 36px clamp(20px, 5vw, 72px) 24px;
-  background: linear-gradient(135deg, #0f172a, #1e293b);
-  color: #e2e8f0;
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 28px;
-  border-top: 1px solid rgba(255,255,255,.08);
+/* HOLA-P1-138.13 — Consolidated public footer, independent of map chrome. */
+.site-footer.reference-footer.hola-footer-v13 {
+  box-sizing:border-box;display:block!important;
+  width:calc(100% - 32px)!important;max-width:1540px;
+  margin:24px auto 56px!important;padding:30px 34px 20px!important;
+  border:1px solid #d7e4f3!important;border-radius:24px!important;
+  background:linear-gradient(145deg,#fff 0%,#f4f8ff 100%)!important;
+  color:#183253;box-shadow:0 8px 28px #183b6610!important;
 }
-
-.footer-brand strong {
-  display: block;
-  font-size: 26px;
-  color: #ffffff;
-  letter-spacing: .3px;
-  margin-bottom: 10px;
+.hola-footer-v13 .footer-columns{
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(20px,4vw,60px);align-items:start
 }
-
-.footer-brand p {
-  margin: 0;
-  max-width: 420px;
-  line-height: 1.6;
-  color: #cbd5e1;
-  font-size: 15px;
+.hola-footer-v13 .footer-brand,.hola-footer-v13 .footer-column{min-width:0}
+.hola-footer-v13 .footer-logo.footer-logo-official{
+  display:inline-flex;align-items:center;max-width:100%;width:auto;height:auto;
+  margin:0 0 12px;padding:0;background:none;border:0;box-shadow:none
 }
-
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-content: start;
+.hola-footer-v13 .footer-logo img{display:block;max-width:100%;height:auto;object-fit:contain}
+.hola-footer-v13 .footer-brand p{margin:0;max-width:440px;color:#4e637b;font-size:15px;line-height:1.6}
+.hola-footer-v13 a{text-decoration:none;color:#284561;overflow-wrap:anywhere}
+.hola-footer-v13 a:hover{color:#1467d5;text-decoration:underline;text-underline-offset:3px}
+.hola-footer-v13 .footer-socials{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.hola-footer-v13 .footer-socials a{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:8px 10px;border:1px solid #d1e1f4;border-radius:10px;background:#fff;color:#175ba9;
+  font-size:13px;font-weight:650;line-height:1.3
 }
-
-.footer-links span {
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(255,255,255,.08);
-  color: #f8fafc;
-  font-size: 14px;
-  transition: .2s ease;
+.hola-footer-v13 svg{flex-shrink:0}
+.hola-footer-v13 .footer-column{display:flex;flex-direction:column;gap:2px}
+.hola-footer-v13 .footer-column h4{font-size:16px;font-weight:750;line-height:1.35;margin:2px 0 9px;color:#183b64}
+.hola-footer-v13 .footer-column a{display:flex;align-items:center;min-height:38px;padding:3px 0;font-size:15px;line-height:1.45}
+.hola-footer-v13 .footer-coverage{margin-top:20px;border:1px solid #d9e5f4;border-radius:12px;background:#f7faff;color:#254c77}
+.hola-footer-v13 .footer-coverage summary{
+  display:flex;align-items:center;gap:9px;list-style:none;min-height:44px;padding:8px 12px;font-size:14px;font-weight:650;cursor:pointer
 }
-
-.footer-links span:hover {
-  background: rgba(59,130,246,.35);
+.hola-footer-v13 .footer-coverage summary::-webkit-details-marker{display:none}
+.hola-footer-v13 .footer-coverage-arrow{margin-left:auto}
+.hola-footer-v13 .footer-coverage[open] .footer-coverage-arrow{transform:rotate(180deg)}
+.hola-footer-v13 .footer-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+.hola-footer-v13 .footer-tags span{border-radius:8px;background:#e6f0fd;padding:5px 9px;font-size:13px;color:#244c79}
+.hola-footer-v13 .footer-copy{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  margin:18px 0 0;padding:15px 0 0;border-top:1px solid #d8e4f2;color:#526981;font-size:13px;line-height:1.5
 }
-
-.footer-copy {
-  grid-column: 1 / -1;
-  padding-top: 18px;
-  margin-top: 10px;
-  border-top: 1px solid rgba(255,255,255,.08);
-  font-size: 13px;
-  color: #94a3b8;
+.hola-footer-v13 .footer-legal{display:flex;flex-wrap:wrap;align-items:center;gap:7px 16px}
+.hola-footer-v13 .footer-developer,.hola-footer-v13 .footer-developer>a,.hola-footer-v13 .footer-community-line{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px}
+.hola-footer-v13 .footer-developer>a{color:#175ba9;font-weight:700}
+.hola-footer-v13 .footer-community-line{flex-wrap:nowrap;align-items:flex-start}
+.hola-footer-v13 .footer-community-line svg{color:#1467d5;margin-top:3px}
+.hola-footer-v13 :is(a,summary):focus-visible{outline:2px solid #1467d5;outline-offset:3px;border-radius:5px}
+@media(max-width:900px){
+  .hola-footer-v13 .footer-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
+  .hola-footer-v13 .footer-brand{grid-column:1/-1;padding-bottom:16px;border-bottom:1px solid #dce7f4}
+  .hola-footer-v13 .footer-brand p{max-width:none}
 }
-
-@media (max-width: 700px) {
-  .site-footer {
-    grid-template-columns: 1fr;
-    margin-top: 24px;
-    padding: 28px 20px 20px;
+@media(max-width:760px){
+  .site-footer.reference-footer.hola-footer-v13{
+    width:calc(100% - 24px)!important;padding:18px 15px 16px!important;border-radius:18px!important;
+    margin:16px auto calc(var(--app-safe-bottom,80px) + 54px)!important
   }
-
-  .footer-brand strong {
-    font-size: 22px;
-  }
-
-  .footer-copy {
-    grid-column: auto;
-  }
+  .hola-footer-v13 .footer-brand p{font-size:14px;line-height:1.55}
+  .hola-footer-v13 .footer-logo.footer-logo-official{margin-bottom:8px}
+  .hola-footer-v13 .footer-socials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:12px}
+  .hola-footer-v13 .footer-socials a{min-width:0;min-height:44px;padding:6px 4px;font-size:12px;gap:4px}
+  .hola-footer-v13 .footer-socials a svg{width:15px;height:15px}
+  .hola-footer-v13 .footer-column h4{font-size:15px;margin:0 0 4px}
+  .hola-footer-v13 .footer-column a{min-height:44px;font-size:14px;line-height:1.4}
+  .hola-footer-v13 .footer-coverage{margin-top:14px}
+  .hola-footer-v13 .footer-copy{align-items:flex-start;flex-direction:column;gap:9px;font-size:12px;margin-top:14px;padding-top:12px}
+  .hola-footer-v13 .footer-legal{flex-direction:column;align-items:flex-start;gap:5px}
+}
+@media(max-width:350px){
+  .hola-footer-v13 .footer-socials a{flex-direction:column;font-size:12px}
 }

@@ -1043,141 +1043,6 @@
   font-weight:650;
 }
 
-/* ---------- Footer ---------- */
-.reference-footer{
-  width:calc(100% - 32px)!important;
-  max-width:1540px;
-  margin:0 auto 14px!important;
-  padding:30px 42px 17px!important;
-  display:block!important;
-  border:0!important;
-  border-radius:34px!important;
-  color:#dce7f6;
-  background:
-    radial-gradient(circle at 48% 0%,rgba(36,104,184,.16),transparent 36%),
-    linear-gradient(120deg,#071d46,#06244f 62%,#071b40)!important;
-  box-shadow:0 -5px 30px rgba(17,50,91,.06);
-}
-
-.reference-footer .footer-columns{
-  display:grid!important;
-  grid-template-columns:1.45fr .8fr .8fr .7fr;
-  gap:62px;
-  align-items:start;
-}
-
-.reference-footer .footer-logo{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  margin-bottom:14px;
-}
-
-.footer-logo-mark{
-  width:42px;
-  height:42px;
-  display:grid;
-  place-items:center;
-  border-radius:12px;
-  color:#fff;
-  background:linear-gradient(145deg,#4597ff,#176ff5);
-  box-shadow:0 9px 22px rgba(29,104,221,.25);
-}
-
-.reference-footer .footer-logo>span:last-child{
-  display:flex;
-  flex-direction:column;
-  gap:2px;
-}
-
-.reference-footer .footer-logo b{
-  color:#fff;
-  font-size:17px;
-  letter-spacing:-.01em;
-}
-
-.reference-footer .footer-logo small{
-  color:#a9c8f5;
-  font-size:8px;
-  font-weight:850;
-  letter-spacing:.16em;
-}
-
-.reference-footer .footer-brand p{
-  max-width:310px;
-  color:#cad8eb;
-  font-size:11px;
-  line-height:1.6;
-}
-
-.footer-socials{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  margin-top:16px;
-}
-
-.footer-socials a{
-  width:36px;
-  height:36px;
-  display:grid;
-  place-items:center;
-  border:1px solid rgba(255,255,255,.08);
-  border-radius:50%;
-  color:#f2f7ff!important;
-  background:rgba(255,255,255,.10);
-  transition:transform .18s ease,background .18s ease,border-color .18s ease;
-}
-
-.footer-socials a:hover{
-  transform:translateY(-2px);
-  border-color:rgba(112,174,255,.45);
-  background:rgba(65,135,231,.28);
-}
-
-.reference-footer .footer-column{
-  display:flex;
-  flex-direction:column;
-  gap:9px;
-}
-
-.reference-footer h4{
-  margin:5px 0 7px;
-  color:#fff;
-  font-size:12px;
-}
-
-.reference-footer a,
-.reference-footer .footer-tags span{
-  color:#d5e1ef;
-  font-size:10px;
-  line-height:1.35;
-  text-decoration:none;
-}
-
-.reference-footer a:hover{color:#fff}
-
-.reference-footer .footer-tags{
-  display:flex;
-  flex-direction:column;
-  gap:9px;
-}
-
-.reference-footer .footer-copy{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:18px;
-  grid-column:auto!important;
-  margin-top:24px!important;
-  padding-top:15px!important;
-  border-top:1px solid rgba(255,255,255,.11)!important;
-  color:#92a8c3!important;
-  font-size:9px!important;
-}
-
-.reference-footer .footer-copy b{color:#ffc53e;font-size:14px}
-
 /* ---------- Responsive ---------- */
 @media(max-width:1180px){
   .reference-navbar{
@@ -1196,7 +1061,6 @@
   .reference-map-demo{min-height:410px}
   .reference-feature-grid{grid-template-columns:repeat(2,1fr)}
   .reference-route-art{opacity:.7}
-  .reference-footer .footer-columns{gap:35px}
 }
 
 @media(max-width:900px){
@@ -1215,8 +1079,6 @@
   .reference-community-card{grid-template-columns:1fr}
   .reference-top-explorer{border-left:0;border-top:1px solid #e4edf6}
   .reference-community-copy>p{width:65%}
-  .reference-footer .footer-columns{grid-template-columns:1.2fr 1fr 1fr;gap:32px}
-  .reference-footer .footer-column:last-child{display:none}
 }
 
 @media(max-width:680px){
@@ -1279,14 +1141,6 @@
   .reference-route-art{right:5px;bottom:0}
   .reference-top-explorer{padding:18px 12px}
 
-  .reference-footer{
-    width:calc(100% - 12px)!important;
-    padding:25px 20px 15px!important;
-    border-radius:25px!important;
-  }
-  .reference-footer .footer-columns{grid-template-columns:1fr 1fr;gap:26px}
-  .reference-footer .footer-brand{grid-column:1/-1}
-  .reference-footer .footer-copy{align-items:flex-start;flex-direction:column}
 }
 
 @media(max-width:430px){
@@ -1450,32 +1304,6 @@
 
   .home-place-cover-empty{
     min-height:210px;
-  }
-}
-
-
-/* Contact links */
-.reference-footer .footer-contact-column a{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  width:max-content;
-  max-width:100%;
-}
-
-.reference-footer .footer-contact-column a svg{
-  flex:0 0 auto;
-  opacity:.72;
-}
-
-@media(max-width:680px){
-  .reference-footer .footer-contact-column a{
-    font-size:11px;
-  }
-
-  .footer-socials a{
-    width:38px;
-    height:38px;
   }
 }
 
@@ -2468,90 +2296,6 @@
 }
 
 
-/* ---------- Footer brand/content v2 ---------- */
-.reference-footer .footer-logo.footer-logo-official{
-  width:190px;
-  height:68px;
-  display:flex;
-  align-items:center;
-  justify-content:flex-start;
-  margin:0 0 12px;
-  overflow:visible;
-  text-decoration:none;
-}
-
-.reference-footer .footer-logo.footer-logo-official img{
-  width:190px;
-  height:auto;
-  max-width:none;
-  display:block;
-  object-fit:contain;
-  object-position:left center;
-}
-
-.reference-footer .footer-brand p{
-  max-width:350px;
-}
-
-.reference-footer .footer-copy{
-  flex-wrap:wrap;
-}
-
-.reference-footer .footer-developer{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-}
-
-.reference-footer .footer-developer>a{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  color:#c4dcff!important;
-  font-size:9px;
-  font-weight:850;
-  text-decoration:none;
-}
-
-.reference-footer .footer-developer>a:hover{
-  color:#fff!important;
-}
-
-.reference-footer .footer-developer svg{
-  opacity:.75;
-}
-
-@media(max-width:680px){
-  .reference-footer .footer-logo.footer-logo-official{
-    width:172px;
-    height:62px;
-    margin-bottom:8px;
-  }
-
-  .reference-footer .footer-logo.footer-logo-official img{
-    width:172px;
-  }
-
-  .reference-footer .footer-brand p{
-    max-width:none;
-    font-size:10px;
-    line-height:1.55;
-  }
-
-  .reference-footer .footer-copy{
-    gap:8px;
-  }
-
-  .reference-footer .footer-developer{
-    width:100%;
-  }
-
-  .reference-footer .footer-developer>a{
-    font-size:10px;
-  }
-}
-
-
 /* Mobile Safari focus zoom fix.
    iOS zooms focused text inputs below 16px; keep search controls at 16px
    instead of disabling user zoom in the viewport meta tag. */
@@ -3122,182 +2866,6 @@
     min-height:45px;
     padding:0 9px;
     font-size:11.5px!important;
-  }
-}
-
-
-/* ---------- Footer logo contrast ---------- */
-.reference-footer .footer-logo.footer-logo-official{
-  width:max-content!important;
-  height:auto!important;
-  min-height:64px;
-  display:inline-flex!important;
-  align-items:center;
-  justify-content:center!important;
-  padding:9px 13px;
-  margin:0 0 16px!important;
-  overflow:hidden!important;
-  border:1px solid rgba(255,255,255,.9);
-  border-radius:17px;
-  background:linear-gradient(180deg,#ffffff 0%,#f7fbff 100%);
-  box-shadow:0 12px 28px rgba(0,15,43,.22);
-}
-
-.reference-footer .footer-logo.footer-logo-official img{
-  width:178px!important;
-  height:auto!important;
-  max-width:100%!important;
-  display:block;
-  object-fit:contain;
-  object-position:left center;
-}
-
-@media(max-width:680px){
-  .reference-footer .footer-logo.footer-logo-official{
-    width:max-content!important;
-    height:auto!important;
-    min-height:56px;
-    padding:8px 11px;
-    margin-bottom:14px!important;
-    border-radius:15px;
-  }
-
-  .reference-footer .footer-logo.footer-logo-official img{
-    width:154px!important;
-  }
-}
-
-
-/* ---------- Footer warm ivory theme ---------- */
-.reference-footer{
-  color:#263b59!important;
-  border:1px solid #e7dccb!important;
-  background:
-    radial-gradient(circle at 18% 0%,rgba(255,255,255,.95),transparent 34%),
-    radial-gradient(circle at 92% 18%,rgba(230,211,177,.28),transparent 30%),
-    linear-gradient(145deg,#fffefa 0%,#f8f3ea 58%,#f2eadf 100%)!important;
-  box-shadow:0 16px 42px rgba(77,59,35,.08)!important;
-}
-
-.reference-footer .footer-logo.footer-logo-official{
-  border:1px solid #e8dfd2!important;
-  background:rgba(255,255,255,.88)!important;
-  box-shadow:0 10px 24px rgba(73,58,39,.08)!important;
-}
-
-.reference-footer .footer-brand p{
-  color:#53657b!important;
-}
-
-.reference-footer h4{
-  color:#183255!important;
-}
-
-.reference-footer a,
-.reference-footer .footer-tags span{
-  color:#40536c!important;
-}
-
-.reference-footer a:hover{
-  color:#0d6fda!important;
-}
-
-.reference-footer .footer-socials a{
-  border-color:#ded5c8!important;
-  color:#164f8e!important;
-  background:rgba(255,255,255,.78)!important;
-  box-shadow:0 4px 12px rgba(67,53,36,.05);
-}
-
-.reference-footer .footer-socials a:hover{
-  border-color:#9fc4ef!important;
-  color:#0a67ce!important;
-  background:#ffffff!important;
-}
-
-.reference-footer .footer-tags span{
-  width:max-content;
-  padding:5px 8px;
-  border:1px solid #e4d9ca;
-  border-radius:999px;
-  background:rgba(255,255,255,.66);
-}
-
-.reference-footer .footer-copy{
-  border-top:1px solid #ddd2c2!important;
-  color:#7b8796!important;
-}
-
-.reference-footer .footer-copy b{
-  color:#d3931e!important;
-}
-
-.reference-footer .footer-developer>a{
-  color:#1b67bb!important;
-}
-
-.reference-footer .footer-developer>a:hover{
-  color:#0a4f99!important;
-}
-
-@media(max-width:680px){
-  .reference-footer{
-    border-radius:24px!important;
-  }
-
-  .reference-footer .footer-logo.footer-logo-official{
-    background:#fff!important;
-  }
-}
-
-
-/* ---------- Desktop footer typography: improve readability ---------- */
-@media(min-width:901px){
-  .reference-footer .footer-brand p{
-    max-width:430px;
-    font-size:16px!important;
-    line-height:1.7;
-  }
-
-  .reference-footer h4{
-    margin-bottom:12px;
-    font-size:17px!important;
-    line-height:1.3;
-  }
-
-  .reference-footer .footer-column{
-    gap:13px;
-  }
-
-  .reference-footer a{
-    font-size:15px!important;
-    line-height:1.5;
-  }
-
-  .reference-footer .footer-tags span{
-    padding:7px 12px;
-    font-size:14px!important;
-    line-height:1.35;
-  }
-
-  .reference-footer .footer-socials a{
-    width:48px;
-    height:48px;
-  }
-
-  .reference-footer .footer-socials a svg{
-    width:21px;
-    height:21px;
-  }
-
-  .reference-footer .footer-copy{
-    font-size:13px!important;
-    line-height:1.55;
-  }
-
-  .reference-footer .footer-developer,
-  .reference-footer .footer-developer>a{
-    font-size:13px!important;
   }
 }
 
