@@ -182,33 +182,33 @@ export default function ExplorerProfile({
         <div className="profile-metric-card points"><span><Coins size={19}/> Điểm thưởng</span><strong>{(user?.points ?? 0).toLocaleString('vi-VN')}<small>điểm</small></strong></div>
       </div>
 
-      <div className="explorer-stats explorer-stats-light">
-        <button type="button" onClick={() => onOpenStat?.('places')}>
-          <span className="profile-stat-heading">
-            <span className="explorer-stat-icon place"><MapPin size={20} aria-hidden="true" /></span>
-            <span className="profile-stat-label">Địa điểm</span>
+      {/* Independent stat classes avoid inherited legacy grid and wrapping rules. */}
+      <div className="hm-profile-stat-grid" aria-label="Thống kê đóng góp">
+        <button type="button" className="hm-profile-stat-card" onClick={() => onOpenStat?.('places')}>
+          <span className="hm-profile-stat-heading">
+            <span className="hm-profile-stat-icon place"><MapPin size={20} aria-hidden="true" /></span>
+            <span className="hm-profile-stat-label">Địa điểm</span>
           </span>
-          <span className="explorer-stat-copy"><b>{stats?.placesContributed ?? 0}</b></span>
+          <b className="hm-profile-stat-value">{stats?.placesContributed ?? 0}</b>
         </button>
 
-        <button type="button" onClick={() => onOpenStat?.('photos')}>
-          <span className="profile-stat-heading">
-            <span className="explorer-stat-icon photo"><Camera size={20} aria-hidden="true" /></span>
-            <span className="profile-stat-label">Ảnh thực tế</span>
+        <button type="button" className="hm-profile-stat-card" onClick={() => onOpenStat?.('photos')}>
+          <span className="hm-profile-stat-heading">
+            <span className="hm-profile-stat-icon photo"><Camera size={20} aria-hidden="true" /></span>
+            <span className="hm-profile-stat-label">Ảnh thực tế</span>
           </span>
-          <span className="explorer-stat-copy"><b>{stats?.photosContributed ?? 0}</b></span>
+          <b className="hm-profile-stat-value">{stats?.photosContributed ?? 0}</b>
         </button>
 
-        <div>
-          <span className="profile-stat-heading">
-            <span className="explorer-stat-icon verify"><BadgeCheck size={20} aria-hidden="true" /></span>
-            <span className="profile-stat-label" title="Tỷ lệ được duyệt">Tỷ lệ duyệt</span>
+        <div className="hm-profile-stat-card">
+          <span className="hm-profile-stat-heading">
+            <span className="hm-profile-stat-icon verify"><BadgeCheck size={20} aria-hidden="true" /></span>
+            <span className="hm-profile-stat-label" title="Tỷ lệ được duyệt">Tỷ lệ duyệt</span>
           </span>
-          <span className="explorer-stat-copy">
-            <b>{stats?.approvalRate != null ? Math.round(stats.approvalRate * 100) + '%' : '—'}</b>
-          </span>
+          <b className="hm-profile-stat-value">{stats?.approvalRate != null ? Math.round(stats.approvalRate * 100) + '%' : '—'}</b>
         </div>
       </div>
+
       <div className="explorer-reputation-strip">
         <div className="explorer-reputation-heading">
           <span>
