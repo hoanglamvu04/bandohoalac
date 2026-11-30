@@ -35,6 +35,29 @@ for(const width of [320,390,1440]){
     const [left,right]=await Promise.all([cards.nth(0).boundingBox(),cards.nth(1).boundingBox()]);
     expect(Math.abs(left.y-right.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(left.width-right.width)).toBeLessThanOrEqual(1);
+    const stats=root.locator('.explorer-stats-light').locator(':scope > button, :scope > div');
+    await expect(stats).toHaveCount(3);
+    const statBoxes=[];
+    for(const stat of await stats.all()){
+      await fits(stat,width);
+      const heading=stat.locator('.profile-stat-heading');
+      const icon=await heading.locator('.explorer-stat-icon').boundingBox();
+      const label=await heading.locator('.profile-stat-label').boundingBox();
+      const value=await stat.locator('.explorer-stat-copy b').boundingBox();
+      expect(icon.x+icon.width).toBeLessThanOrEqual(label.x+1);
+      expect(Math.abs(icon.y+icon.height/2-label.y-label.height/2)).toBeLessThanOrEqual(2);
+      expect(value.y).toBeGreaterThanOrEqual(Math.max(icon.y+icon.height,label.y+label.height)-1);
+      expect(await stat.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+      statBoxes.push(await stat.boundingBox());
+    }
+    for(const box of statBoxes.slice(1)){
+      expect(Math.abs(box.y-statBoxes[0].y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.height-statBoxes[0].height)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.width-statBoxes[0].width)).toBeLessThanOrEqual(1);
+    }
+    await expect(stats.nth(0).locator('b')).toHaveText('6');
+    await expect(stats.nth(1).locator('b')).toHaveText('3');
+    await expect(stats.nth(2).locator('b')).toHaveText('80%');
     const expertise=root.locator('.profile-reputation-details');
     await expect(expertise.locator('.explorer-expertise-v23')).toBeHidden();
     await expertise.locator('summary').evaluate(el=>el.click());

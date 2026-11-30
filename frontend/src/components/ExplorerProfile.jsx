@@ -4,7 +4,6 @@ import {
   Award,
   BadgeCheck,
   Camera,
-  ChevronRight,
   ChevronDown,
   Coins,
   Crown,
@@ -14,8 +13,7 @@ import {
   MapPin,
   MapPinned,
   ShieldCheck,
-  Sparkles,
-  Star
+  Sparkles
 } from 'lucide-react';
 import { getMyReputationSummary } from '../services/reputationApi.js';
 
@@ -186,34 +184,29 @@ export default function ExplorerProfile({
 
       <div className="explorer-stats explorer-stats-light">
         <button type="button" onClick={() => onOpenStat?.('places')}>
-          <span className="explorer-stat-icon place"><MapPin size={22} /></span>
-          <span className="explorer-stat-copy">
-            <b>{stats?.placesContributed ?? 0}</b>
-            <span>Địa điểm</span>
+          <span className="profile-stat-heading">
+            <span className="explorer-stat-icon place"><MapPin size={20} aria-hidden="true" /></span>
+            <span className="profile-stat-label">Địa điểm</span>
           </span>
-          <ChevronRight size={18} />
+          <span className="explorer-stat-copy"><b>{stats?.placesContributed ?? 0}</b></span>
         </button>
 
         <button type="button" onClick={() => onOpenStat?.('photos')}>
-          <span className="explorer-stat-icon photo"><Camera size={22} /></span>
-          <span className="explorer-stat-copy">
-            <b>{stats?.photosContributed ?? 0}</b>
-            <span>Ảnh thực tế</span>
+          <span className="profile-stat-heading">
+            <span className="explorer-stat-icon photo"><Camera size={20} aria-hidden="true" /></span>
+            <span className="profile-stat-label">Ảnh thực tế</span>
           </span>
-          <ChevronRight size={18} />
+          <span className="explorer-stat-copy"><b>{stats?.photosContributed ?? 0}</b></span>
         </button>
 
         <div>
-          <span className="explorer-stat-icon verify"><BadgeCheck size={22} /></span>
-          <span className="explorer-stat-copy">
-            <b>
-              {stats?.approvalRate != null
-                ? Math.round(stats.approvalRate * 100) + '%'
-                : '—'}
-            </b>
-            <span>Tỷ lệ được duyệt</span>
+          <span className="profile-stat-heading">
+            <span className="explorer-stat-icon verify"><BadgeCheck size={20} aria-hidden="true" /></span>
+            <span className="profile-stat-label" title="Tỷ lệ được duyệt">Tỷ lệ duyệt</span>
           </span>
-          <Star className="explorer-stat-muted" size={16} />
+          <span className="explorer-stat-copy">
+            <b>{stats?.approvalRate != null ? Math.round(stats.approvalRate * 100) + '%' : '—'}</b>
+          </span>
         </div>
       </div>
       <div className="explorer-reputation-strip">

@@ -59,15 +59,28 @@
   margin:0!important;gap:8px!important;overflow:visible!important;border:0!important;box-shadow:none!important;background:transparent!important
 }
 .profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>button,.profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>div{
-  box-sizing:border-box;display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start;
-  min-height:96px!important;gap:7px!important;padding:11px!important;background:#fff!important;
+  box-sizing:border-box;min-width:0!important;display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(28px,auto) auto!important;
+  align-items:start!important;align-content:start!important;justify-items:stretch!important;
+  min-height:76px!important;gap:6px!important;padding:10px!important;background:#fff!important;
   border:1px solid var(--pv-line)!important;border-radius:13px!important;box-shadow:none!important
 }
-.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-icon{width:30px!important;height:30px!important;min-width:30px!important}
-.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-icon svg{width:17px!important;height:17px!important}
-.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-copy b{font-size:22px!important;line-height:1.2!important}
-.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-copy>span{font-size:13px!important;line-height:1.35!important;white-space:normal!important}
-.profile-white-dashboard.profile-v13 .explorer-stats-light>button>svg,.profile-white-dashboard.profile-v13 .explorer-stat-muted{display:none!important}
+.profile-white-dashboard.profile-v13 .explorer-stats-light .profile-stat-heading{
+  display:flex;align-items:center;gap:6px;min-width:0;width:100%;align-self:stretch
+}
+.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-icon{
+  width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;border-radius:7px!important
+}
+.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-icon svg{width:15px!important;height:15px!important}
+.profile-white-dashboard.profile-v13 .explorer-stats-light .profile-stat-label{
+  min-width:0;color:var(--pv-muted);font-size:14px;font-weight:600;line-height:1.3;white-space:normal;overflow-wrap:anywhere
+}
+.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-copy{
+  grid-column:1!important;grid-row:2!important;min-width:0;align-self:start
+}
+.profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-copy b{
+  max-width:100%;font-size:22px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere
+}
 .profile-white-dashboard.profile-v13 .explorer-reputation-strip{
   box-sizing:border-box;min-width:0;margin:0!important;padding:16px!important;border:1px solid var(--pv-line);
   border-radius:16px;background:#f7faff
@@ -157,12 +170,28 @@
   .profile-white-dashboard.profile-v13 .explorer-mobile-logout{width:44px;min-width:44px;padding:0!important}
   .profile-white-dashboard.profile-v13 .explorer-mobile-logout span{display:none}
   .profile-v13 .profile-metric-card{padding:11px}
-  .profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>button,.profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>div{padding:9px!important;min-height:96px!important}
+  .profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>button,.profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>div{
+    padding:8px!important;min-height:76px!important;grid-template-rows:minmax(34px,auto) auto!important;gap:5px!important
+  }
+  .profile-white-dashboard.profile-v13 .explorer-stats-light .profile-stat-heading{gap:5px}
+  .profile-white-dashboard.profile-v13 .explorer-stats-light .profile-stat-label{font-size:13px}
+  /* Non-home mobile chrome formerly hid the bell; restore it on /profile. */
+  .profile-account-shell .reference-navbar:not(.home-navbar) .nav-notification-control{display:block!important;flex:0 0 auto}
+  .profile-account-shell .reference-navbar .nav-notification-menu{
+    right:-44px;width:min(400px,calc(100vw - 36px))
+  }
   .profile-white-dashboard.profile-v13 .explorer-reputation-strip{padding:12px!important}
   .profile-v13 .profile-actions-v13,.profile-white-dashboard.profile-v13 .profile-grid{grid-template-columns:minmax(0,1fr)}
   .profile-white-dashboard.profile-v13 .profile-panel{padding:14px!important}
 }
 @media(max-width:359px){
+  .profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>button,.profile-white-dashboard.profile-v13 .explorer-stats.explorer-stats-light>div{
+    padding:6px!important;grid-template-rows:minmax(40px,auto) auto!important
+  }
+  .profile-white-dashboard.profile-v13 .explorer-stats-light .profile-stat-heading{gap:4px}
+  .profile-white-dashboard.profile-v13 .explorer-stats-light .profile-stat-label{font-size:12px}
+  .profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-icon{width:20px!important;height:20px!important;min-width:20px!important;flex-basis:20px!important}
+  .profile-white-dashboard.profile-v13 .explorer-stats-light .explorer-stat-icon svg{width:13px!important;height:13px!important}
   .profile-white-dashboard.profile-v13 .explorer-profile-top{grid-template-columns:minmax(0,1fr)!important}
   .profile-white-dashboard.profile-v13 .explorer-mobile-logout{width:auto;justify-self:start;padding:6px 10px!important}
   .profile-white-dashboard.profile-v13 .explorer-mobile-logout span{display:inline}
