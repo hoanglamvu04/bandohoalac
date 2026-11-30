@@ -48,7 +48,8 @@ test('mobile map movement preserves pending housing results and filters open the
     const list = page.getByRole('complementary', { name: 'Danh sách địa điểm' });
     await expect(list).toContainText(listing.name);
     await page.getByRole('button', { name: 'Mở bộ lọc địa điểm' }).click();
-    const panel = page.getByRole('region', { name: 'Bộ lọc địa điểm' });
+    const panel = page.getByRole('dialog', { name: 'Bộ lọc địa điểm' });
+    await expect(panel).toHaveAttribute('aria-modal', 'true');
     const showResults = panel.getByRole('button', { name: 'Xem kết quả' });
     await expect(showResults).toBeInViewport();
     await panel.locator('summary').filter({ hasText: 'Tất cả tin' }).click();

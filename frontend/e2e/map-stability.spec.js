@@ -313,7 +313,9 @@ test('mobile tool pane expands and a background pin closes the sheet', async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await stubApi(page);
   await page.goto('/map?vertical=food', { waitUntil: 'domcontentloaded' });
-  const rail = page.getByRole('complementary', { name: 'Danh sách địa điểm' });
+  const rail = page.locator('#hm-place-list-panel');
+  const accessibleRail = page.getByRole('complementary', { name: 'Danh sách địa điểm' });
+  await expect(accessibleRail).toBeVisible();
   const tabs = rail.getByRole('navigation', { name: 'Nội dung bản đồ' });
   await expect(rail).toHaveClass(/open/);
   await expect(rail.locator('#hm-sidebar-places')).toBeVisible();
@@ -323,8 +325,11 @@ test('mobile tool pane expands and a background pin closes the sheet', async ({ 
   await expect(rail.locator('#hm-sidebar-tools')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('hola-map-pin', { detail: { lat: 21.01354, lng: 105.52522, title: 'Ghim QA', source: 'map-click' } })));
   await expect(rail).not.toHaveClass(/\bopen\b/);
+  await expect(rail).toBeHidden();
+  await expect(accessibleRail).toHaveCount(0);
   await page.locator('.hm-mobile-list-toggle').click();
   await expect(rail).toHaveClass(/open/);
+  await expect(accessibleRail).toBeVisible();
   await expect(page.locator('.hm-pin-card')).toBeHidden();
   await tabs.getByRole('button', { name: 'Địa điểm', exact: true }).click();
   await expect(rail.locator('#hm-sidebar-places')).toBeVisible();
