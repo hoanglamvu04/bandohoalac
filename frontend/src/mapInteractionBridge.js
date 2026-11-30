@@ -7,7 +7,6 @@ const INTERACTIVE_LAYER_IDS = [
   'hm-place-clusters',
   'hm-place-cluster-point-label',
   'hm-place-cluster-circle',
-  'hm-place-cluster-count',
   'hm-place-point-label',
   'hm-housing-price-label',
   'hm-housing-price-selected-label',
