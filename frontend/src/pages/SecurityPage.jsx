@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { AlertTriangle, Clock3, Copy, KeyRound, LogOut, RefreshCw, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import AccountToolsFooter from '../components/AccountToolsFooter.jsx';
+import '../security-page.css';
+import '../account-tools-v13.css';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import {
@@ -26,11 +30,29 @@ function securityEventLabel(type) {
     TWO_FACTOR_ENABLED: 'Đã bật xác thực hai lớp',
     TWO_FACTOR_DISABLED: 'Đã tắt xác thực hai lớp',
     PASSWORD_CHANGED: 'Đã đổi mật khẩu',
+    SESSION_CREATED: 'Đã tạo phiên đăng nhập',
     SESSION_REVOKED: 'Đã thu hồi một phiên đăng nhập',
     ALL_SESSIONS_REVOKED: 'Đã đăng xuất tất cả thiết bị',
     REFRESH_TOKEN_REUSE: 'Phát hiện phiên đăng nhập bị phát lại',
     ADMIN_SESSION_CONTEXT_CHANGED: 'Phiên Admin thay đổi ngữ cảnh thiết bị'
-  }[type] || String(type || 'Hoạt động bảo mật');
+  }[type] || 'Hoạt động bảo mật khác';
+}
+
+// Display-only user-agent summary. Never infer identity, location or trust.
+function deviceLabel(value) {
+  const ua = String(value || '');
+  if (!ua || !/Mozilla|Android|iPhone|iPad|Windows|Macintosh|Linux/i.test(ua)) return 'Thiết bị không xác định';
+  const device = /iPhone/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) ? 'iPad'
+    : /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows'
+    : /Macintosh|Mac OS X/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Thiết bị';
+  const browser = /EdgiOS|EdgA|Edg\//i.test(ua) ? 'Edge'
+    : /OPR\/|OPiOS/i.test(ua) ? 'Opera' : /FxiOS|Firefox/i.test(ua) ? 'Firefox'
+    : /SamsungBrowser/i.test(ua) ? 'Samsung Internet' : /CriOS|Chrome|Chromium/i.test(ua) ? 'Chrome'
+    : /Version\/[\d.]+.*Safari/i.test(ua) ? 'Safari' : 'Trình duyệt không xác định';
+  const ios = ua.match(/(?:iPhone OS|CPU OS) ([\d_]+)/i);
+  const android = ua.match(/Android ([\d.]+)/i);
+  const version = ios ? 'iOS ' + ios[1].replace(/_/g,'.') : android ? 'Android ' + android[1] : '';
+  return [...new Set([device, browser, version].filter(Boolean))].join(' · ');
 }
 
 export default function SecurityPage() {
@@ -167,14 +189,17 @@ export default function SecurityPage() {
 
   const enabled = Boolean(data?.security?.twoFactorEnabled);
   return (
-    <main className="security-page page-container">
+    <main className="security-page page-container hm-account-tools">
+      <Link className="hm-account-back" to="/profile"><ArrowLeft size={18}/> Trang cá nhân</Link>
       <section className="security-hero">
-        <ShieldCheck size={28} />
-        <div><small>HOLA SECURITY</small><h1>Bảo mật tài khoản</h1><p>2FA và các phiên đăng nhập đang hoạt động.</p></div>
+        <ShieldCheck size={28} aria-hidden="true"/>
+        <div><small>HOLA SECURITY</small><h1>Bảo mật tài khoản</h1><p>Quản lý xác thực hai lớp, thiết bị và mật khẩu.</p>
+          {data?.security && <span className={'hm-security-state ' + (enabled ? 'enabled' : 'disabled')}>{enabled ? '2FA đang bật' : '2FA chưa bật'}</span>}
+        </div>
       </section>
 
       {user?.role === 'ADMIN' && !enabled && (
-        <div className="security-warning">Admin bắt buộc bật 2FA trước khi truy cập khu quản trị.</div>
+        <div className="security-warning"><AlertTriangle size={19} aria-hidden="true"/><span>Quản trị viên phải bật xác thực hai lớp (2FA) trước khi truy cập khu quản trị.</span></div>
       )}
 
       <section className="security-grid">
@@ -208,7 +233,7 @@ export default function SecurityPage() {
                   autoComplete="current-password"
                   value={recoveryForm.password}
                   onChange={(e) => setRecoveryForm((current) => ({ ...current, password: e.target.value }))}
-                  placeholder="Mật khẩu hiện tại"
+                  aria-label="Mật khẩu hiện tại" placeholder="Mật khẩu hiện tại"
                   required
                 />
                 <input
@@ -218,7 +243,7 @@ export default function SecurityPage() {
                   maxLength={6}
                   value={recoveryForm.code}
                   onChange={(e) => setRecoveryForm((current) => ({ ...current, code: e.target.value }))}
-                  placeholder="Mã Authenticator 6 số"
+                  aria-label="Mã Authenticator 6 số" placeholder="Mã Authenticator 6 số"
                   required
                 />
                 <button disabled={busy}><RefreshCw size={14} /> Tạo mã khôi phục mới</button>
@@ -237,14 +262,14 @@ export default function SecurityPage() {
                     autoComplete="current-password"
                     value={disableForm.password}
                     onChange={(e) => setDisableForm((current) => ({ ...current, password: e.target.value }))}
-                    placeholder="Mật khẩu hiện tại"
+                    aria-label="Mật khẩu hiện tại" placeholder="Mật khẩu hiện tại"
                     required
                   />
                   {disableWithRecovery ? (
                     <input
                       value={disableForm.recoveryCode}
                       onChange={(e) => setDisableForm((current) => ({ ...current, recoveryCode: e.target.value, code: '' }))}
-                      placeholder="Mã khôi phục"
+                      aria-label="Mã khôi phục" placeholder="Mã khôi phục"
                       minLength={12}
                       maxLength={32}
                       required
@@ -255,7 +280,7 @@ export default function SecurityPage() {
                       autoComplete="one-time-code"
                       value={disableForm.code}
                       onChange={(e) => setDisableForm((current) => ({ ...current, code: e.target.value, recoveryCode: '' }))}
-                      placeholder="Mã Authenticator 6 số"
+                      aria-label="Mã Authenticator 6 số" placeholder="Mã Authenticator 6 số"
                       minLength={6}
                       maxLength={6}
                       required
@@ -279,13 +304,15 @@ export default function SecurityPage() {
             <form onSubmit={confirm} className="security-setup">
               {qr && <img src={qr} alt="QR thiết lập 2FA" />}
               <code>{setup.secret}</code>
-              <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Mã 6 số" minLength={6} maxLength={6} required />
+              <input value={code} onChange={(e) => setCode(e.target.value)} aria-label="Mã 6 số" placeholder="Mã 6 số" minLength={6} maxLength={6} required />
               <button disabled={busy}>Xác minh và bật</button>
             </form>
           ) : (
             <form onSubmit={begin} className="security-form">
               <p>Dùng Google/Microsoft Authenticator hoặc ứng dụng TOTP tương thích.</p>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mật khẩu hiện tại" required />
+              <label className="hm-security-field">Mật khẩu hiện tại
+                <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Mật khẩu hiện tại" placeholder="Mật khẩu hiện tại" required />
+              </label>
               <button disabled={busy}>Thiết lập 2FA</button>
             </form>
           )}
@@ -296,11 +323,13 @@ export default function SecurityPage() {
           <div className="security-sessions">
             {(data?.sessions || []).map((session) => (
               <div key={session.id}>
-                <span><b>{session.current ? 'Thiết bị này' : 'Phiên đăng nhập'}</b><small>{session.userAgent}</small></span>
-                <button onClick={() => revoke(session)} aria-label="Thu hồi phiên"><Trash2 size={14} /></button>
+                <span className="hm-session-icon"><Smartphone size={19} aria-hidden="true"/></span>
+                <span className="hm-session-copy"><b>{session.current ? 'Thiết bị này' : 'Phiên đăng nhập khác'}</b><small>{deviceLabel(session.userAgent)}</small>{session.current && <em>Đang sử dụng</em>}</span>
+                <button type="button" onClick={() => revoke(session)} aria-label="Thu hồi phiên"><Trash2 size={17} /></button>
               </div>
             ))}
           </div>
+          {data && !data.sessions?.length && <p className="security-event-empty">Không có phiên đăng nhập nào để hiển thị.</p>}
           <button className="security-revoke" onClick={revokeAll}><LogOut size={14} /> Đăng xuất tất cả thiết bị</button>
         </article>
 
@@ -313,7 +342,7 @@ export default function SecurityPage() {
               autoComplete="current-password"
               value={passwordForm.currentPassword}
               onChange={(e) => setPasswordForm((current) => ({ ...current, currentPassword: e.target.value }))}
-              placeholder="Mật khẩu hiện tại"
+              aria-label="Mật khẩu hiện tại" placeholder="Mật khẩu hiện tại"
               required
             />
             <input
@@ -322,7 +351,7 @@ export default function SecurityPage() {
               minLength={10}
               value={passwordForm.newPassword}
               onChange={(e) => setPasswordForm((current) => ({ ...current, newPassword: e.target.value }))}
-              placeholder="Mật khẩu mới"
+              aria-label="Mật khẩu mới" placeholder="Mật khẩu mới"
               required
             />
             <button disabled={busy}>Đổi mật khẩu an toàn</button>
@@ -342,7 +371,7 @@ export default function SecurityPage() {
               </span>
               <span>
                 <b>{securityEventLabel(event.type)}</b>
-                <small>{event.userAgent || 'Thiết bị không xác định'}</small>
+                <small>{deviceLabel(event.userAgent)}</small>
               </span>
               <time>{new Date(event.createdAt).toLocaleString('vi-VN')}</time>
             </div>
@@ -350,6 +379,7 @@ export default function SecurityPage() {
           {!data?.events?.length && <div className="security-event-empty">Chưa có sự kiện bảo mật.</div>}
         </div>
       </section>
+      <AccountToolsFooter/>
     </main>
   );
 }

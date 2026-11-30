@@ -1,0 +1,136 @@
+/* V13.2 account workspace, scoped to /security and /tin-bat-dong-san-cua-toi. */
+.account-tools-shell{background:#f3f7fc}
+.account-tools-shell .app-main{min-width:0}
+.hm-account-tools{--at-blue:#1467d5;--at-navy:#143258;--at-muted:#506780;--at-line:#d8e5f3;--at-soft:#f3f8ff;color:var(--at-navy)}
+.hm-account-tools :is(a,button,input,summary):focus-visible{outline:2px solid #1467d5;outline-offset:2px}
+.hm-account-tools :is(h1,h2,h3,p){overflow-wrap:anywhere}
+.hm-account-tools.security-page,.hm-account-tools.estate-manager-page{
+  box-sizing:border-box;width:min(1060px,calc(100% - 32px));max-width:none;
+  min-height:0;margin:0 auto;padding:18px 0 24px;background:transparent;
+}
+.hm-account-tools.estate-manager-page .estate-manager-wrap{max-width:none;min-width:0;display:grid;gap:14px}
+.hm-account-tools :is(.hm-account-back,.estate-manager-back){
+  display:inline-flex;align-items:center;gap:7px;width:fit-content;
+  min-height:44px;margin:0 0 4px;color:#175ba9;font-size:14px;font-weight:700;text-decoration:none;
+}
+.hm-account-tools :is(.security-hero,.estate-manager-header){
+  box-sizing:border-box;margin:0 0 12px;padding:22px;border:1px solid var(--at-line);border-radius:20px;
+  background:linear-gradient(145deg,#fff,#eef5ff);color:var(--at-navy);box-shadow:0 6px 22px #183b660b
+}
+.hm-account-tools .estate-manager-header{margin:0}
+.hm-account-tools :is(.security-hero h1,.estate-manager-header h1){font-size:clamp(25px,3vw,35px)!important;line-height:1.2;margin:6px 0 9px;color:var(--at-navy)}
+.hm-account-tools :is(.security-hero p,.estate-manager-header>p){font-size:15px!important;line-height:1.55!important;color:var(--at-muted)!important;margin:0}
+.hm-account-tools :is(.security-hero small,.estate-manager-header>span){font-size:13px!important;letter-spacing:.065em;color:#235d9c!important;font-weight:750}
+.hm-account-tools .security-hero{align-items:flex-start;gap:12px}
+.hm-account-tools .security-hero>svg{flex-shrink:0;padding:10px;background:#e5f0ff;color:var(--at-blue)}
+.hm-account-tools .security-hero>div{min-width:0}
+.hm-account-tools .hm-security-state{display:inline-flex;margin-top:12px;padding:6px 10px;border-radius:9px;font-size:13px;font-weight:700;line-height:1.4;background:#fff2d9;color:#805713}
+.hm-account-tools .hm-security-state.enabled{background:#e6f5ee;color:#176746}
+.hm-account-tools .security-warning{display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:12px;border:1px solid #efdbad;color:#805713;font-size:14px;line-height:1.5}
+.hm-account-tools .security-warning svg,.hm-account-tools h2>svg{flex-shrink:0}
+.hm-account-tools .security-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0}
+.hm-account-tools :is(.security-card,.estate-manager-card,.estate-manager-empty,.estate-manager-review-card){
+  box-sizing:border-box;min-width:0;padding:18px;border:1px solid var(--at-line);border-radius:17px;background:#fff;box-shadow:0 5px 18px #183b6608
+}
+.hm-account-tools .security-card h2{font-size:20px;line-height:1.35;color:var(--at-navy);margin:0 0 14px;gap:8px}
+.hm-account-tools .security-card h2>svg{color:var(--at-blue)}
+.hm-account-tools :is(.security-form,.security-setup){min-width:0;gap:12px}
+.hm-account-tools :is(.security-form p,.security-event-empty,.security-ok){font-size:14px;line-height:1.55;color:var(--at-muted)}
+.hm-account-tools .security-ok{color:#176746}
+.hm-account-tools .hm-security-field{display:grid;gap:6px;font-size:14px;font-weight:650;color:var(--at-navy)}
+.hm-account-tools :is(.security-form,.security-setup) input{
+  box-sizing:border-box;width:100%;min-width:0;min-height:48px;font-size:16px!important;padding:10px 12px;border:1px solid #c9daee;border-radius:11px;color:var(--at-navy);background:#fff
+}
+.hm-account-tools :is(.security-form,.security-setup) input::placeholder{color:#708399}
+.hm-account-tools :is(.security-form,.security-setup) input:focus{border-color:#1467d5;box-shadow:0 0 0 3px #1467d518}
+.hm-account-tools :is(.security-form,.security-setup) button{min-height:46px;font-size:15px;line-height:1.4;padding:9px 12px;background:var(--at-blue);border-radius:11px}
+.hm-account-tools .security-link-button{font-size:14px!important;min-height:44px!important;color:#175ba9!important}
+.hm-account-tools .security-disable-2fa>summary{min-height:44px;font-size:14px;padding:12px 0}
+.hm-account-tools :is(.security-recovery-codes b,.security-recovery-codes span,.security-recovery-grid code,.security-setup code){font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.hm-account-tools .security-recovery-codes>button{min-height:44px;font-size:14px}
+.hm-account-tools .security-sessions{gap:8px}
+.hm-account-tools .security-sessions>div{grid-template-columns:34px minmax(0,1fr) 44px;gap:9px;padding:10px;border-color:#dce7f4;border-radius:12px}
+.hm-account-tools .security-sessions .hm-session-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#eaf3ff;color:var(--at-blue)}
+.hm-account-tools .security-sessions .hm-session-copy{gap:4px}
+.hm-account-tools .security-sessions b{font-size:15px;line-height:1.3;color:var(--at-navy)}
+.hm-account-tools .security-sessions small,.hm-account-tools .security-event small{font-size:13px;line-height:1.45;color:var(--at-muted);overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+.hm-account-tools .hm-session-copy em{font-size:12px;color:#176746;font-style:normal;font-weight:650}
+.hm-account-tools .security-sessions button{width:44px;height:44px;border-radius:10px}
+.hm-account-tools .security-revoke{min-height:46px;font-size:14px;line-height:1.4;padding:8px 10px;margin-top:12px}
+.hm-account-tools .security-events-card{margin-top:14px}
+.hm-account-tools .security-event{grid-template-columns:34px minmax(0,1fr) auto;gap:8px 10px;padding:12px 0;border-color:#e2eaf4}
+.hm-account-tools .security-event-icon{width:34px;height:34px;border-radius:9px;background:#eaf3ff;color:#1467d5}
+.hm-account-tools .security-event b{font-size:15px;line-height:1.4;color:var(--at-navy)}
+.hm-account-tools .security-event time{font-size:13px;line-height:1.45;color:var(--at-muted);white-space:normal}
+.hm-account-tools .estate-manager-new{
+  box-sizing:border-box;display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;
+  margin:14px 0 0;padding:10px 14px;background:var(--at-blue);color:white;border-radius:12px;font-size:15px;font-weight:750
+}
+.hm-account-tools .hm-estate-guide{margin-top:10px;color:var(--at-muted);font-size:14px;line-height:1.5}
+.hm-account-tools .hm-estate-guide summary{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;color:#245d9f;font-weight:650}
+.hm-account-tools .hm-estate-guide p{margin:0;padding:9px 0 0;border-top:1px solid var(--at-line)}
+.hm-estate-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hm-estate-count{box-sizing:border-box;min-width:0;display:grid;grid-template-rows:1fr auto;gap:6px;padding:13px;border:1px solid #d3e4fa;border-radius:14px;background:#edf5ff;color:#245d9f}
+.hm-estate-count.pending{background:#fff8e8;border-color:#eddfba;color:#805713}
+.hm-estate-count.rejected{background:#fff2f0;border-color:#f0d8d2;color:#a13c32}
+.hm-estate-count span{font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:normal}
+.hm-estate-count b{font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto}
+.hm-account-tools .estate-manager-empty{padding:24px 16px;color:var(--at-muted)}
+.hm-account-tools .estate-manager-empty>svg{color:var(--at-blue)}
+.hm-account-tools .estate-manager-empty h2{font-size:20px;color:var(--at-navy)}
+.hm-account-tools .estate-manager-empty p{font-size:15px;line-height:1.5}
+.hm-account-tools .hm-estate-empty-link{display:inline-flex;align-items:center;min-height:44px;color:#175ba9;font-size:14px;font-weight:700}
+.hm-account-tools .estate-manager-review-queue,.hm-account-tools .estate-manager-list{gap:10px;margin:0}
+.hm-account-tools .estate-manager-list:empty{display:none}
+.hm-account-tools :is(.hm-estate-list-title,.estate-manager-review-intro h2){font-size:22px;line-height:1.3;margin:0}
+.hm-account-tools .estate-manager-review-intro p{font-size:14px;line-height:1.55;color:var(--at-muted)}
+.hm-account-tools .estate-manager-card-head h2,.hm-account-tools .estate-manager-review-card h3{color:var(--at-navy)}
+.hm-account-tools .estate-manager-status{font-size:13px}
+.hm-account-tools .estate-manager-metrics{gap:7px;margin:14px 0}
+.hm-account-tools .estate-manager-metrics span{font-size:14px;border-color:var(--at-line);background:#f7faff;line-height:1.45}
+.hm-account-tools .estate-manager-card-head>a,.hm-account-tools .estate-manager-reject-reason a{font-size:14px;color:#175ba9;min-height:44px;display:inline-flex;align-items:center}
+.hm-account-tools :is(.estate-manager-actions button,.estate-manager-price-form button){min-height:44px;font-size:14px;border-color:#c8ddf6;background:#edf5ff;color:#175ba9}
+.hm-account-tools :is(.estate-manager-actions button:first-child,.estate-manager-price-form button){background:var(--at-blue);border-color:var(--at-blue);color:#fff}
+.hm-account-tools .estate-manager-price-form input{min-height:46px;font-size:16px;border-color:#c9daee}
+.hm-account-tools .hm-viewing-manager{margin:0;display:grid;gap:12px}
+.hm-account-tools .hm-viewing-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.hm-account-tools .hm-viewing-heading>div{min-width:0}
+.hm-account-tools .hm-viewing-heading h2{font-size:21px;line-height:1.3;margin:0;color:var(--at-navy)}
+.hm-account-tools .hm-viewing-heading p{font-size:14px;margin:5px 0 0;color:var(--at-muted)}
+.hm-account-tools .hm-viewing-manager .hm-viewing-refresh{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;flex-shrink:0;background:#edf5ff;border-color:#cbdff8;color:#175ba9;font-size:13px;font-weight:650;padding:8px 10px}
+.hm-account-tools .hm-viewing-privacy{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px;border-radius:10px;background:#f3f8ff;color:#456482;font-size:13px;line-height:1.5}
+.hm-account-tools .hm-viewing-privacy svg{flex-shrink:0;color:#175ba9;margin-top:2px}
+.hm-account-tools .hm-viewing-empty{display:grid;justify-items:center;text-align:center;gap:7px;padding:18px 10px;border:1px dashed #cbdcec;border-radius:12px;color:var(--at-muted)}
+.hm-account-tools .hm-viewing-empty svg{color:#4d80b7}
+.hm-account-tools .hm-viewing-empty b{font-size:15px;color:var(--at-navy)}
+.hm-account-tools .hm-viewing-empty p{font-size:14px;margin:0}
+.hm-account-tools .hm-viewing-manager h3{font-size:16px;color:var(--at-navy);margin:8px 0}
+.hm-account-tools .hm-viewing-manager article{border:1px solid var(--at-line);border-radius:12px;padding:12px;margin:8px 0;font-size:14px}
+.hm-account-tools .hm-viewing-status{width:fit-content;background:#edf5ff;color:#175ba9;padding:5px 8px;border-radius:8px;font-size:13px;font-weight:650}
+.hm-account-tools .hm-viewing-status[data-status=ACCEPTED]{background:#e5f6ee;color:#176746}
+.hm-account-tools .hm-viewing-actions button{min-height:44px;font-size:14px;background:var(--at-blue);border-color:var(--at-blue)}
+.hm-account-tools .hm-viewing-actions a{min-height:44px;display:inline-flex;align-items:center;font-size:14px;color:#175ba9}
+.hm-account-tools .hm-viewing-note summary{min-height:44px;padding:10px 0;color:#175ba9;font-size:14px;cursor:pointer}
+.hm-account-tools .hm-viewing-note small{font-size:13px;color:var(--at-muted)}
+.hm-account-tools-footer{padding:12px 0 0;color:#526981;font-size:13px;line-height:1.5;text-align:center}
+.hm-account-tools-footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin-bottom:6px}
+.hm-account-tools-footer a{color:#175ba9;text-decoration:none}
+.hm-account-tools-footer nav a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:760px){
+  .hm-account-tools.security-page,.hm-account-tools.estate-manager-page{width:calc(100% - 24px);padding:12px 0 calc(var(--app-safe-bottom,80px) + 58px)!important}
+  .hm-account-tools :is(.security-hero,.estate-manager-header){padding:15px!important;border-radius:17px!important}
+  .hm-account-tools .security-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .hm-account-tools :is(.security-card,.estate-manager-card,.estate-manager-review-card){padding:14px!important;border-radius:15px!important}
+  .hm-account-tools .security-event{grid-template-columns:34px minmax(0,1fr)}
+  .hm-account-tools .security-event time{grid-column:2}
+  .hm-account-tools .hm-estate-count{padding:10px;gap:5px}
+  .hm-account-tools .hm-estate-count b{font-size:24px}
+  .hm-account-tools .hm-viewing-heading{flex-wrap:wrap}
+  .hm-account-tools .hm-viewing-heading h2{font-size:20px}
+}
+@media(max-width:359px){
+  .hm-account-tools .security-sessions>div{grid-template-columns:28px minmax(0,1fr) 44px;padding:8px;gap:6px}
+  .hm-account-tools .security-sessions .hm-session-icon{width:28px;height:28px}
+  .hm-account-tools .hm-estate-count{padding:8px}
+  .hm-account-tools .hm-estate-count span{font-size:12px}
+}

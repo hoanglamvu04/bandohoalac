@@ -5,6 +5,8 @@ import { createContribution, getMyContributions, getMyHousingListings, manageMyH
 import { useToast } from '../context/ToastContext.jsx';
 import '../real-estate-management.css';
 import '../form-experience-v12.css';
+import '../account-tools-v13.css';
+import AccountToolsFooter from '../components/AccountToolsFooter.jsx';
 import HousingViewingsManager from '../components/HousingViewingsManager.jsx';
 import { RoomCatalogManager } from '../components/CommunityTools.jsx';
 import { AdvertiserReviewRequest } from '../components/ReviewWorkflows.jsx';
@@ -117,17 +119,24 @@ export default function MyRealEstatePage() {
   }
 
   return (
-    <main className="estate-manager-page">
+    <main className="estate-manager-page hm-account-tools">
       <div className="estate-manager-wrap">
         <Link className="estate-manager-back" to="/profile"><ArrowLeft size={16} /> Trang cá nhân</Link>
         <header className="estate-manager-header">
           <span><Home size={17} /> HOLA MAPS · TIN CỦA TÔI</span>
           <h1>Quản lý tin bất động sản</h1>
-          <p>Xác nhận tin còn hiệu lực mỗi 30 ngày, chủ động ẩn khi đã giao dịch. Thay đổi giá luôn được Admin duyệt trước khi hiển thị.</p>
+          <p>Theo dõi tin đã đăng, tin chờ duyệt và yêu cầu xem nhà tại một nơi.</p>
           <Link to="/dang-tin-bat-dong-san" className="estate-manager-new">+ Đăng bất động sản mới</Link>
+          <details className="hm-estate-guide"><summary><ShieldCheck size={17}/> Quy định quản lý tin</summary><p>Xác nhận tin còn hiệu lực mỗi 30 ngày; chủ động ẩn khi đã giao dịch. Giá thay đổi chỉ hiển thị sau khi quản trị viên duyệt.</p></details>
         </header>
 
-        <HousingViewingsManager/>
+        <section className="hm-estate-overview" aria-label="Thống kê tin của tôi">
+          {[
+            ['Tin đã đăng', loading || error ? '—' : items.length, 'published'],
+            ['Chờ duyệt', loading || submissionsWarning ? '—' : pendingSubmissions.filter(item=>item.status==='PENDING').length, 'pending'],
+            ['Cần chỉnh sửa', loading || submissionsWarning ? '—' : pendingSubmissions.filter(item=>item.status==='REJECTED').length, 'rejected']
+          ].map(([label,value,tone])=><div key={tone} className={'hm-estate-count '+tone}><span>{label}</span><b>{value}</b></div>)}
+        </section>
         {loading && <p>Đang tải tin của bạn…</p>}
         {error && <div className="estate-manager-error" role="alert">{error}</div>}
         {submissionsWarning && <div className="estate-manager-error" role="alert">{submissionsWarning}</div>}
@@ -136,6 +145,7 @@ export default function MyRealEstatePage() {
             <MapPin size={34} />
             <h2>Chưa có bất động sản đã đăng</h2>
             <p>Khi tin của bạn được duyệt, bạn có thể quản lý và cập nhật tình trạng tại đây.</p>
+            <Link className="hm-estate-empty-link" to="/dang-tin-bat-dong-san">Đăng tin đầu tiên</Link>
           </div>
         )}
 
@@ -187,6 +197,7 @@ export default function MyRealEstatePage() {
           </section>
         )}
 
+        {items.length > 0 && <h2 className="hm-estate-list-title">Tin đã đăng</h2>}
         <div className="estate-manager-list">
           {items.map((item) => {
             const active = item.listingStatus === 'ACTIVE' && item.placeStatus === 'PUBLISHED';
@@ -265,6 +276,8 @@ export default function MyRealEstatePage() {
             );
           })}
         </div>
+        <HousingViewingsManager/>
+        <AccountToolsFooter/>
       </div>
     </main>
   );

@@ -16,6 +16,7 @@ export default function App() {
   const isHaloRoute = location.pathname === '/halo' || isEmbedHaloRoute;
   const isMapRoute = location.pathname === '/map' || isHaloRoute || isEmbedRoute;
   const isProfileRoute = location.pathname === '/profile';
+  const isAccountToolRoute = ['/security','/tin-bat-dong-san-cua-toi'].includes(location.pathname);
   const isPartnerScannerRoute = location.pathname === '/partner/scanner';
   // Reading/browsing routes only. Maps, forms and admin retain their chrome.
   const isSmartNavRoute = location.pathname === '/' || location.pathname === '/kham-pha'
@@ -214,6 +215,7 @@ export default function App() {
       isPickerRoute ? 'map-picker-shell' : '',
       isHaloRoute ? 'halo-map-shell' : '',
       isProfileRoute ? 'profile-account-shell' : '',
+      isAccountToolRoute ? 'account-tools-shell' : '',
       isPartnerScannerRoute ? 'partner-scanner-app-shell' : ''
     ].filter(Boolean).join(' ')}>
       <RouteSeoRuntime />
@@ -230,7 +232,7 @@ export default function App() {
         <Outlet />
       </main>
 
-      {!isMapRoute && !isPartnerScannerRoute && !isEmbedRoute && !isProfileRoute && <Footer />}
+      {!isMapRoute && !isPartnerScannerRoute && !isEmbedRoute && !isProfileRoute && !isAccountToolRoute && <Footer />}
       {!isPartnerScannerRoute && !isEmbedRoute && <BottomNav />}
       {isSmartNavRoute && <button type="button" className="smart-nav-reveal" onClick={revealNavigation} aria-label="Hiện menu điều hướng"><ChevronUp size={18} aria-hidden="true"/>Điều hướng</button>}
       {!isPartnerScannerRoute && !isEmbedRoute && <XHubAnalyticsConsent compactByDefault={isMapRoute} />}
