@@ -39,7 +39,7 @@
   }
 
   .admin-page small {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .admin-status-tabs button {
@@ -67,7 +67,7 @@
   }
 
   .admin-place-row small {
-    font-size: 10px;
+    font-size: 13px;
     line-height: 1.3;
   }
 
@@ -137,7 +137,7 @@
   .admin-coordinate-badge {
     min-height: 32px;
     padding: 0 10px;
-    font-size: 11px !important;
+    font-size: 13px !important;
   }
 
   .admin-coordinate-paste button {
@@ -204,7 +204,7 @@
   }
 
   .admin-control-focus-card small {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .admin-control-focus-card > div > span {
@@ -212,11 +212,11 @@
   }
 
   .admin-control-overview small {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .admin-control-overview em {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .admin-control-section-head p {
@@ -224,7 +224,7 @@
   }
 
   .admin-control-module-count {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .admin-control-module-title b {
@@ -232,11 +232,11 @@
   }
 
   .admin-control-module-title em {
-    font-size: 10px;
+    font-size: 13px;
   }
 
   .admin-control-module-copy > small {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
   }
 }

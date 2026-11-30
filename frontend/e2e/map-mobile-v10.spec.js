@@ -562,3 +562,45 @@ test('Smart mobile navigation and official compact mark',async({page})=>{
   await expect(nav).toBeVisible();
   await expect(header.locator('.brand-logo-main')).toBeVisible();
 });
+
+
+// V12.5: realistic notifications, including a long title/message and unread state.
+for(const [width,height] of [[320,568],[390,844],[430,932],[1440,900]]){
+  test('Readable scrollable notification panel at '+width,async({page})=>{
+    await page.setViewportSize({width,height});
+    await mock(page,true);
+    await page.route(/\/api\/notifications(?:\?|$)/,route=>route.fulfill({json:{
+      unreadCount:2,items:Array.from({length:8},(_,i)=>({
+        id:i+1,title:'Đóng góp đã được duyệt '+(i+1),
+        message:'Đóng góp địa điểm của bạn đã được kiểm tra, phê duyệt và cộng 20 điểm. Cảm ơn bạn đã giúp cộng đồng Hòa Lạc.',
+        createdAt:'2026-11-29T08:00:00Z',readAt:i<2?null:'2026-11-29T09:00:00Z'
+      }))
+    }}));
+    await page.goto('/');
+    const bell=page.getByRole('button',{name:'Thông báo',exact:true});
+    await expect(bell).toBeVisible();
+    const deny=page.getByTestId('xhub-consent-deny');
+    if(await deny.isVisible())await deny.click();
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-expanded','true');
+    const menu=page.getByRole('region',{name:'Danh sách thông báo'});
+    await expect(menu.locator('.nav-notification-item')).toHaveCount(8);
+    const font=el=>parseFloat(getComputedStyle(el).fontSize);
+    expect(await menu.locator('.nav-notification-head b').evaluate(font)).toBeGreaterThanOrEqual(18);
+    const first=menu.locator('.nav-notification-item').first();
+    expect(await first.locator('b').evaluate(font)).toBeGreaterThanOrEqual(16);
+    expect(await first.locator('p').evaluate(font)).toBeGreaterThanOrEqual(15);
+    expect(await first.locator('small').evaluate(font)).toBeGreaterThanOrEqual(13);
+    const rect=await menu.boundingBox();
+    expect(rect.x).toBeGreaterThanOrEqual(-1);
+    expect(rect.x+rect.width).toBeLessThanOrEqual(width+1);
+    const nav=page.locator('.bottom-nav');
+    if(width<=760)expect(rect.y+rect.height).toBeLessThanOrEqual((await nav.boundingBox()).y+1);
+    expect(await menu.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+    await menu.evaluate(el=>el.scrollTop=el.scrollHeight);
+    await expect(menu.locator('.nav-notification-item').last().locator('small')).toBeInViewport({ratio:1});
+    await expect(menu.locator('.nav-notification-head')).toBeInViewport({ratio:1});
+    await bell.click();
+    await expect(menu).toHaveCount(0);
+  });
+}

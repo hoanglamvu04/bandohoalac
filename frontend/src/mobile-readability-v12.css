@@ -37,7 +37,7 @@
     min-width:0; min-height:48px; padding-inline:1px;
   }
   body:not(.map-route-active) .app-shell .bottom-nav .bottom-link span {
-    font-size:12px!important; font-weight:650!important; line-height:1.2!important;
+    font-size:13px!important; font-weight:650!important; line-height:1.2!important;
     white-space:normal!important; text-align:center; overflow-wrap:anywhere;
   }
   body:not(.map-route-active) .reference-home .home-info-main p {
@@ -72,7 +72,7 @@
   body:not(.map-route-active) .reference-home .reference-section-head p {
     font-size:15px!important; line-height:1.5!important; color:#526b83!important;
   }
-  body:not(.map-route-active) .reference-home .home-category-title>div>span { font-size:11px!important; }
+  body:not(.map-route-active) .reference-home .home-category-title>div>span { font-size:13px!important; }
   body:not(.map-route-active) .reference-home .home-category-title h3 { font-size:22px!important; }
   body:not(.map-route-active) .reference-home .home-category-title p {
     font-size:13px!important; line-height:1.45!important; white-space:normal!important;
@@ -80,7 +80,7 @@
   }
   body:not(.map-route-active) .reference-home .home-category-track .home-place-title { font-size:18px!important; }
   body:not(.map-route-active) .reference-home .home-category-track .home-place-address { font-size:13px!important; line-height:1.4!important; }
-  body:not(.map-route-active) .reference-home .home-place-category { font-size:12px!important; }
+  body:not(.map-route-active) .reference-home .home-place-category { font-size:13px!important; }
   body:not(.map-route-active) .reference-home .home-place-footer { font-size:13px!important; }
   /* Raise common page/form text without blanket overrides of map/editor controls. */
   body:not(.map-route-active) .app-main :is(.auth-card .auth-subtitle,.auth-card .auth-switch,.auth-card label,.contribution-form label,.form-heading p,.detail-description,.profile-page .explorer-body p,.local-market-card-address) {
@@ -93,8 +93,8 @@
 @media(max-width:390px) {
   body:not(.map-route-active) .reference-home :is(.home-info-primary,.home-info-secondary) svg:last-child { display:none; }
 }
-@media(min-width:391px) and (max-width:760px) {
-  body:not(.map-route-active) .app-shell .bottom-nav .bottom-link span { font-size:13px!important; }
+@media(max-width:359px) {
+  body:not(.map-route-active) .app-shell .bottom-nav .bottom-link span { font-size:12px!important; }
 }
 
 /* Preserve geometry and fixed map controls; only reading-route chrome fades. */
@@ -117,4 +117,26 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .smart-mobile-nav > :is(.navbar,.bottom-nav) { transition:none!important; }
+}
+
+/* V12.5 — readable content/metadata without scaling fixed map geometry. */
+@media(max-width:760px){
+  .reference-navbar .nav-notification-menu .nav-notification-item{padding:12px 13px}
+  .reference-navbar .nav-notification-menu .nav-notification-item b{font-size:16px}
+  .reference-navbar .nav-notification-menu .nav-notification-item p{font-size:15px}
+  .reference-navbar .nav-notification-menu .nav-notification-item small{font-size:13px}
+  .reference-home .home-place-footer{flex-wrap:wrap;gap:5px 10px}
+  .reference-home .home-place-footer :is(strong,span,small){font-size:13px!important}
+  .reference-home .home-place-cover-empty{padding:12px}
+  .reference-home .home-place-cover-empty span{color:#526579;font-size:13px}
+  .reference-home .reference-community-copy>p{font-size:15px;line-height:1.55}
+  .reference-home :is(.reference-community-primary,.reference-community-secondary){min-height:44px;height:auto;padding:8px;font-size:14px;white-space:normal;text-align:center}
+  .reference-home .reference-community-primary svg{flex-shrink:0}
+  .reference-home .reference-top-empty{font-size:15px;line-height:1.5}
+  .reference-home .reference-top-row>div>b{font-size:14px}
+  .reference-home .reference-top-row>div>small{font-size:12px;line-height:1.4;flex-wrap:wrap;white-space:normal}
+  .reference-home .reference-top-row>strong small{display:block;text-align:right;font-size:12px}
+  .app-main :is(.auth-card .eyebrow,.profile-favorite-card small,.profile-favorite-card em){font-size:13px!important}
+  .app-main :is(.admin-page .admin-hero p,.admin-page .section-heading p,.admin-page .contribution-card .detail-description){font-size:15px!important;line-height:1.5}
+  .app-main :is(.admin-page .admin-stat-card span,.admin-page .contribution-card .place-meta,.admin-page .contribution-card .result-note,.admin-page .admin-status-tabs button){font-size:13px!important;line-height:1.4;white-space:normal}
 }

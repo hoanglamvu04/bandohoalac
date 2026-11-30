@@ -485,13 +485,15 @@ export default function Navbar() {
                 setNotificationsOpen((value) => !value);
               }}
               aria-label="Thông báo"
+              aria-expanded={notificationsOpen}
+              aria-controls={notificationsOpen ? 'hola-notification-panel' : undefined}
             >
               <Bell size={18} />
               {unreadCount > 0 && <span>{Math.min(unreadCount, 99)}</span>}
             </button>
 
             {notificationsOpen && (
-              <div className="nav-notification-menu">
+              <div className="nav-notification-menu" id="hola-notification-panel" role="region" aria-label="Danh sách thông báo">
                 <div className="nav-notification-head">
                   <div><b>Thông báo</b><span>{unreadCount} chưa đọc</span></div>
                   {unreadCount > 0 && <button type="button" onClick={markAllRead}>Đọc tất cả</button>}

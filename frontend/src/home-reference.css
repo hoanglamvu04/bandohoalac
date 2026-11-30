@@ -851,7 +851,7 @@
   width:62%;
   margin:0 0 15px;
   color:#62758e;
-  font-size:11px;
+  font-size:13px;
   line-height:1.6;
 }
 
@@ -871,7 +871,7 @@
   padding:0 17px;
   border-radius:10px;
   text-decoration:none;
-  font-size:10px;
+  font-size:13px;
   font-weight:850;
 }
 
@@ -1016,7 +1016,7 @@
 .reference-top-row>div>b{
   overflow:hidden;
   color:#173054;
-  font-size:10px;
+  font-size:13px;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
@@ -1026,9 +1026,10 @@
   align-items:center;
   gap:3px;
   overflow:hidden;
-  color:#8795a5;
-  font-size:7px;
-  white-space:nowrap;
+  color:#526579;
+  font-size:13px;
+  flex-wrap:wrap;
+  white-space:normal;
 }
 
 .reference-top-row>strong{
@@ -1038,8 +1039,8 @@
 }
 .reference-top-row:first-child>strong{color:#946000}
 .reference-top-row>strong small{
-  color:#9aa6b2;
-  font-size:7px;
+  color:#526579;
+  font-size:13px;
   font-weight:650;
 }
 
@@ -1231,13 +1232,13 @@
 .home-place-cover-empty span{
   max-width:220px;
   color:#718797;
-  font-size:11px;
+  font-size:13px;
   line-height:1.45;
 }
 
 .home-place-footer strong small{
   color:#7a8b9e;
-  font-size:12px;
+  font-size:13px;
   font-weight:750;
 }
 
@@ -1402,7 +1403,7 @@
 
 .home-category-actions>small{
   color:#8a9aaa;
-  font-size:9px;
+  font-size:13px;
   font-weight:800;
 }
 
@@ -1442,7 +1443,7 @@
   color:#0965d8;
   background:#f8fbff;
   text-decoration:none;
-  font-size:9px;
+  font-size:13px;
   font-weight:900;
 }
 
@@ -1652,11 +1653,11 @@
 
   .home-category-track .home-place-footer strong,
   .home-category-track .home-place-footer span{
-    font-size:11px;
+    font-size:13px;
   }
 
   .home-category-track .home-place-footer strong small{
-    font-size:9px;
+    font-size:13px;
   }
 
   .home-category-track .home-place-category{
@@ -1802,20 +1803,20 @@
   .reference-navbar.home-navbar .nav-notification-button>span{
     top:-3px;
     right:-3px;
-    min-width:16px;
-    height:16px;
+    min-width:18px;
+    height:18px;
     padding:0 4px;
     border:2px solid #fff;
     border-radius:999px;
-    font-size:7px;
-    line-height:12px;
+    font-size:11px;
+    line-height:14px;
   }
 
   .reference-navbar.home-navbar .nav-notification-menu{
     top:calc(100% + 12px);
     right:-46px;
     width:min(340px,calc(100vw - 24px));
-    max-height:min(440px,70vh);
+    max-height:min(480px,max(0px,calc(var(--app-layout-height,100dvh) - var(--app-safe-top,76px) - var(--app-safe-bottom,76px) - 24px)));
     overflow-y:auto;
     border-radius:18px;
   }

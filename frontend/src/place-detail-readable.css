@@ -149,12 +149,15 @@
   }
 
   .place-contribution-actions button {
-    font-size: 12px;
+    min-height:44px;
+    font-size: 14px;
   }
 
   .place-contribution-editor input,
   .place-contribution-editor textarea,
   .place-contribution-editor select {
-    font-size: 15px;
+    font-size: 16px;
   }
+  .place-v2-page :is(.place-v2-kicker,.place-v2-source,.place-v2-facts span,.place-v2-nearby-card span,.place-v2-nearby-card small,.place-review-count,.gallery-photo-count,.detail-fact-strip small){font-size:13px!important;line-height:1.4}
+  .place-v2-page :is(.place-v2-facts strong,.place-v2-rating-row,.place-v2-contact-list a,.place-v2-inline-action,.place-review-item p,.detail-fact-strip b){font-size:15px!important;line-height:1.45;overflow-wrap:anywhere}
 }

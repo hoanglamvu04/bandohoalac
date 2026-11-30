@@ -962,9 +962,14 @@ a{color:inherit}
 }
 
 .nav-notification-menu{
-  width:min(360px,calc(100vw - 30px));
-  overflow:hidden;
+  box-sizing:border-box;
+  width:min(400px,calc(100vw - 30px));
+  max-height:min(520px,max(0px,calc(var(--app-layout-height,100dvh) - var(--app-safe-top,76px) - var(--app-safe-bottom,76px) - 24px)));
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
   border-radius:18px;
+  background:#fff;
 }
 
 .nav-notification-head{
@@ -972,8 +977,12 @@ a{color:inherit}
   align-items:center;
   justify-content:space-between;
   gap:12px;
-  padding:14px;
-  border-bottom:1px solid #edf0ed;
+  padding:12px 14px;
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:#fff;
+  border-bottom:1px solid #dce6f1;
 }
 
 .nav-notification-head>div{
@@ -982,17 +991,22 @@ a{color:inherit}
   gap:2px;
 }
 
+.nav-notification-head b{font-size:19px;line-height:1.3;color:#183253}
 .nav-notification-head span{
-  color:#8a9a94;
-  font-size:10px;
+  color:#526579;
+  font-size:14px;
+  line-height:1.4;
 }
 
 .nav-notification-head button{
-  border:0;
-  color:#286251;
-  background:transparent;
-  font-size:10px;
-  font-weight:900;
+  border:1px solid #d0e1f7;
+  border-radius:9px;
+  color:#175ba9;
+  background:#f2f7ff;
+  font-size:13px;
+  font-weight:700;
+  min-height:44px;
+  padding:6px 9px;
   cursor:pointer;
 }
 
@@ -1031,28 +1045,35 @@ a{color:inherit}
 
 .nav-notification-item b{
   display:block;
-  color:#1b463b;
-  font-size:11px;
+  color:#183b64;
+  font-size:16px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
 }
 
 .nav-notification-item p{
-  margin:3px 0;
-  color:#61766f;
-  font-size:10px;
-  line-height:1.4;
+  margin:5px 0 7px;
+  color:#40566d;
+  font-size:15px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
 }
 
 .nav-notification-item small{
-  color:#9aa7a2;
-  font-size:8px;
+  color:#526579;
+  font-size:13px;
+  line-height:1.4;
 }
 
+.nav-notification-item.unread{background:#eff6ff}
+.nav-notification-item.unread>i{background:#1467d5}
 .nav-notification-empty{
   padding:24px 16px;
-  color:#84948e;
+  color:#526579;
   text-align:center;
-  font-size:11px;
+  font-size:15px;
 }
+.nav-notification-menu button:focus-visible{outline:2px solid #1467d5;outline-offset:-2px}
 
 /* Monthly leaderboard */
 .community-period-wrap{

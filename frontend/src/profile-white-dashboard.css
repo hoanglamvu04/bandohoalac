@@ -127,7 +127,7 @@
   border-radius:999px;
   color:#a36d10!important;
   background:#fffaf0!important;
-  font-size:10px;
+  font-size:13px;
   font-weight:900;
   letter-spacing:.08em;
   text-transform:uppercase;
@@ -334,7 +334,7 @@
 }
 
 .profile-white-dashboard .profile-rewards-entry em{
-  font-size:11px;
+  font-size:13px;
 }
 
 /* ---------- Lower white cards ---------- */
@@ -427,7 +427,7 @@
   max-width:680px;
   margin:0;
   color:#788895;
-  font-size:12px;
+  font-size:13px;
   line-height:1.55;
 }
 
@@ -529,7 +529,7 @@
 .profile-contribution-place-copy>small,
 .profile-contribution-photo-copy>small{
   color:#1872d0;
-  font-size:9px;
+  font-size:13px;
   font-weight:900;
   letter-spacing:.05em;
   text-transform:uppercase;
@@ -553,7 +553,7 @@
   margin:5px 0 0;
   overflow:hidden;
   color:#7a8996;
-  font-size:10.5px;
+  font-size:13px;
   line-height:1.42;
   display:-webkit-box;
   -webkit-line-clamp:2;
@@ -580,7 +580,7 @@
   border-radius:9px;
   color:#536b80;
   background:#f8fafb;
-  font-size:9.5px;
+  font-size:13px;
   font-weight:850;
   text-decoration:none;
 }
@@ -708,7 +708,7 @@
     min-height:24px;
     margin-bottom:6px;
     padding:0 7px;
-    font-size:7.5px;
+    font-size:13px;
   }
 
   .profile-white-dashboard .trusted-badge svg{
@@ -724,7 +724,7 @@
   .profile-white-dashboard .explorer-identity-copy p{
     max-width:190px;
     overflow:hidden;
-    font-size:10px!important;
+    font-size:13px!important;
     line-height:1.38;
     display:-webkit-box;
     -webkit-line-clamp:2;
@@ -761,7 +761,7 @@
   }
 
   .profile-white-dashboard .explorer-score-light>div>span{
-    font-size:9px!important;
+    font-size:13px!important;
   }
 
   .profile-white-dashboard .explorer-score-light>svg{
@@ -857,7 +857,7 @@
   }
 
   .profile-white-dashboard .profile-rewards-entry small{
-    font-size:8px;
+    font-size:13px;
   }
 
   .profile-white-dashboard .profile-rewards-entry b{
@@ -866,7 +866,7 @@
   }
 
   .profile-white-dashboard .profile-rewards-entry em{
-    font-size:9.5px;
+    font-size:13px;
   }
 
   .profile-white-dashboard .profile-grid{
@@ -895,7 +895,7 @@
   }
 
   .profile-contribution-head p{
-    font-size:10.5px;
+    font-size:13px;
   }
 
   .profile-contribution-head>button{
@@ -927,7 +927,7 @@
 
   .profile-contribution-place-copy>p,
   .profile-contribution-photo-copy>p{
-    font-size:9.5px;
+    font-size:13px;
   }
 
   .profile-contribution-actions{
@@ -938,7 +938,7 @@
   .profile-contribution-actions>a{
     min-height:29px;
     padding:0 7px;
-    font-size:8.5px;
+    font-size:13px;
   }
 
   .profile-contribution-photo{
@@ -1027,7 +1027,7 @@
     min-height:26px;
     margin-bottom:7px;
     padding:0 9px;
-    font-size:8.5px;
+    font-size:13px;
   }
 
   .profile-white-dashboard .explorer-identity-copy h1{
@@ -1065,7 +1065,7 @@
   }
 
   .profile-white-dashboard .explorer-score-light>div>span{
-    font-size:12px!important;
+    font-size:13px!important;
   }
 
   .profile-white-dashboard .explorer-score-light>svg{
@@ -1159,7 +1159,7 @@
   }
 
   .profile-white-dashboard .profile-rewards-entry em{
-    font-size:10px;
+    font-size:13px;
   }
 }
 
@@ -1181,10 +1181,10 @@
   .profile-white-dashboard .explorer-stats.explorer-stats-light>button,
   .profile-white-dashboard .explorer-stats.explorer-stats-light>div{
     min-width:0!important;
-    min-height:66px!important;
+    min-height:92px!important;
     display:grid!important;
-    grid-template-columns:24px minmax(0,1fr)!important;
-    grid-template-rows:auto auto!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:24px auto!important;
     column-gap:6px!important;
     row-gap:1px!important;
     align-content:center!important;
@@ -1210,7 +1210,7 @@
 
   .profile-white-dashboard .explorer-stats-light .explorer-stat-icon{
     grid-column:1!important;
-    grid-row:1 / 3!important;
+    grid-row:1!important;
     width:24px!important;
     height:24px!important;
     min-width:24px!important;
@@ -1253,8 +1253,8 @@
   }
 
   .profile-white-dashboard .explorer-stats-light .explorer-stat-copy{
-    grid-column:2!important;
-    grid-row:1 / 3!important;
+    grid-column:1!important;
+    grid-row:2!important;
     min-width:0!important;
     display:flex!important;
     flex-direction:column!important;
@@ -1280,12 +1280,12 @@
     grid-row:auto!important;
     width:auto!important;
     max-width:100%!important;
-    overflow:hidden!important;
-    color:#728394!important;
-    font-size:8px!important;
-    line-height:1.15!important;
-    text-overflow:ellipsis!important;
-    white-space:nowrap!important;
+    overflow:visible!important;
+    color:#526579!important;
+    font-size:13px!important;
+    line-height:1.3!important;
+    overflow-wrap:anywhere;
+    white-space:normal!important;
   }
 
   .profile-white-dashboard .explorer-stats-light>button>svg,
