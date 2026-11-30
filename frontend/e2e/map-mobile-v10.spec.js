@@ -444,3 +444,53 @@ for(const width of [320,390,430]){
     await expect(page.locator('.hm-sidebar-v6').getByRole('button',{name:/Nhà ở QA/})).toHaveCount(1);
   });
 }
+
+// V11.4: active scope is not a reset; each applied filter is visible and
+// independently removable (existing parent/child dependencies still apply).
+for(const width of [320,390,430]){
+  test('V11.4 applied housing filters can be removed without resetting scope at '+width,async({page})=>{
+    await page.setViewportSize({width,height:844});await mock(page);
+    await page.goto('/map?vertical=housing&category=bat-dong-san&listingType=RENT&minRent=1500000&maxRent=3000000&parking=true');
+    await page.getByRole('button',{name:'Mở bộ lọc địa điểm'}).click();
+    const dialog=page.getByRole('dialog',{name:'Bộ lọc địa điểm'});
+    const applied=dialog.getByRole('group',{name:'Tiêu chí đang áp dụng'});
+    const scope=dialog.getByRole('group',{name:'Phạm vi bản đồ'});
+    await expect(applied.getByRole('button')).toHaveCount(4);
+    await scope.getByRole('button',{name:'Bất động sản',exact:true}).click();
+    await expect(page).toHaveURL(/minRent=1500000/);
+    await expect(applied.getByRole('button')).toHaveCount(4);
+    const parking=applied.getByRole('button',{name:'Bỏ lọc: Chỗ để xe'});
+    const box=await parking.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+    await parking.click();
+    await expect(page).not.toHaveURL(/parking=/);
+    await expect(page).toHaveURL(/maxRent=3000000/);
+    await expect(applied.getByRole('button')).toHaveCount(3);
+    await applied.getByRole('button',{name:/Bỏ lọc: Thuê từ/}).click();
+    await expect(page).not.toHaveURL(/minRent=/);
+    await expect(page).toHaveURL(/maxRent=3000000/);
+    await expect(dialog.locator('.hm-mobile-budget').getByLabel('Giá từ',{exact:true})).toHaveValue('');
+    await expect(applied.getByRole('button')).toHaveCount(2);
+    await expect(dialog.getByRole('button',{name:'Xem kết quả'})).toBeInViewport({ratio:1});
+    await applied.getByRole('button',{name:'Bỏ lọc: Cho thuê'}).click();
+    await expect(page).not.toHaveURL(/listingType=|maxRent=/);
+    await expect(page).toHaveURL(/vertical=housing/);
+    await expect(applied).toHaveCount(0);
+  });
+}
+test('V11.4 reselecting food scope preserves filters and removing rating keeps category',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await mock(page);
+  await page.goto('/map?vertical=food&category=cafe&rating=4.5');
+  await page.getByRole('button',{name:'Mở bộ lọc địa điểm'}).click();
+  const dialog=page.getByRole('dialog',{name:'Bộ lọc địa điểm'});
+  await dialog.getByRole('group',{name:'Phạm vi bản đồ'}).getByRole('button',{name:'Ăn uống',exact:true}).click();
+  const applied=dialog.getByRole('group',{name:'Tiêu chí đang áp dụng'});
+  await expect(applied.getByRole('button')).toHaveCount(2);
+  await applied.getByRole('button',{name:'Bỏ lọc: ★ 4.5+'}).click();
+  await expect(page).not.toHaveURL(/rating=/);
+  await expect(page).toHaveURL(/category=cafe/);
+  await expect(applied.getByRole('button',{name:'Bỏ lọc: Cafe'})).toBeVisible();
+  await expect(dialog.getByRole('group',{name:'Đánh giá'}).getByRole('button',{name:'Mọi đánh giá'})).toHaveAttribute('aria-pressed','true');
+});

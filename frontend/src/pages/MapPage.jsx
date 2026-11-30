@@ -941,6 +941,32 @@ export default function MapPage() {
     isHousingMode && housingPrivateBathroom,
     isHousingMode && housingParking
   ].filter(Boolean).length;
+  // The mobile summary mirrors advancedFilterCount, including URL-loaded
+  // housing filters. Use the existing change handlers for removal so their
+  // dependent-filter clearing and request invalidation rules stay intact.
+  const mobileActiveFilters = mobileV10 ? [
+    category !== 'all' && !isHousingMode && ['category', categoryBySlug.get(category)?.name || ({cafe:'Cafe','an-uong':'Quán ăn'})[category] || category, () => handleCategoryChange('all')],
+    minRating && ['rating', '★ '+minRating+'+', () => handleRatingChange('')],
+    sortMode !== 'relevant' && ['sort', ({nearest:'Gần vị trí tôi',rating:'Đánh giá cao',recent:'Mới cập nhật','rent-asc':'Giá thuê thấp trước','rent-desc':'Giá thuê cao trước','price-asc':'Giá bán thấp trước','price-desc':'Giá bán cao trước','fpt-distance':'Gần ĐH FPT trước'})[sortMode] || 'Sắp xếp riêng', () => handleSortChange('relevant')],
+    ...(isHousingMode ? [
+      ['listingType',housingListingType,({SALE:'Cần bán',RENT:'Cho thuê'})[housingListingType] || 'Giao dịch riêng'],
+      ['propertyType',housingPropertyType,realEstatePropertyLabel(housingPropertyType)],
+      ['subtype',housingSubtype,SUBTYPES.find(item=>item[0]===housingSubtype)?.[1] || 'Loại hình chi tiết'],
+      ['furnishing',housingFurnishing,FURNISHINGS.find(item=>item[0]===housingFurnishing)?.[1] || 'Nội thất'],
+      ['minArea',housingMinArea,'Diện tích từ '+housingMinArea+' m²'],
+      ['maxArea',housingMaxArea,'Diện tích đến '+housingMaxArea+' m²'],
+      ['minRent',housingMinRent,'Thuê từ '+Number(housingMinRent).toLocaleString('vi-VN')+' đ/tháng'],
+      ['maxRent',housingMaxRent,'Thuê đến '+Number(housingMaxRent).toLocaleString('vi-VN')+' đ/tháng'],
+      ['minPrice',housingMinPrice,'Bán từ '+Number(housingMinPrice).toLocaleString('vi-VN')+' đ'],
+      ['maxPrice',housingMaxPrice,'Bán đến '+Number(housingMaxPrice).toLocaleString('vi-VN')+' đ'],
+      ['maxDistanceFpt',housingMaxDistanceFpt,'Cách ĐH FPT ≤ '+(Number(housingMaxDistanceFpt)/1000).toLocaleString('vi-VN')+' km'],
+      ['availability',housingAvailability,({AVAILABLE:'Tình trạng: còn phòng',LIMITED:'Sắp hết',FULL:'Hết phòng',UNKNOWN:'Chưa xác nhận'})[housingAvailability] || 'Tình trạng riêng'],
+      ['availableOnly',housingAvailableOnly,'Chỉ còn phòng'],
+      ['partnerOnly',housingPartnerOnly,'HOLA Partner'],
+      ['privateBathroom',housingPrivateBathroom,'Khép kín'],
+      ['parking',housingParking,'Chỗ để xe']
+    ].filter(([,value])=>Boolean(value)).map(([key,,label])=>[key,label,()=>handleHousingFilterChange(key,null)]) : [])
+  ].filter(Boolean) : [];
   const hasActiveFilters = Boolean(
     query.trim() ||
     (category !== 'all' && !isHousingMode) ||
@@ -3474,12 +3500,12 @@ export default function MapPage() {
                   <h3>Phạm vi bản đồ</h3>
                   <div className="hm-mobile-filter-tiles" role="group" aria-label="Phạm vi bản đồ">
                     {[
-                      ['all','Bản đồ chung',MapIcon,'blue',isCommonMode],
+                      ['all','Bản đồ chung',MapIcon,'blue',!verticalMode],
                       ['food','Ăn uống',UtensilsCrossed,'gold',isFoodMode],
                       ['housing','Bất động sản',House,'violet',isHousingMode]
                     ].map(([mode,label,Icon,tone,active])=><button key={mode} type="button"
                       className={'hm-mobile-filter-tile tone-'+tone} aria-pressed={active}
-                      onClick={()=>switchMobileMapMode(mode,true)}>
+                      onClick={()=>{if(!active)switchMobileMapMode(mode,true);}}>
                       <span className="hm-mobile-filter-swatch"><Icon size={24} aria-hidden="true"/>
                         {active&&<span className="hm-mobile-layer-check" aria-hidden="true"><Check size={12}/></span>}
                       </span><span>{label}</span>
@@ -3488,15 +3514,16 @@ export default function MapPage() {
                   <small>Tất cả địa điểm, ăn uống và nhà đất trong Bản đồ chung.</small>
                 </section>}
 
-                {mobileV10 && <div className="hm-mobile-filter-context" role="status">
+                {mobileV10 && <div className="hm-mobile-filter-context">
                   <span className="hm-mobile-filter-context-icon"><SlidersHorizontal size={19} aria-hidden="true"/></span>
                   <div>
-                    <strong>{advancedFilterCount ? advancedFilterCount + ' bộ lọc đang bật' : 'Tìm theo nhu cầu'}</strong>
-                    <small>{advancedFilterCount ? 'Điều chỉnh tiêu chí để tìm chính xác hơn.' : 'Chọn tiêu chí phù hợp để khám phá khu vực.'}</small>
-                    {!isHousingMode && advancedFilterCount > 0 && <div className="hm-mobile-filter-active">
-                      {category !== 'all' && <span>{categoryBySlug.get(category)?.name || (category === 'cafe' ? 'Cafe' : category === 'an-uong' ? 'Quán ăn' : category)}</span>}
-                      {minRating && <span>★ {minRating}+</span>}
-                      {sortMode !== 'relevant' && <span>{({nearest:'Gần vị trí tôi',rating:'Đánh giá cao',recent:'Mới cập nhật'})[sortMode] || 'Sắp xếp riêng'}</span>}
+                    <strong role="status">{advancedFilterCount ? advancedFilterCount + ' bộ lọc đang bật' : 'Tìm theo nhu cầu'}</strong>
+                    <small>{advancedFilterCount ? 'Chạm dấu × để bỏ tiêu chí không cần.' : 'Chọn tiêu chí phù hợp để khám phá khu vực.'}</small>
+                    {mobileActiveFilters.length > 0 && <div className="hm-mobile-filter-active" role="group" aria-label="Tiêu chí đang áp dụng">
+                      {mobileActiveFilters.map(([key,label,remove])=><button type="button" key={key}
+                        aria-label={'Bỏ lọc: '+label}
+                        title={key==='listingType' ? 'Bỏ giao dịch và các tiêu chí giá/tình trạng phụ thuộc' : key==='propertyType' ? 'Bỏ loại hình và loại hình chi tiết' : 'Bỏ lọc: '+label}
+                        onClick={remove}><span>{label}</span><X size={14} aria-hidden="true"/></button>)}
                     </div>}
                   </div>
                 </div>}

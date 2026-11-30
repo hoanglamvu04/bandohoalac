@@ -1019,9 +1019,19 @@
   body.public-map-v10 .hm-mobile-filter-context strong { font-size:15px; line-height:1.35; color:#1e293b; }
   body.public-map-v10 .hm-mobile-filter-context small { font-size:12px; line-height:1.4; color:#64748b; }
   body.public-map-v10 .hm-mobile-filter-active { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
-  body.public-map-v10 .hm-mobile-filter-active > span {
-    padding:4px 8px; border-radius:16px; background:#fff; color:#145fc3;
-    border:1px solid #cfe0f6; font-size:12px; line-height:1.3; overflow-wrap:anywhere;
+  body.public-map-v10 .hm-mobile-filter-active > button {
+    box-sizing:border-box; display:inline-flex; align-items:center; gap:6px;
+    min-width:0; max-width:100%; min-height:44px; padding:6px 9px;
+    border-radius:12px; background:#fff; color:#145fc3;
+    border:1px solid #c7d9f4; font-size:12px; font-weight:600; line-height:1.35;
+    text-align:left; white-space:normal;
+  }
+  body.public-map-v10 .hm-mobile-filter-active > button > span {
+    min-width:0; overflow-wrap:anywhere;
+  }
+  body.public-map-v10 .hm-mobile-filter-active > button > svg { flex:0 0 14px; }
+  body.public-map-v10 .hm-mobile-filter-active > button:focus-visible {
+    outline:2px solid #1467d5; outline-offset:2px;
   }
   body.public-map-v10 .hm-mobile-filter-section {
     min-width:0;
