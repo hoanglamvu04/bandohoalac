@@ -21,6 +21,7 @@ test('Admin housing catalog filters, edits and opens reviewed creation flow',asy
   await page.goto('/admin/housing');
   const row=page.getByTestId('admin-housing-91');
   await expect(row).toBeVisible();
+  await expect(page.getByRole('link',{name:'Tin chờ duyệt'})).toHaveAttribute('href','/admin/contributions?housing=1');
   await page.getByLabel('Giao dịch').selectOption('RENT');
   await page.getByRole('button',{name:'Lọc',exact:true}).click();
   await expect.poll(()=>filtered).toBe(true);

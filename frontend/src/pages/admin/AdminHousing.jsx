@@ -86,7 +86,7 @@ export default function AdminHousing(){
         <p>Nhập tin mới, quản lý tin bán và cho thuê, giá, diện tích và tình trạng hoạt động.</p>
       </div>
       <div className="ah-header-actions">
-        <Link to="/admin/contributions" className="ah-secondary">Tin chờ duyệt</Link>
+        <Link to="/admin/contributions?housing=1" className="ah-secondary">Tin chờ duyệt</Link>
         <Link to="/admin/housing/new" className="ah-primary"><Plus size={18}/> Thêm bất động sản</Link>
       </div>
     </header>

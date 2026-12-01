@@ -1,5 +1,5 @@
 import { detailRows, AMENITIES } from '../../lib/propertyDetails.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Award, Camera, Check, Clock3, MapPin, ShieldCheck, Users, X } from 'lucide-react';
 import {
@@ -125,7 +125,11 @@ export default function AdminContributions() {
   const { user } = useAuth();
   const [status, setStatus] = useState('PENDING');
   const [params, setParams] = useSearchParams();
-  const focusedId = /^[1-9]\d{0,15}$/.test(params.get('focus') || '') ? params.get('focus') : null;
+  const focusParam = params.get('focus') || '';
+  const focusedId = /^[1-9]\d{0,15}$/.test(focusParam) && Number.isSafeInteger(Number(focusParam)) ? focusParam : null;
+  const housingOnly = params.get('housing') === '1' && ['ADMIN','MODERATOR'].includes(user?.role);
+  const [queueOffset,setQueueOffset] = useState(0);
+  const loadSequence = useRef(0);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -179,11 +183,13 @@ export default function AdminContributions() {
   }
 
   function load() {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     const request = focusedId
       ? getAdminContribution(focusedId).then(item => ({ items: item?.status === status ? [item] : [] }))
-      : getAdminContributions({ status });
+      : getAdminContributions(housingOnly ? { status, propertyOnly:'1', limit:50, offset:queueOffset } : { status });
     request.then((data) => {
+        if(sequence !== loadSequence.current) return;
         const nextItems = Array.isArray(data.items) ? data.items : [];
         setItems(nextItems);
         if (status === 'PENDING') {
@@ -196,11 +202,11 @@ export default function AdminContributions() {
           });
         }
       })
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
+      .catch(() => { if(sequence === loadSequence.current) setItems([]); })
+      .finally(() => { if(sequence === loadSequence.current) setLoading(false); });
   }
 
-  useEffect(load, [status, focusedId]);
+  useEffect(() => { load(); return () => { loadSequence.current++; }; }, [status, focusedId, housingOnly, queueOffset]);
 
   function updateScore(id, key, value) {
     setScoreDrafts((current) => {
@@ -395,22 +401,22 @@ export default function AdminContributions() {
       <div className="section-heading contribution-admin-heading">
         <div>
           <span className="eyebrow">MODERATION & QUALITY SCORE</span>
-          <h2>Đóng góp cộng đồng</h2>
-          <p>Mỗi đóng góp được duyệt nhận <b>tối đa {MAX_POINTS} điểm</b>. Điểm thực nhận phụ thuộc chất lượng dữ liệu do Admin/Moderator chấm.</p>
+          <h2>{housingOnly ? 'Kiểm duyệt bất động sản' : 'Đóng góp cộng đồng'}</h2>
+          {housingOnly ? <p>Kiểm tra tin nhà đất, thông tin liên hệ, ảnh và trùng lặp trước khi xuất bản. <Link to="/admin/housing">Về quản lý bất động sản</Link></p> : <p>Mỗi đóng góp được duyệt nhận <b>tối đa {MAX_POINTS} điểm</b>. Điểm thực nhận phụ thuộc chất lượng dữ liệu do Admin/Moderator chấm.</p>}
         </div>
         <div className="admin-status-tabs">
           {['PENDING', 'APPROVED', 'REJECTED'].map((value) => (
-            <button key={value} className={status === value ? 'active' : ''} onClick={() => setStatus(value)}>
+            <button key={value} className={status === value ? 'active' : ''} onClick={() => { setQueueOffset(0); setStatus(value); }}>
               {value}
             </button>
           ))}
         </div>
       </div>
 
-      {focusedId && <div className="quality-policy-banner"><div>Đang xem yêu cầu #{focusedId} theo trạng thái đã chọn. <button type="button" onClick={() => setParams({})}>Xem tất cả đóng góp</button></div></div>}
-      {status==='PENDING'&&['ADMIN','MODERATOR'].includes(user?.role)&&<AdminCommunityTools/>}
-      {status==='PENDING'&&['ADMIN','MODERATOR'].includes(user?.role)&&<AdminReviewWorkflows user={user}/>}
-      {status === 'PENDING' && (
+      {focusedId && <div className="quality-policy-banner"><div>Đang xem yêu cầu #{focusedId} theo trạng thái đã chọn. <button type="button" onClick={() => { setQueueOffset(0); setParams(housingOnly ? {housing:'1'} : {}); }}>Xem tất cả {housingOnly?'tin BĐS':'đóng góp'}</button></div></div>}
+      {status==='PENDING'&&!housingOnly&&['ADMIN','MODERATOR'].includes(user?.role)&&<AdminCommunityTools/>}
+      {status==='PENDING'&&!housingOnly&&['ADMIN','MODERATOR'].includes(user?.role)&&<AdminReviewWorkflows user={user}/>}
+      {status === 'PENDING' && !housingOnly && (
         <div className="quality-policy-banner">
           <ShieldCheck size={20} />
           <div>
@@ -823,6 +829,11 @@ export default function AdminContributions() {
           );
         })}
       </div>
+      {housingOnly&&!focusedId&&<nav aria-label="Phân trang tin chờ duyệt" className="admin-status-tabs">
+        <button type="button" disabled={loading||queueOffset===0} onClick={()=>setQueueOffset(v=>Math.max(0,v-50))}>Trang trước</button>
+        <span>Trang {queueOffset/50+1}</span>
+        <button type="button" disabled={loading||items.length<50||queueOffset>=10000} onClick={()=>setQueueOffset(v=>v+50)}>Trang sau</button>
+      </nav>}
     </main>
   );
 }

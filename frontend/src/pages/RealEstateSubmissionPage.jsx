@@ -320,7 +320,7 @@ export default function RealEstateSubmissionPage() {
             <h2>Đã gửi yêu cầu #{submittedId}</h2>
             <p>Thông tin hiện đang <b>CHỜ DUYỆT</b>. Quản trị viên sẽ kiểm tra; tin chỉ lên bản đồ sau khi được duyệt.</p>
             <div className="estate-submit-next">
-              <Link className="estate-primary-link" to={adminMode ? "/admin/contributions?focus=" + encodeURIComponent(submittedId) : "/tin-bat-dong-san-cua-toi"}>{adminMode ? "Kiểm tra và duyệt tin vừa nhập" : "Quản lý tin của tôi"}</Link>
+              <Link className="estate-primary-link" to={adminMode ? "/admin/contributions?housing=1&focus=" + encodeURIComponent(submittedId) : "/tin-bat-dong-san-cua-toi"}>{adminMode ? "Kiểm tra và duyệt tin vừa nhập" : "Quản lý tin của tôi"}</Link>
               <Link to={adminMode ? "/admin/housing" : "/profile"}>{adminMode ? "Về danh sách Admin" : "Theo dõi đóng góp"}</Link>
               <Link to="/map?vertical=housing&category=bat-dong-san">Về bản đồ bất động sản</Link>
             </div>
