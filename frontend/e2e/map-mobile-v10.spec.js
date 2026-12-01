@@ -358,7 +358,8 @@ for(const [width,height] of [[320,568],[390,844],[430,932]]) {
     await expect(page.locator('.hm-map-topbar')).toBeHidden();
     await expect(page.locator('.hm-mobile-layers-fab')).toBeHidden();
     await expect(page.locator('.hm-mobile-location-slot')).toBeHidden();
-    await expect(page.getByTestId('xhub-consent')).toBeHidden();
+    // Privacy choices now live on /quyen-rieng-tu, not over the map.
+    await expect(page.getByTestId('xhub-consent')).toHaveCount(0);
     expect(await page.locator('.map-app-shell').evaluate(el=>el.inert)).toBe(true);
     const close=dialog.getByRole('button',{name:'Đóng',exact:true});
     const send=dialog.getByRole('button',{name:'Gửi báo cáo cộng đồng'});
@@ -382,7 +383,8 @@ for(const [width,height] of [[320,568],[390,844],[430,932]]) {
     await expect(page.locator('.hm-map-topbar')).toBeVisible();
     await expect(page.locator('.hm-mobile-layers-fab')).toBeVisible();
     await expect(page.locator('.hm-mobile-location-slot')).toBeVisible();
-    await expect(page.getByTestId('xhub-consent')).toBeVisible();
+    // Closing a road report must not restore the retired floating consent UI.
+    await expect(page.getByTestId('xhub-consent')).toHaveCount(0);
     expect(await page.locator('.map-app-shell').evaluate(el=>el.inert)).toBe(false);
     await trigger.click();
     await expect(dialog.getByLabel('Mô tả thực tế')).toHaveValue('Báo cáo kiểm thử giao diện');

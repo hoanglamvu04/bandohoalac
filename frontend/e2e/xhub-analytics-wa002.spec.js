@@ -8,7 +8,7 @@ const place = (id) => ({
   source: 'USER', images: []
 });
 
-async function serveTelemetrySite(page, { loggedIn = false, favoriteFailure = false } = {}) {
+async function serveTelemetrySite(page, { loggedIn = false, favoriteFailure = false, bridgeEnabled = true } = {}) {
   const events = [];
   const requests = [];
   let failedOnce = false;
@@ -17,7 +17,7 @@ async function serveTelemetrySite(page, { loggedIn = false, favoriteFailure = fa
     const path = url.pathname;
     if (path === '/api/xhub-analytics/status') {
       requests.push('status');
-      return route.fulfill({ json: { schemaVersion: 1, enabled: true } });
+      return route.fulfill({ json: { schemaVersion: 1, enabled: bridgeEnabled } });
     }
     if (path === '/api/xhub-analytics' && route.request().method() === 'POST') {
       const body = route.request().postDataJSON();
@@ -56,6 +56,9 @@ test('WA-002 defaults to opt-out: no status check or event POST even on public p
   const traffic = await serveTelemetrySite(page);
   await page.goto('/place/41');
   await expect(page.getByRole('heading', { name: 'Địa điểm thử nghiệm 41', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('xhub-consent')).toHaveCount(0);
+  expect(traffic.requests).toEqual([]);
+  await page.goto('/quyen-rieng-tu');
   await expect(page.getByTestId('xhub-consent-allow')).toBeVisible();
   await page.getByTestId('xhub-consent-deny').click();
   await page.goto('/place/42');
@@ -65,8 +68,10 @@ test('WA-002 defaults to opt-out: no status check or event POST even on public p
 
 test('WA-002 sends one public place view per opened detail and no PII', async ({ page }) => {
   const traffic = await serveTelemetrySite(page);
-  await page.goto('/place/40');
+  await page.goto('/quyen-rieng-tu');
   await page.getByTestId('xhub-consent-allow').click();
+  await expect(page.getByTestId('xhub-consent-allow')).toHaveAttribute('aria-pressed','true');
+  await page.goto('/place/40');
   await expect.poll(() => traffic.events.some((e) => e.name === 'page_view')).toBe(true);
 
   for (const id of [41, 42, 43]) {
@@ -92,8 +97,9 @@ test('WA-002 sends one public place view per opened detail and no PII', async ({
   expect(contents).not.toContain('105.52522');
   expect(contents).not.toContain('Không gửi nội dung này');
   expect(contents).not.toContain('User QA');
-  await page.getByTestId('xhub-consent-settings').click();
+  await page.goto('/quyen-rieng-tu');
   await page.getByTestId('xhub-consent-deny').click();
+  await expect(page.getByTestId('xhub-consent-deny')).toHaveAttribute('aria-pressed','true');
   const count = traffic.events.length;
   await page.goto('/place/44');
   await expect(page.getByRole('heading', { name: 'Địa điểm thử nghiệm 44', level: 1 })).toBeVisible();
@@ -103,8 +109,10 @@ test('WA-002 sends one public place view per opened detail and no PII', async ({
 test('WA-002 fires directions and favorite_added only on successful favorite API', async ({ page, context }) => {
   const traffic = await serveTelemetrySite(page, { loggedIn: true, favoriteFailure: true });
   await context.route('https://www.google.com/**', (route) => route.abort());
-  await page.goto('/place/51');
+  await page.goto('/quyen-rieng-tu');
   await page.getByTestId('xhub-consent-allow').click();
+  await expect(page.getByTestId('xhub-consent-allow')).toHaveAttribute('aria-pressed','true');
+  await page.goto('/place/51');
   await expect.poll(() => traffic.events.some((e) => e.name === 'page_view')).toBe(true);
 
   await page.getByRole('link', { name: 'Chỉ đường', exact: true }).click();
@@ -129,8 +137,34 @@ test('WA-002 honors Global Privacy Control and disables the consent opt-in', asy
     });
   });
   const traffic = await serveTelemetrySite(page);
-  await page.goto('/place/62');
+  await page.goto('/quyen-rieng-tu');
   await expect(page.getByTestId('xhub-consent-allow')).toBeDisabled();
   await expect(page.getByText(/GPC\/Do Not Track/)).toBeVisible();
   expect(traffic.requests).toEqual([]);
+});
+
+test('WA-002 disabled bridge never shows a floating debug/status control and remains revocable', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  const traffic = await serveTelemetrySite(page, {bridgeEnabled:false});
+  await page.goto('/quyen-rieng-tu');
+  const settings=page.getByTestId('xhub-consent');
+  await expect(settings).toBeVisible();
+  expect(await settings.evaluate(el=>getComputedStyle(el).position)).toBe('static');
+  await page.getByTestId('xhub-consent-allow').click();
+  await expect.poll(()=>traffic.requests.includes('status')).toBe(true);
+  await expect(page.getByTestId('xhub-consent-allow')).toHaveAttribute('aria-pressed','true');
+  for(const path of ['/place/41','/map','/']){
+    await page.goto(path);
+    await expect(page.getByTestId('xhub-consent')).toHaveCount(0);
+    await expect(page.getByText('X-HUB chưa được kích hoạt.',{exact:true})).toHaveCount(0);
+  }
+  expect(traffic.events).toHaveLength(0);
+  await page.goto('/quyen-rieng-tu');
+  await expect(page.getByTestId('xhub-consent-allow')).toHaveAttribute('aria-pressed','true');
+  await page.getByTestId('xhub-consent-deny').click();
+  await expect(page.getByTestId('xhub-consent-deny')).toHaveAttribute('aria-pressed','true');
+  const requests=traffic.requests.length;
+  await page.goto('/place/42');
+  await expect(page.getByRole('heading',{name:'Địa điểm thử nghiệm 42',level:1})).toBeVisible();
+  expect(traffic.requests).toHaveLength(requests);
 });
