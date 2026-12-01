@@ -60,6 +60,17 @@ for(const width of [320,390,430,1440]){
     await expect(cards.first().locator('.hm-home-place-name')).toHaveAttribute('href','/dia-diem/fixture-cafe-1');
     await expect(home.locator('.hm-home-rail-section').first().getByRole('link',{name:'Xem tất cả'})).toHaveAttribute('href','/map?category=cafe');
     expect(await cards.first().locator('.hm-home-place-name').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15);
+    // Keep the address on one line across photo and text-only cards.
+    for(const address of await home.locator('.hm-home-address span').all()){
+      const metrics=await address.evaluate(el=>{
+        const style=getComputedStyle(el);
+        return {height:el.getBoundingClientRect().height,lineHeight:parseFloat(style.lineHeight),whiteSpace:style.whiteSpace,overflow:style.overflow,textOverflow:style.textOverflow};
+      });
+      expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight+1);
+      expect(metrics.whiteSpace).toBe('nowrap');
+      expect(metrics.overflow).toBe('hidden');
+      expect(metrics.textOverflow).toBe('ellipsis');
+    }
     // Regress the owner screenshot: a one-line title must not reserve a
     // second empty line before the address. Missing-only rails are compact.
     const textRail=home.getByRole('region',{name:'Danh sách Trải nghiệm'});
@@ -106,6 +117,35 @@ for(const width of [320,390,430,1440]){
   });
 }
 
+
+test('Home omits missing addresses and truncates long addresses without changing the full value',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  const longAddress='  Khu Công nghệ cao Hòa Lạc, xã Hòa Lạc, thành phố Hà Nội, Việt Nam  ';
+  const items=[
+    {...places[0],address:longAddress},
+    {...places[1],address:null},
+    {...places[2],address:'   '},
+    {...places[3],address:undefined},
+    {...places[4],address:'Phú Kim'}
+  ];
+  await page.route('**/api/places/home-sections**',route=>route.fulfill({json:{sections:[{category:{slug:'cafe',name:'Cafe',totalCount:5},items}]}}));
+  await page.goto('/');
+  const rail=page.getByRole('region',{name:'Danh sách Cafe'});
+  await expect(rail.locator('.hm-home-place')).toHaveCount(5);
+  const address=rail.locator('[data-place-id="1"] .hm-home-address');
+  await expect(address).toHaveAttribute('title',longAddress.trim());
+  await expect(address.locator('span')).toHaveText(longAddress.trim());
+  expect(await address.locator('span').evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+  for(const id of [2,3,4]){
+    const card=rail.locator('[data-place-id="'+id+'"]');
+    await expect(card.locator('.hm-home-address')).toHaveCount(0);
+    await expect(card.locator('.hm-home-place-meta')).toHaveCount(1);
+  }
+  const shortAddress=rail.locator('[data-place-id="5"] .hm-home-address span');
+  await expect(shortAddress).toHaveText('Phú Kim');
+  expect(await shortAddress.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
 
 test('Home quick filters use real suggestion data, update counts and reset',async({page})=>{
   await page.setViewportSize({width:320,height:844});

@@ -100,6 +100,7 @@ function FeaturedPlaceCard({ place, cover, onCoverError, onFavoriteChange, initi
   const canFavorite = true;
   const reviewCount = Math.max(0, Number(place.reviews || place.ratingCount || 0) || 0);
   const hasCover = Boolean(cover);
+  const address = typeof place.address === 'string' ? place.address.trim() : '';
 
   useEffect(() => {
     setFavorite(Boolean(user && canFavorite && initialFavorite));
@@ -157,7 +158,7 @@ function FeaturedPlaceCard({ place, cover, onCoverError, onFavoriteChange, initi
       </div>
       <div className="hm-home-place-body">
         <Link to={detailHref} className="hm-home-place-name" title={place.name}>{place.name}</Link>
-        <div className="hm-home-address"><MapPin size={14} aria-hidden="true"/><span>{place.address || 'Chưa cập nhật địa chỉ'}</span></div>
+        {address && <div className="hm-home-address" title={address}><MapPin size={14} aria-hidden="true"/><span>{address}</span></div>}
         <div className="hm-home-place-meta">
           <span className={'hm-home-rating' + (reviewCount ? ' rated' : '')}>
             <Star size={13} aria-hidden="true" fill={reviewCount ? 'currentColor' : 'none'}/>

@@ -102,13 +102,12 @@
   overflow-wrap:break-word;word-break:normal;text-wrap:pretty
 }
 .hm-home-address{
-  display:flex;align-items:flex-start;gap:4px;min-width:0;margin-top:5px;
+  display:flex;align-items:center;gap:4px;min-width:0;margin-top:5px;
   color:#576c81;font-size:13px;line-height:1.4
 }
-.hm-home-address svg{margin-top:2px;flex:0 0 13px;width:13px;height:13px}
+.hm-home-address svg{flex:0 0 13px;width:13px;height:13px}
 .hm-home-address span{
-  min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
-  overflow-wrap:break-word;word-break:normal
+  display:block;flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
 }
 .hm-home-place-meta{
   display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;
