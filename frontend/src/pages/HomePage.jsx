@@ -89,7 +89,7 @@ function initials(name = '') {
     .toUpperCase() || 'HM';
 }
 
-function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
+function FeaturedPlaceCard({ place, initialFavorite = false }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const [favorite, setFavorite] = useState(false);
@@ -101,7 +101,6 @@ function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
     place.images?.[0] ||
     place.image ||
     null;
-  const categoryTone = tone || ['blue', 'green', 'orange', 'purple'][index % 4];
   const detailHref = place.slug ? '/dia-diem/' + encodeURIComponent(place.slug) : '/place/' + place.id;
   const canFavorite = true;
   const reviewCount = Math.max(0, Number(place.reviews || place.ratingCount || 0) || 0);
@@ -138,18 +137,17 @@ function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
 
   return (
     <article className="hm-home-place">
-      <div className="hm-home-cover">
+      <div className={'hm-home-cover' + (hasCover ? ' has-photo' : ' no-photo')}>
         <Link className="hm-home-cover-link" to={detailHref} aria-label={'Xem chi tiết ' + (place.name || 'địa điểm')}>
           {hasCover ? (
             <img src={cover} alt={place.name || 'Ảnh địa điểm'} loading="lazy" decoding="async" onError={()=>setFailedCover(cover)}/>
           ) : (
             <div className="hm-home-no-photo" aria-label="Địa điểm chưa có ảnh thực tế">
-              <Camera size={24} aria-hidden="true"/>
-              <b>Chưa có ảnh thực tế</b>
+              <Camera size={17} aria-hidden="true"/>
+              <span>Chưa có ảnh</span>
             </div>
           )}
         </Link>
-        <span className={'hm-home-category-badge ' + categoryTone}>{place.category || 'Khám phá'}</span>
         <button
           className={favorite ? 'hm-home-favorite active' : 'hm-home-favorite'}
           type="button"
@@ -165,8 +163,8 @@ function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
         <Link to={detailHref} className="hm-home-place-name" title={place.name}>{place.name}</Link>
         <div className="hm-home-address"><MapPin size={14} aria-hidden="true"/><span>{place.address || 'Chưa cập nhật địa chỉ'}</span></div>
         <div className="hm-home-place-meta">
-          <span className="hm-home-rating">
-            <Star size={14} aria-hidden="true" fill={reviewCount ? 'currentColor' : 'none'}/>
+          <span className={'hm-home-rating' + (reviewCount ? ' rated' : '')}>
+            <Star size={13} aria-hidden="true" fill={reviewCount ? 'currentColor' : 'none'}/>
             {reviewCount > 0 ? <><b>{Number(place.rating || 0).toFixed(1)}</b><span>({reviewCount})</span></> : <span>Chưa đánh giá</span>}
           </span>
           <span className="hm-home-saves" aria-label={Number(place.favoriteCount || 0) + ' lượt lưu'}><Heart size={14} aria-hidden="true"/>{Number(place.favoriteCount || 0)}</span>
@@ -323,7 +321,7 @@ export default function HomePage() {
           </div>
         ) : displaySections.length ? (
           <div className="hm-home-sections">
-            {displaySections.map((section, sectionIndex) => {
+            {displaySections.map((section) => {
               const meta = categoryMeta(section.category);
               const CategoryIcon = meta.icon;
               const slug = section.category?.slug || 'other';
@@ -343,7 +341,7 @@ export default function HomePage() {
                     </div>
                   </div>
                   {items.length ? <div className="hm-home-rail" id={'home-category-'+slug} role="region" aria-label={'Danh sách '+title} tabIndex={0}>
-                    {items.map((place,index)=><FeaturedPlaceCard place={place} index={sectionIndex+index} tone={meta.tone} initialFavorite={favoriteIds.has(String(place.id))} key={place.id}/>)}
+                    {items.map(place=><FeaturedPlaceCard place={place} initialFavorite={favoriteIds.has(String(place.id))} key={place.id}/>)}
                   </div> : <div className="hm-home-empty"><MapPin size={24} aria-hidden="true"/><b>Chưa có địa điểm trong danh mục này</b><Link to="/contribute">Đóng góp địa điểm</Link></div>}
                 </section>
               );

@@ -5,13 +5,17 @@ const places=Array.from({length:5},(_,i)=>({
   category:'Cafe',address:'Một địa chỉ kiểm thử rất dài tại Hòa Lạc, Hà Nội',rating:i===0?4.5:0,ratingCount:i===0?12:0,favoriteCount:0,
   ...(i===0?{image:'/home-v14-fixture.svg'}:i===2?{image:'/home-v14-missing.svg'}:{})
 }));
+const textOnlyPlaces=[
+  {id:21,slug:'fixture-experience-1',name:'Vườn hoa',category:'Trải nghiệm',address:'Sơn Tây, Hà Nội',ratingCount:0,favoriteCount:0},
+  {id:22,slug:'fixture-experience-2',name:'Vườn hoa làng cổ Đường Lâm',category:'Trải nghiệm',address:'Một địa chỉ kiểm thử rất dài ở Đường Lâm, Hà Nội',ratingCount:0,favoriteCount:0}
+];
 async function mock(page){
   await page.route('**/home-v14-fixture.svg',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="blue"/></svg>'}));
   await page.route('**/home-v14-missing.svg',route=>route.fulfill({status:404}));
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/api/auth/refresh')return route.fulfill({status:401,json:{}});
-    if(path==='/api/places/home-sections')return route.fulfill({json:{sections:[{category:{slug:'cafe',name:'Cafe',totalCount:5},items:places}]}});
+    if(path==='/api/places/home-sections')return route.fulfill({json:{sections:[{category:{slug:'cafe',name:'Cafe',totalCount:5},items:places},{category:{slug:'trai-nghiem',name:'Trải nghiệm',totalCount:2},items:textOnlyPlaces}]}});
     if(path==='/api/leaderboard')return route.fulfill({json:{items:[]}});
     return route.fulfill({json:{items:[],ok:true}});
   });
@@ -47,13 +51,37 @@ for(const width of [320,390,430,1440]){
     expect(await rail.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
     if(width<=760)expect(first.width).toBeGreaterThan(railBox.width*.44);
     await expect(cards.first().locator('img')).toBeVisible();
-    await expect(cards.nth(1).getByText('Chưa có ảnh thực tế',{exact:true})).toBeVisible();
+    await expect(cards.nth(1).getByText('Chưa có ảnh',{exact:true})).toBeVisible();
     await cards.nth(2).scrollIntoViewIfNeeded();
-    await expect(cards.nth(2).getByText('Chưa có ảnh thực tế',{exact:true})).toBeVisible();
+    await expect(cards.nth(2).getByText('Chưa có ảnh',{exact:true})).toBeVisible();
     await expect(cards.nth(1).getByText('Chưa đánh giá',{exact:true})).toBeVisible();
     await expect(cards.first().locator('.hm-home-place-name')).toHaveAttribute('href','/dia-diem/fixture-cafe-1');
-    await expect(home.getByRole('link',{name:'Xem tất cả'})).toHaveAttribute('href','/map?category=cafe');
+    await expect(home.locator('.hm-home-rail-section').first().getByRole('link',{name:'Xem tất cả'})).toHaveAttribute('href','/map?category=cafe');
     expect(await cards.first().locator('.hm-home-place-name').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15);
+    // Regress the owner screenshot: a one-line title must not reserve a
+    // second empty line before the address. Missing-only rails are compact.
+    const textRail=home.getByRole('region',{name:'Danh sách Trải nghiệm'});
+    const textCards=textRail.locator('.hm-home-place');
+    await expect(textCards).toHaveCount(2);
+    await expect(home.locator('.hm-home-category-badge')).toHaveCount(0);
+    const textBoxes=await Promise.all((await textCards.all()).map(card=>card.boundingBox()));
+    expect(Math.abs(textBoxes[0].height-textBoxes[1].height)).toBeLessThanOrEqual(1);
+    for(const card of await textCards.all()){
+      const cover=await card.locator('.hm-home-cover').boundingBox();
+      const name=await card.locator('.hm-home-place-name').boundingBox();
+      const address=await card.locator('.hm-home-address').boundingBox();
+      const button=await card.getByRole('button',{name:'Lưu địa điểm'}).boundingBox();
+      expect(cover.height).toBeLessThanOrEqual(55);
+      expect(address.y-name.y-name.height).toBeGreaterThanOrEqual(0);
+      expect(address.y-name.y-name.height).toBeLessThanOrEqual(7);
+      expect(button.width).toBeGreaterThanOrEqual(44);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+      expect((await card.boundingBox()).height).toBeLessThanOrEqual(180);
+    }
+    const shortName=textCards.first().locator('.hm-home-place-name');
+    const lines=await shortName.evaluate(el=>el.getBoundingClientRect().height/parseFloat(getComputedStyle(el).lineHeight));
+    expect(lines).toBeLessThanOrEqual(1.1);
     const deny=page.getByTestId('xhub-consent-deny');
     if(await deny.isVisible())await deny.click();
     const search=home.getByRole('search',{name:'Tìm trên HOLA Maps'});
