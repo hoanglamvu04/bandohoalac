@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getAdminHousing, patchAdminHousing } from '../controllers/adminHousing.controller.js';
 import rateLimit from 'express-rate-limit';
 import {
   getEmbedApplicationsAdmin,
@@ -233,6 +234,10 @@ router.get('/photo-scanner/stats', ctvStaff, requireCtvLevel(2), getPhotoScanner
 router.post('/photo-scanner/scan', adminOnly, startPhotoScanAdmin);
 router.post('/photo-scanner/:id/approve', ctvStaff, requireCtvLevel(2), approvePhotoCandidateAdmin);
 router.post('/photo-scanner/:id/reject', ctvStaff, requireCtvLevel(2), rejectPhotoCandidateAdmin);
+
+// Dedicated ADMIN-only property catalog; router-wide 2FA applies.
+router.get('/housing', adminOnly, getAdminHousing);
+router.patch('/housing/:id', adminOnly, patchAdminHousing);
 
 router.get('/places', ctvStaff, listPlacesAdmin);
 router.get('/places/:id', ctvStaff, getPlaceAdmin);

@@ -32,6 +32,7 @@ const AdminHaloSync = lazy(() => import('./pages/admin/AdminHaloSync.jsx'));
 const AdminCtvManagement = lazy(() => import('./pages/admin/AdminCtvManagement.jsx'));
 const MapEditor = lazy(() => import('./pages/admin/MapEditor.jsx'));
 const AdminPlaces = lazy(() => import('./pages/admin/AdminPlaces.jsx'));
+const AdminHousing = lazy(() => import('./pages/admin/AdminHousing.jsx'));
 const AdminCoverageCleanup = lazy(() => import('./pages/admin/AdminCoverageCleanup.jsx'));
 const AdminPlaceImports = lazy(() => import('./pages/admin/AdminPlaceImports.jsx'));
 const AdminPhotoScanner = lazy(() => import('./pages/admin/AdminPhotoScanner.jsx'));
@@ -207,6 +208,8 @@ export const router = createBrowserRouter([
       { path: 'admin/data-quality', element: withRole(AdminDataQualityV3, STAFF_ROLES) },
       { path: 'admin/ingestion', element: withRole(AdminIngestion, ['ADMIN']) },
       { path: 'admin/places', element: withRole(AdminPlaces, STAFF_ROLES) },
+      { path: 'admin/housing', element: withRole(AdminHousing, ['ADMIN']) },
+      { path: 'admin/housing/new', element: withRole(RealEstateSubmissionPage, ['ADMIN']) },
       { path: 'admin/coverage-cleanup', element: withRole(AdminCoverageCleanup, ['ADMIN']) },
       { path: 'admin/place-imports', element: withRole(AdminPlaceImports, STAFF_ROLES) },
       { path: 'admin/photo-scanner', element: withRole(AdminPhotoScanner, STAFF_ROLES) },

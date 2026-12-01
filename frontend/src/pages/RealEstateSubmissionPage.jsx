@@ -67,7 +67,8 @@ function formatMoney(value) {
 }
 
 export default function RealEstateSubmissionPage() {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  const adminMode = pathname === '/admin/housing/new';
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -292,19 +293,19 @@ export default function RealEstateSubmissionPage() {
   return (
     <main className="estate-submit-page">
       <div className="estate-submit-wrap">
-        <Link className="estate-back-link" to="/map?vertical=housing&category=bat-dong-san">
-          <ArrowLeft size={16} /> Quay lại bản đồ bất động sản
+        <Link className="estate-back-link" to={adminMode ? "/admin/housing" : "/map?vertical=housing&category=bat-dong-san"}>
+          <ArrowLeft size={16} /> {adminMode ? "Quay lại quản lý bất động sản" : "Quay lại bản đồ bất động sản"}
         </Link>
 
         <header className="estate-submit-head">
           <span className="estate-eyebrow"><MapPin size={15} /> HOLA MAPS · BẤT ĐỘNG SẢN</span>
-          <h1>Đăng tin bất động sản</h1>
+          <h1>{adminMode ? 'Thêm bất động sản từ Admin' : 'Đăng tin bất động sản'}</h1>
           <p>Ghim đúng vị trí, điền thông tin bán hoặc cho thuê. Tin chỉ xuất hiện công khai khi quản trị viên chấp thuận.</p>
           <div className="estate-submit-promises">
             <span><ShieldCheck size={16} /> Kiểm duyệt trước khi hiển thị</span>
             <span><BadgeCheck size={16} /> Không tự động đăng tin</span>
           </div>
-          {user && <Link className="hm-form-manage-link" to="/tin-bat-dong-san-cua-toi">Quản lý tin của tôi <ArrowLeft size={15} className="hm-forward-icon" /></Link>}
+          {user && <Link className="hm-form-manage-link" to={adminMode ? "/admin/housing" : "/tin-bat-dong-san-cua-toi"}>{adminMode ? "Quản lý bất động sản" : "Quản lý tin của tôi"} <ArrowLeft size={15} className="hm-forward-icon" /></Link>}
         </header>
 
         {!user ? (
@@ -319,8 +320,8 @@ export default function RealEstateSubmissionPage() {
             <h2>Đã gửi yêu cầu #{submittedId}</h2>
             <p>Thông tin hiện đang <b>CHỜ DUYỆT</b>. Quản trị viên sẽ kiểm tra; tin chỉ lên bản đồ sau khi được duyệt.</p>
             <div className="estate-submit-next">
-              <Link className="estate-primary-link" to="/tin-bat-dong-san-cua-toi">Quản lý tin của tôi</Link>
-              <Link to="/profile">Theo dõi đóng góp</Link>
+              <Link className="estate-primary-link" to={adminMode ? "/admin/contributions?focus=" + encodeURIComponent(submittedId) : "/tin-bat-dong-san-cua-toi"}>{adminMode ? "Kiểm tra và duyệt tin vừa nhập" : "Quản lý tin của tôi"}</Link>
+              <Link to={adminMode ? "/admin/housing" : "/profile"}>{adminMode ? "Về danh sách Admin" : "Theo dõi đóng góp"}</Link>
               <Link to="/map?vertical=housing&category=bat-dong-san">Về bản đồ bất động sản</Link>
             </div>
           </section>

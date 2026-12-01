@@ -1,9 +1,9 @@
 import { detailRows, AMENITIES } from '../../lib/propertyDetails.js';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Award, Camera, Check, Clock3, MapPin, ShieldCheck, Users, X } from 'lucide-react';
 import {
-  client, getAdminContributions, rejectContribution
+  client, getAdminContributions, getAdminContribution, rejectContribution
 } from '../../services/api.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -124,6 +124,8 @@ export default function AdminContributions() {
   const { showToast } = useToast();
   const { user } = useAuth();
   const [status, setStatus] = useState('PENDING');
+  const [params, setParams] = useSearchParams();
+  const focusedId = /^[1-9]\d{0,15}$/.test(params.get('focus') || '') ? params.get('focus') : null;
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -178,8 +180,10 @@ export default function AdminContributions() {
 
   function load() {
     setLoading(true);
-    getAdminContributions({ status })
-      .then((data) => {
+    const request = focusedId
+      ? getAdminContribution(focusedId).then(item => ({ items: item?.status === status ? [item] : [] }))
+      : getAdminContributions({ status });
+    request.then((data) => {
         const nextItems = Array.isArray(data.items) ? data.items : [];
         setItems(nextItems);
         if (status === 'PENDING') {
@@ -196,7 +200,7 @@ export default function AdminContributions() {
       .finally(() => setLoading(false));
   }
 
-  useEffect(load, [status]);
+  useEffect(load, [status, focusedId]);
 
   function updateScore(id, key, value) {
     setScoreDrafts((current) => {
@@ -403,6 +407,7 @@ export default function AdminContributions() {
         </div>
       </div>
 
+      {focusedId && <div className="quality-policy-banner"><div>Đang xem yêu cầu #{focusedId} theo trạng thái đã chọn. <button type="button" onClick={() => setParams({})}>Xem tất cả đóng góp</button></div></div>}
       {status==='PENDING'&&['ADMIN','MODERATOR'].includes(user?.role)&&<AdminCommunityTools/>}
       {status==='PENDING'&&['ADMIN','MODERATOR'].includes(user?.role)&&<AdminReviewWorkflows user={user}/>}
       {status === 'PENDING' && (
