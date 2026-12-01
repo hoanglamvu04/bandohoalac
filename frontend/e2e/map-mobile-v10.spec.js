@@ -501,11 +501,11 @@ for(const [width,height] of [[320,568],[390,844],[430,932]]){
   test('Mobile readable homepage and account menu at '+width,async({page})=>{
     await page.setViewportSize({width,height});await mock(page,true);
     await page.goto('/');
-    const intro=page.locator('.home-info-main p');
+    const intro=page.locator('.hm-home-intro p');
     await expect(intro).toBeVisible();
     const font=el=>parseFloat(getComputedStyle(el).fontSize);
     expect(await intro.evaluate(font)).toBeGreaterThanOrEqual(15);
-    expect(await page.locator('.home-info-primary').evaluate(font)).toBeGreaterThanOrEqual(14);
+    expect(await page.locator('.hm-home-welcome .hm-home-primary').evaluate(font)).toBeGreaterThanOrEqual(14);
     const nav=page.locator('.bottom-nav');
     const label=nav.getByRole('link',{name:'Trang chủ'}).locator('span');
     expect(await label.evaluate(font)).toBeGreaterThanOrEqual(12);

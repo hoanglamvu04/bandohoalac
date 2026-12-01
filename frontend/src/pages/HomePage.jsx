@@ -1,26 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  Building2,
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  Coffee,
-  Compass,
-  Heart,
-  Home,
-  Layers3,
-  Map,
-  MapPin,
-  Navigation,
-  Plus,
-  Sparkles,
-  Star,
-  Trophy,
-  UtensilsCrossed,
-  UsersRound
+  ArrowRight, Building2, Camera, ChevronLeft, ChevronRight, Coffee,
+  Heart, Home, Map, MapPin, Plus, Search, Sparkles, Star, Trophy,
+  UtensilsCrossed, UsersRound
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import '../home-v14.css';
 import {
   addFavorite,
   getHomePlaceSections,
@@ -32,35 +17,15 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import AdvertisementCarousel from '../components/AdvertisementCarousel.jsx';
 
-const FEATURE_CARDS = [
-  {
-    icon: Home,
-    title: 'Bất động sản',
-    text: 'Khám phá nhà đất cần bán và cho thuê tại Hòa Lạc trên bản đồ.',
-    tone: 'blue',
-    to: '/map?vertical=housing&category=bat-dong-san'
-  },
-  {
-    icon: UtensilsCrossed,
-    title: 'Ăn uống',
-    text: 'Quán ăn, cafe và địa điểm phù hợp cho sinh viên, gia đình và nhóm bạn.',
-    tone: 'orange',
-    to: '/map?vertical=food'
-  },
-  {
-    icon: Building2,
-    title: 'HOLA Partner',
-    text: 'Dành cho chủ phòng trọ, quán ăn và doanh nghiệp muốn quản lý địa điểm trên HOLA Maps.',
-    tone: 'green',
-    to: '/doi-tac'
-  },
-  {
-    icon: UsersRound,
-    title: 'HOLA Contributor',
-    text: 'Cùng cập nhật địa điểm, ảnh và dữ liệu thực tế để nhận điểm và phần thưởng.',
-    tone: 'purple',
-    to: '/cong-tac-vien'
-  }
+const QUICK_LINKS = [
+  [Home, 'Bất động sản', 'blue', '/map?vertical=housing&category=bat-dong-san'],
+  [UtensilsCrossed, 'Ăn uống', 'orange', '/map?vertical=food'],
+  [Coffee, 'Cafe', 'brown', '/map?category=cafe'],
+  [Sparkles, 'Trải nghiệm', 'green', '/map?category=trai-nghiem'],
+  [Home, 'Homestay', 'purple', '/map?category=homestay'],
+  [Building2, 'Villa', 'green', '/map?category=villa'],
+  [Camera, 'Check-in', 'blue', '/map?category=check-in'],
+  [Map, 'Bản đồ', 'blue', '/map']
 ];
 
 const CATEGORY_ORDER = [
@@ -129,6 +94,7 @@ function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
   const { showToast } = useToast();
   const [favorite, setFavorite] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
+  const [failedCover, setFailedCover] = useState(null);
   const cover =
     place.cardImages?.[0] ||
     place.thumbnails?.[0] ||
@@ -138,6 +104,8 @@ function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
   const categoryTone = tone || ['blue', 'green', 'orange', 'purple'][index % 4];
   const detailHref = place.slug ? '/dia-diem/' + encodeURIComponent(place.slug) : '/place/' + place.id;
   const canFavorite = true;
+  const reviewCount = Math.max(0, Number(place.reviews || place.ratingCount || 0) || 0);
+  const hasCover = Boolean(cover && failedCover !== cover);
 
   useEffect(() => {
     setFavorite(Boolean(user && canFavorite && initialFavorite));
@@ -169,39 +137,39 @@ function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
   }
 
   return (
-    <article className="home-place-card">
-      <div className="home-place-cover">
-        {cover ? (
-          <img src={cover} alt={place.name || 'Ảnh địa điểm'} loading="lazy" />
-        ) : (
-          <div className="home-place-cover-empty" aria-label="Địa điểm chưa có ảnh thực tế">
-            <Camera size={28} />
-            <b>Chưa có ảnh thực tế</b>
-            <span>Ảnh sẽ xuất hiện sau khi được cộng đồng đóng góp và duyệt.</span>
-          </div>
-        )}
-        <span className={'home-place-category ' + categoryTone}>{place.category || 'Khám phá'}</span>
+    <article className="hm-home-place">
+      <div className="hm-home-cover">
+        <Link className="hm-home-cover-link" to={detailHref} aria-label={'Xem chi tiết ' + (place.name || 'địa điểm')}>
+          {hasCover ? (
+            <img src={cover} alt={place.name || 'Ảnh địa điểm'} loading="lazy" decoding="async" onError={()=>setFailedCover(cover)}/>
+          ) : (
+            <div className="hm-home-no-photo" aria-label="Địa điểm chưa có ảnh thực tế">
+              <Camera size={24} aria-hidden="true"/>
+              <b>Chưa có ảnh thực tế</b>
+            </div>
+          )}
+        </Link>
+        <span className={'hm-home-category-badge ' + categoryTone}>{place.category || 'Khám phá'}</span>
         <button
-          className={favorite ? 'home-place-heart active' : 'home-place-heart'}
+          className={favorite ? 'hm-home-favorite active' : 'hm-home-favorite'}
           type="button"
           aria-label={favorite ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm'}
+          aria-pressed={favorite}
           onClick={toggleFavorite}
           disabled={favoriteBusy}
         >
-          <Heart size={17} fill={favorite ? 'currentColor' : 'none'} />
+          <Heart size={18} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/>
         </button>
       </div>
-      <div className="home-place-content">
-        <Link to={detailHref} className="home-place-title">{place.name}</Link>
-        <span className="home-place-address"><MapPin size={13} /> {place.address || 'Hòa Lạc, Thạch Thất'}</span>
-        <p>{place.description || 'Địa điểm đáng khám phá tại Hòa Lạc và 8 xã lân cận.'}</p>
-        <div className="home-place-footer">
-          <strong>
-            <Star size={14} fill="currentColor" />
-            {Number(place.rating || 0).toFixed(1)}
-            <small>({Number(place.reviews || place.ratingCount || 0)} đánh giá)</small>
-          </strong>
-          <span><Heart size={13} /> {Number(place.favoriteCount || 0)} lượt lưu</span>
+      <div className="hm-home-place-body">
+        <Link to={detailHref} className="hm-home-place-name" title={place.name}>{place.name}</Link>
+        <div className="hm-home-address"><MapPin size={14} aria-hidden="true"/><span>{place.address || 'Chưa cập nhật địa chỉ'}</span></div>
+        <div className="hm-home-place-meta">
+          <span className="hm-home-rating">
+            <Star size={14} aria-hidden="true" fill={reviewCount ? 'currentColor' : 'none'}/>
+            {reviewCount > 0 ? <><b>{Number(place.rating || 0).toFixed(1)}</b><span>({reviewCount})</span></> : <span>Chưa đánh giá</span>}
+          </span>
+          <span className="hm-home-saves" aria-label={Number(place.favoriteCount || 0) + ' lượt lưu'}><Heart size={14} aria-hidden="true"/>{Number(place.favoriteCount || 0)}</span>
         </div>
       </div>
     </article>
@@ -210,6 +178,10 @@ function FeaturedPlaceCard({ place, index, tone, initialFavorite = false }) {
 
 export default function HomePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [sectionsFailed, setSectionsFailed] = useState(false);
+  const [leadersFailed, setLeadersFailed] = useState(false);
   const [sections, setSections] = useState([]);
   const [leaders, setLeaders] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState(() => new Set());
@@ -222,6 +194,8 @@ export default function HomePage() {
       .then(([sectionsResult, leaderboardResult]) => {
         if (!active) return;
 
+        setSectionsFailed(sectionsResult.status === 'rejected');
+        setLeadersFailed(leaderboardResult.status === 'rejected');
         if (sectionsResult.status === 'fulfilled') {
           setSections(
             Array.isArray(sectionsResult.value?.sections)
@@ -296,209 +270,121 @@ export default function HomePage() {
     if (!row) return;
 
     row.scrollBy({
-      left: direction * Math.max(row.clientWidth * 0.82, 280),
-      behavior: 'smooth'
+      left: direction * row.clientWidth,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     });
   }
 
 
 
+  function submitSearch(event) {
+    event.preventDefault();
+    const needle = query.trim();
+    navigate('/map' + (needle ? '?q=' + encodeURIComponent(needle) : ''));
+  }
+
   return (
-    <main className="reference-home">
-      <section className="reference-home-hero">
-        <div className="home-info-showcase">
-          <div className="home-info-main">
-            <span className="home-info-kicker">
-              <Compass size={15} />
-              Giới thiệu nhanh
-            </span>
-
-            <h3>HOLA Maps – mọi thứ bạn cần ở Hòa Lạc.</h3>
-            <p>
-              Tìm phòng trọ, quán ăn, cafe, dịch vụ và những nơi đáng đi;
-              sau đó mở thẳng trên bản đồ, xem dữ liệu cộng đồng và kết nối với
-              các HOLA Partner địa phương.
-            </p>
-
-            <div className="home-info-actions">
-              <Link className="home-info-primary" to="/map?vertical=housing&category=bat-dong-san">
-                <Home size={16} />
-                Tìm phòng trọ
-                <ArrowRight size={15} />
-              </Link>
-              <Link className="home-info-secondary" to="/map?vertical=food">
-                <UtensilsCrossed size={16} />
-                Tìm quán ăn
-              </Link>
-            </div>
-          </div>
-
-          <div className="home-info-banners" aria-label="Thông tin nổi bật về Hola Maps">
-            {FEATURE_CARDS.map(({ icon: Icon, title, text, tone, to }) => (
-              <Link className={'home-info-banner ' + tone} to={to} key={title}>
-                <span className="home-info-banner-icon"><Icon size={19} /></span>
-                <div>
-                  <b>{title}</b>
-                  <span>{text}</span>
-                </div>
-                <ArrowRight className="home-info-banner-arrow" size={15} />
-              </Link>
-            ))}
+    <main className="reference-home hm-home-v14">
+      <section className="hm-home-welcome" aria-labelledby="hm-home-title">
+        <div className="hm-home-intro">
+          <span className="hm-home-eyebrow"><MapPin size={16} aria-hidden="true"/> HÒA LẠC & VÙNG LÂN CẬN</span>
+          <h1 id="hm-home-title">Khám phá Hòa Lạc</h1>
+          <p>Tìm nhà đất, quán ăn và những địa điểm thú vị quanh bạn trên một bản đồ.</p>
+          <form className="hm-home-search" onSubmit={submitSearch} role="search" aria-label="Tìm trên HOLA Maps">
+            <Search size={21} aria-hidden="true"/>
+            <input type="search" value={query} onChange={event=>setQuery(event.target.value)}
+              aria-label="Tìm địa điểm ở Hòa Lạc" placeholder="Bạn muốn tìm gì?" maxLength={180} autoComplete="off" enterKeyHint="search"/>
+            <button type="submit" aria-label="Tìm trên bản đồ"><ArrowRight size={21} aria-hidden="true"/></button>
+          </form>
+          <div className="hm-home-hero-actions">
+            <Link className="hm-home-primary" to="/map?vertical=housing&category=bat-dong-san"><Home size={18} aria-hidden="true"/> Tìm phòng trọ</Link>
+            <Link className="hm-home-secondary" to="/map?vertical=food"><UtensilsCrossed size={18} aria-hidden="true"/> Tìm quán ăn</Link>
           </div>
         </div>
+        <nav className="hm-home-quick" aria-label="Danh mục khám phá">
+          {QUICK_LINKS.map(([Icon,label,tone,to])=>
+            <Link key={label} to={to} className={'hm-home-quick-link '+tone}>
+              <span><Icon size={23} aria-hidden="true"/></span><b>{label}</b>
+            </Link>
+          )}
+        </nav>
       </section>
 
       <AdvertisementCarousel />
 
-      <section className="reference-category-discovery">
-        <div className="reference-section-head home-discovery-heading">
-          <div>
-            <span className="reference-kicker">Khám phá theo sở thích</span>
-            <h2>Mỗi danh mục, một hành trình riêng</h2>
-            <p>Vuốt ngang từng hàng để xem thêm địa điểm cùng loại tại Hòa Lạc.</p>
-          </div>
-          <Link to="/map">Xem toàn bộ bản đồ <ArrowRight size={16} /></Link>
+      <section className="hm-home-discovery" aria-labelledby="hm-home-discovery-title">
+        <div className="hm-home-section-head">
+          <div><h2 id="hm-home-discovery-title">Khám phá địa điểm</h2><p>Vuốt ngang để xem thêm trong từng danh mục.</p></div>
+          <Link to="/map" className="hm-home-text-link"><Map size={17} aria-hidden="true"/> Bản đồ <ArrowRight size={15} aria-hidden="true"/></Link>
         </div>
-
         {loading && !displaySections.length ? (
-          <div className="home-category-loading">
-            {Array.from({ length: 3 }).map((_, sectionIndex) => (
-              <div className="home-category-skeleton-section" key={sectionIndex}>
-                <div className="home-category-skeleton-title" />
-                <div className="home-category-track skeleton">
-                  {Array.from({ length: 4 }).map((__, cardIndex) => (
-                    <div className="home-card-skeleton" key={cardIndex} />
-                  ))}
-                </div>
-              </div>
-            ))}
+          <div className="hm-home-loading" role="status" aria-label="Đang tải địa điểm">
+            {[0,1].map(index=><div className="hm-home-loading-section" key={index}><div className="hm-home-skeleton-heading"/><div className="hm-home-rail">{[0,1,2,3].map(i=><div className="hm-home-skeleton-card" key={i}/>)}</div></div>)}
           </div>
         ) : displaySections.length ? (
-          <div className="home-category-sections">
+          <div className="hm-home-sections">
             {displaySections.map((section, sectionIndex) => {
               const meta = categoryMeta(section.category);
               const CategoryIcon = meta.icon;
               const slug = section.category?.slug || 'other';
-
+              const title = section.category?.name || 'Địa điểm';
+              const items = Array.isArray(section.items) ? section.items : [];
               return (
-                <section className="home-category-section" key={slug}>
-                  <div className="home-category-heading">
-                    <div className="home-category-title">
-                      <span className={'home-category-icon ' + meta.tone}>
-                        <CategoryIcon size={20} />
-                      </span>
-                      <div>
-                        <span>KHÁM PHÁ</span>
-                        <h3>{section.category?.name || 'Địa điểm'}</h3>
-                        <p>{meta.description}</p>
-                      </div>
+                <section className="hm-home-rail-section" key={slug} aria-labelledby={'hm-home-title-'+slug}>
+                  <div className="hm-home-rail-head">
+                    <div className="hm-home-rail-title">
+                      <span className={'hm-home-rail-icon '+meta.tone}><CategoryIcon size={21} aria-hidden="true"/></span>
+                      <div><h3 id={'hm-home-title-'+slug}>{title}</h3><p>{Number(section.category?.totalCount || items.length || 0)} địa điểm</p></div>
                     </div>
-
-                    <div className="home-category-actions">
-                      <small>{Number(section.category?.totalCount || section.items?.length || 0)} địa điểm</small>
-                      <span className="home-category-scroll-buttons">
-                        <button
-                          type="button"
-                          aria-label={'Lùi danh mục ' + (section.category?.name || '')}
-                          onClick={() => scrollCategoryRow(slug, -1)}
-                        >
-                          <ChevronLeft size={17} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={'Xem thêm danh mục ' + (section.category?.name || '')}
-                          onClick={() => scrollCategoryRow(slug, 1)}
-                        >
-                          <ChevronRight size={17} />
-                        </button>
-                      </span>
-                      <Link to={'/map?category=' + encodeURIComponent(slug)}>
-                        Xem tất cả <ArrowRight size={15} />
-                      </Link>
+                    <div className="hm-home-rail-actions">
+                      <button type="button" className="hm-home-rail-prev" aria-label={'Lùi danh mục '+title} onClick={()=>scrollCategoryRow(slug,-1)}><ChevronLeft size={19} aria-hidden="true"/></button>
+                      <button type="button" className="hm-home-rail-next" aria-label={'Xem thêm danh mục '+title} onClick={()=>scrollCategoryRow(slug,1)}><ChevronRight size={19} aria-hidden="true"/></button>
+                      <Link className="hm-home-text-link" to={'/map?category='+encodeURIComponent(slug)}>Xem tất cả <ArrowRight size={15} aria-hidden="true"/></Link>
                     </div>
                   </div>
-
-                  <div
-                    className="home-category-track"
-                    id={'home-category-' + slug}
-                    aria-label={'Danh sách ' + (section.category?.name || 'địa điểm')}
-                  >
-                    {(section.items || []).map((place, placeIndex) => (
-                      <FeaturedPlaceCard
-                        place={place}
-                        index={sectionIndex + placeIndex}
-                        tone={meta.tone}
-                        initialFavorite={favoriteIds.has(String(place.id))}
-                        key={place.id}
-                      />
-                    ))}
-                  </div>
+                  {items.length ? <div className="hm-home-rail" id={'home-category-'+slug} role="region" aria-label={'Danh sách '+title} tabIndex={0}>
+                    {items.map((place,index)=><FeaturedPlaceCard place={place} index={sectionIndex+index} tone={meta.tone} initialFavorite={favoriteIds.has(String(place.id))} key={place.id}/>)}
+                  </div> : <div className="hm-home-empty"><MapPin size={24} aria-hidden="true"/><b>Chưa có địa điểm trong danh mục này</b><Link to="/contribute">Đóng góp địa điểm</Link></div>}
                 </section>
               );
             })}
           </div>
         ) : (
-          <div className="reference-featured-empty">
-            <MapPin size={24} />
-            <div>
-              <b>Chưa có địa điểm theo danh mục</b>
-              <p>Khi địa điểm đã duyệt được gắn danh mục, Hola Maps sẽ tự tạo từng hàng khám phá tại đây.</p>
-            </div>
-            <Link to="/contribute">Đóng góp địa điểm <ArrowRight size={15} /></Link>
+          <div className="hm-home-empty">
+            <MapPin size={26} aria-hidden="true"/>
+            <b>{sectionsFailed ? 'Chưa tải được địa điểm' : 'Chưa có địa điểm theo danh mục'}</b>
+            <p>{sectionsFailed ? 'Bạn có thể mở bản đồ hoặc thử tải lại trang.' : 'Các địa điểm đã duyệt sẽ xuất hiện tại đây.'}</p>
+            <Link to={sectionsFailed?'/map':'/contribute'}>{sectionsFailed?'Mở bản đồ':'Đóng góp địa điểm'} <ArrowRight size={15} aria-hidden="true"/></Link>
           </div>
         )}
       </section>
 
-      <section className="reference-community-card">
-        <div className="reference-community-copy">
-          <div>
-            <span className="reference-community-trophy"><Trophy size={24} /></span>
-            <span className="reference-kicker">Cộng đồng Hola Explorer</span>
+      <section className="hm-home-community" aria-labelledby="hm-home-community-title">
+        <div className="hm-home-community-intro">
+          <span className="hm-home-eyebrow"><UsersRound size={17} aria-hidden="true"/> HOLA EXPLORER</span>
+          <h2 id="hm-home-community-title">Cùng xây dựng bản đồ Hòa Lạc</h2>
+          <p>Chia sẻ địa điểm, ảnh thực tế và thông tin hữu ích để nhận điểm sau khi đóng góp được duyệt.</p>
+          <div className="hm-home-hero-actions">
+            <Link className="hm-home-primary" to="/contribute"><Plus size={18} aria-hidden="true"/> Đóng góp ngay</Link>
+            <Link className="hm-home-secondary" to="/cong-tac-vien">Tìm hiểu thêm</Link>
           </div>
-          <h2>Cùng xây dựng bản đồ Hòa Lạc</h2>
-          <p>
-            Mỗi đóng góp của bạn đều giúp bản đồ chính xác và hữu ích hơn cho cộng đồng.
-            Tham gia ngay để trở thành một phần của Hola Explorer!
-          </p>
-          <div className="reference-community-actions">
-            <Link to="/leaderboard" className="reference-community-primary">
-              <UsersRound size={17} /> Tham gia cộng đồng
-            </Link>
-            <Link to="/leaderboard" className="reference-community-secondary">Tìm hiểu thêm</Link>
-          </div>
-
-          <div className="reference-route-art" aria-hidden="true">
-            <span className="route-line" />
-            <span className="route-node one"><MapPin size={19} /></span>
-            <span className="route-node two"><UsersRound size={19} /></span>
-            <span className="route-node three"><MapPin size={19} /></span>
-          </div>
+          <Link className="hm-home-partner" to="/doi-tac"><Building2 size={22} aria-hidden="true"/><span><b>HOLA Partner</b><small>Dành cho chủ địa điểm và doanh nghiệp</small></span><ChevronRight size={18} aria-hidden="true"/></Link>
         </div>
-
-        <div className="reference-top-explorer">
-          <div className="reference-top-head">
-            <div><span><Trophy size={17} /></span><b>Top Explorer</b></div>
-            <small>Tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}⌄</small>
+        <div className="hm-home-leaders">
+          <div className="hm-home-leaders-head">
+            <div><Trophy size={22} aria-hidden="true"/><h3>Top Explorer</h3></div>
+            <Link className="hm-home-text-link" to="/leaderboard">Xếp hạng <ArrowRight size={15} aria-hidden="true"/></Link>
           </div>
-
-          <div className="reference-top-list">
-            {!loading && !displayLeaders.length && (
-              <div className="reference-top-empty">
-                Chưa có hoạt động được duyệt trong tháng này.
-              </div>
-            )}
-            {displayLeaders.map((person, index) => (
-              <div className="reference-top-row" key={person.id}>
-                <span className={'reference-mini-medal medal-' + (index + 1)}>{index + 1}</span>
-                <span className="reference-mini-avatar">{initials(person.name)}</span>
-                <div>
-                  <b>{person.name}</b>
-                  <small><MapPin size={10} /> {Number(person.placesCount) || 0} địa điểm <Camera size={10} /> {Number(person.photosCount) || 0} ảnh</small>
-                </div>
-                <strong>{Number(person.points || 0).toLocaleString('vi-VN')} <small>điểm</small></strong>
-              </div>
-            ))}
-          </div>
+          <p className="hm-home-period">Tháng {new Date().getMonth()+1}/{new Date().getFullYear()}</p>
+          {loading ? <div className="hm-home-empty" role="status">Đang tải xếp hạng…</div> : !displayLeaders.length ? (
+            <div className="hm-home-empty"><Trophy size={24} aria-hidden="true"/><b>{leadersFailed?'Chưa tải được bảng xếp hạng':'Chưa có hoạt động được duyệt'}</b><p>{leadersFailed?'Xem lại tại trang cộng đồng.':'Hãy cùng đóng góp trong tháng này.'}</p></div>
+          ) : <div className="hm-home-leader-list">
+            {displayLeaders.map((person,index)=><div className="hm-home-leader-row" key={person.id}>
+              <span className="hm-home-rank">{index+1}</span><span className="hm-home-avatar" aria-hidden="true">{initials(person.name)}</span>
+              <div><b>{person.name}</b><small>{Number(person.placesCount)||0} địa điểm · {Number(person.photosCount)||0} ảnh</small></div>
+              <strong>{Number(person.points||0).toLocaleString('vi-VN')}<small>điểm</small></strong>
+            </div>)}
+          </div>}
         </div>
       </section>
     </main>

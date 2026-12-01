@@ -1,3 +1,4 @@
+import '../home-v14.css';
 import ProgramNavigation from '../components/ProgramNavigation.jsx';
 import '../public-pages-v13.css';
 import { useEffect, useMemo, useState } from 'react';
@@ -63,8 +64,7 @@ export default function Leaderboard() {
   );
 
   return (
-    <main className="community-page hm-pages-v13">
-      <ProgramNavigation />
+    <main className="community-page hm-pages-v13 hm-leaderboard-v14">
       <section className="community-hero">
         <div className="community-hero-content">
           <div className="community-trophy">
@@ -73,12 +73,13 @@ export default function Leaderboard() {
 
           <span className="community-kicker">Cộng đồng Hola Maps</span>
 
-          <h1>Những người đang cùng xây bản đồ Hòa Lạc.</h1>
+          <h1>Xếp hạng cộng đồng</h1>
 
           <p className="community-hero-copy">
-            Điểm thưởng ghi nhận hoạt động. Uy tín ghi nhận chất lượng, độ chính xác và đóng góp bền vững.
+            Điểm thưởng ghi nhận hoạt động. Uy tín ghi nhận chất lượng đóng góp.
           </p>
 
+          <details className="hm-leaderboard-values"><summary>Giá trị cộng đồng HOLA Maps</summary>
           <div className="community-values" aria-label="Giá trị cộng đồng">
             <div className="community-value">
               <span className="community-value-icon"><Camera size={22} /></span>
@@ -104,11 +105,13 @@ export default function Leaderboard() {
               </span>
             </div>
           </div>
+          </details>
         </div>
 
         <div className="community-hero-wave" aria-hidden="true" />
       </section>
 
+      <ProgramNavigation />
       <section className="community-board-shell">
         <div className="community-board">
           <header className="community-board-head">
@@ -131,6 +134,7 @@ export default function Leaderboard() {
                 <button
                   type="button"
                   className={period === 'month' ? 'active' : ''}
+                  aria-pressed={period === 'month'}
                   onClick={() => setPeriod('month')}
                 >
                   Tháng này
@@ -138,6 +142,7 @@ export default function Leaderboard() {
                 <button
                   type="button"
                   className={period === 'all' ? 'active' : ''}
+                  aria-pressed={period === 'all'}
                   onClick={() => setPeriod('all')}
                 >
                   Uy tín

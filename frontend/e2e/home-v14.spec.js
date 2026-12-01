@@ -1,0 +1,77 @@
+import {test,expect} from '@playwright/test';
+
+const places=Array.from({length:5},(_,i)=>({
+  id:i+1,slug:'fixture-cafe-'+(i+1),name:i===0?'Cafe kiểm thử có một tên rất dài để hiển thị hai dòng':'Cafe kiểm thử '+(i+1),
+  category:'Cafe',address:'Một địa chỉ kiểm thử rất dài tại Hòa Lạc, Hà Nội',rating:i===0?4.5:0,ratingCount:i===0?12:0,favoriteCount:0,
+  ...(i===0?{image:'/home-v14-fixture.svg'}:i===2?{image:'/home-v14-missing.svg'}:{})
+}));
+async function mock(page){
+  await page.route('**/home-v14-fixture.svg',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="blue"/></svg>'}));
+  await page.route('**/home-v14-missing.svg',route=>route.fulfill({status:404}));
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/auth/refresh')return route.fulfill({status:401,json:{}});
+    if(path==='/api/places/home-sections')return route.fulfill({json:{sections:[{category:{slug:'cafe',name:'Cafe',totalCount:5},items:places}]}});
+    if(path==='/api/leaderboard')return route.fulfill({json:{items:[]}});
+    return route.fulfill({json:{items:[],ok:true}});
+  });
+}
+async function fits(locator,width){
+  await expect(locator).toBeVisible();
+  const box=await locator.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(-1);
+  expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+}
+for(const width of [320,390,430,1440]){
+  test('V14 home compact discovery and leaderboard at '+width,async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await mock(page);
+    await page.goto('/');
+    const home=page.locator('main.hm-home-v14');
+    await fits(home,width);
+    const quick=home.getByRole('navigation',{name:'Danh mục khám phá'});
+    await expect(quick.getByRole('link')).toHaveCount(8);
+    await expect(quick.getByRole('link',{name:'Cafe',exact:true})).toHaveAttribute('href','/map?category=cafe');
+    await expect(home.getByRole('link',{name:'Tìm phòng trọ'})).toHaveAttribute('href','/map?vertical=housing&category=bat-dong-san');
+    await expect(home.getByRole('link',{name:'Tìm quán ăn'})).toHaveAttribute('href','/map?vertical=food');
+    const rail=home.getByRole('region',{name:'Danh sách Cafe'});
+    await fits(rail,width);
+    const cards=rail.locator('.hm-home-place');
+    await expect(cards).toHaveCount(5);
+    const [first,second]=await Promise.all([cards.nth(0).boundingBox(),cards.nth(1).boundingBox()]);
+    const railBox=await rail.boundingBox();
+    expect(first.x).toBeGreaterThanOrEqual(railBox.x-1);
+    expect(second.x+second.width).toBeLessThanOrEqual(railBox.x+railBox.width+1);
+    expect(Math.abs(first.width-second.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(first.height-second.height)).toBeLessThanOrEqual(1);
+    expect(await rail.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+    if(width<=760)expect(first.width).toBeGreaterThan(railBox.width*.44);
+    await expect(cards.first().locator('img')).toBeVisible();
+    await expect(cards.nth(1).getByText('Chưa có ảnh thực tế',{exact:true})).toBeVisible();
+    await cards.nth(2).scrollIntoViewIfNeeded();
+    await expect(cards.nth(2).getByText('Chưa có ảnh thực tế',{exact:true})).toBeVisible();
+    await expect(cards.nth(1).getByText('Chưa đánh giá',{exact:true})).toBeVisible();
+    await expect(cards.first().locator('.hm-home-place-name')).toHaveAttribute('href','/dia-diem/fixture-cafe-1');
+    await expect(home.getByRole('link',{name:'Xem tất cả'})).toHaveAttribute('href','/map?category=cafe');
+    expect(await cards.first().locator('.hm-home-place-name').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15);
+    const deny=page.getByTestId('xhub-consent-deny');
+    if(await deny.isVisible())await deny.click();
+    const search=home.getByRole('search',{name:'Tìm trên HOLA Maps'});
+    await search.getByRole('searchbox').fill('Cafe Hòa Lạc');
+    await search.getByRole('searchbox').press('Enter');
+    await expect(page).toHaveURL(/\/map\?q=Cafe/);
+    await page.goto('/leaderboard');
+    const board=page.locator('.hm-leaderboard-v14');
+    await expect(board.getByRole('heading',{name:'Xếp hạng cộng đồng'})).toBeVisible();
+    const nav=board.getByRole('navigation',{name:'Hệ sinh thái HOLA Maps'});
+    await expect(nav.getByRole('link')).toHaveCount(5);
+    const boxes=await Promise.all((await nav.getByRole('link').all()).map(link=>link.boundingBox()));
+    for(const box of boxes){
+      expect(Math.abs(box.y-boxes[0].y)).toBeLessThanOrEqual(1);
+      expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+    }
+    await expect(board.getByRole('button',{name:'Tháng này'})).toHaveAttribute('aria-pressed','true');
+    await board.locator('.hm-leaderboard-values summary').evaluate(el=>el.click());
+    await expect(board.getByText('Chia sẻ địa điểm',{exact:true})).toBeVisible();
+  });
+}
