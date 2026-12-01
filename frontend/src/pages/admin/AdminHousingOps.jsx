@@ -206,6 +206,7 @@ export default function AdminHousingOps(){
   <Link className="ah-back" to="/admin/housing"><ArrowLeft size={16}/> Quản lý bất động sản</Link>
   <header className="ah-header"><div><span className="eyebrow">HOLA MAPS · VẬN HÀNH BẤT ĐỘNG SẢN</span><h1><Building2 size={26}/> Người liên hệ & tòa nhà</h1><p>Quản lý danh bạ nội bộ, tài sản đang phụ trách và phòng trống theo từng hồ sơ.</p></div></header>
   <nav className="aho-tabs" aria-label="Quản lý vận hành nhà đất">
+   <Link className="ah-secondary" to="/admin/housing/import">Nhập hàng loạt</Link>
    {[['buildings','Tòa nhà & phòng trống'],['contacts','Chủ nhà & môi giới'],['assets','Tất cả tài sản']].map(([key,label])=><Link key={key} aria-current={view===key?'page':undefined} className={view===key?'ah-primary':'ah-secondary'} to={'/admin/housing/operations?view='+key}>{label}</Link>)}
   </nav>
   {view==='contacts'?<Directory onChanged={changed} refresh={refresh}/>:assetId?<AssetDetail key={assetId} assetId={assetId} onChanged={changed} back={back}/>:<AssetList key={view+':'+(contactId||'')} view={view} contactId={contactId} refresh={refresh}/>}
