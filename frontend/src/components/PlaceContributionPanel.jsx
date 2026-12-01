@@ -116,6 +116,7 @@ export default function PlaceContributionPanel({ place }) {
                 key={actionType}
                 type="button"
                 className={type === actionType ? 'active' : ''}
+                aria-pressed={type === actionType}
                 onClick={() => setType(actionType)}
               >
                 <Icon size={15} />

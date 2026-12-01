@@ -5,6 +5,7 @@ import HousingDiscoveryDetails from '../components/HousingDiscoveryDetails.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import '../place-trust.css';
 import '../place-v2-media-reliability.css';
+import '../place-detail-v15.css';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -256,7 +257,9 @@ export default function PlaceDetailV2() {
   }
 
   const rating = Number(place.rating) || 0;
-  const reviewCount = Number(place.reviews || place.ratingCount || 0);
+  const reviewCount = Math.max(0, Number(place.reviews ?? place.ratingCount) || 0);
+  const hasRating = reviewCount > 0 && rating > 0 && rating <= 5;
+  const isHousing = place.categorySlug === 'bat-dong-san';
   const website = normalizeWebsite(place.website);
   const canonical = 'https://maps.dothihoalac.vn/dia-diem/' + encodeURIComponent(place.slug || place.id);
   const metaDescription = compactDescription(
@@ -411,8 +414,32 @@ export default function PlaceDetailV2() {
     }
   }
 
+  const placeInfo = (
+      <div className="place-v2-grid">
+        <section className="place-v2-card place-v2-about">
+          <div className="place-v2-section-title"><Sparkles size={19} /><h2>Về địa điểm này</h2></div>
+          <p>{place.description || 'Địa điểm này chưa có mô tả chi tiết. Bạn có thể đóng góp thêm thông tin để Hola Maps hữu ích hơn cho cộng đồng Hòa Lạc.'}</p>
+          <div className="place-v2-contact-list">
+            {place.categorySlug !== 'bat-dong-san' && place.phone && <a href={'tel:' + place.phone}><Phone size={17} /> {place.phone}</a>}
+            {website && <a href={website} target="_blank" rel="noreferrer"><Globe2 size={17} /><span>{place.website}</span><ExternalLink size={14} /></a>}
+          </div>
+        </section>
+
+        <section className="place-v2-card">
+          <div className="place-v2-section-title"><MapPin size={19} /><h2>Thông tin địa phương</h2></div>
+          <p><strong>Danh mục:</strong> {place.category || 'Địa điểm'}</p>
+          <p><strong>Địa chỉ:</strong> {place.address || 'Chưa cập nhật'}</p>
+          <p><strong>Tọa độ:</strong> {Number(place.lat).toFixed(5)}, {Number(place.lng).toFixed(5)}</p>
+          {mapsUrl && <a className="place-v2-inline-action" href={mapsUrl} target="_blank" rel="noreferrer"
+            onClick={() => publicPlaceKey(place.id) && void trackXHubEvent(
+              'map_directions_click', { entityType: 'place', entityKey: String(place.id) }
+            )}><Navigation size={16} /> Mở chỉ đường</a>}
+        </section>
+      </div>
+  );
+
   return (
-    <main className="place-v2-page">
+    <main className="place-v2-page place-v2-refresh">
       <SeoHead
         title={place.name}
         description={metaDescription}
@@ -432,31 +459,16 @@ export default function PlaceDetailV2() {
           <span className="place-v2-kicker">{place.category || 'Địa điểm Hòa Lạc'}</span>
           <h1>{place.name}</h1>
           <div className="place-v2-rating-row">
-            <span className="place-v2-rating"><Star size={17} fill="currentColor" /> {rating > 0 ? rating.toFixed(1) : 'Mới'}</span>
-            <span>{reviewCount} đánh giá</span>
-            <span>•</span>
-            <span><MapPin size={16} /> {place.address || 'Hòa Lạc, Hà Nội'}</span>
+            {hasRating ? <><span className="place-v2-rating"><Star size={16} aria-hidden="true" fill="currentColor" /> {rating.toFixed(1)}</span><span>{reviewCount} đánh giá</span></> : <span>Chưa có đánh giá</span>}
           </div>
+          {place.address && <div className="place-v2-address-line"><MapPin size={16} aria-hidden="true"/><span>{place.address}</span></div>}
         </div>
 
-        <div className="place-v2-actions place-v2-actions-expanded">
-          {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer"
-            onClick={() => publicPlaceKey(place.id) && void trackXHubEvent(
-              'map_directions_click', { entityType: 'place', entityKey: String(place.id) }
-            )}><Navigation size={17} /> Chỉ đường</a>}
-          <button type="button" onClick={toggleFavorite} className={favorite ? 'active' : ''} disabled={favoriteBusy}>
-            <Heart size={17} fill={favorite ? 'currentColor' : 'none'} /> {favorite ? 'Đã lưu' : 'Lưu'}
-          </button>
-          <button type="button" onClick={sharePlace}><Share2 size={17} /> Chia sẻ</button>
-          {place.categorySlug !== 'bat-dong-san' && place.phone && <a href={'tel:' + place.phone}
-            onClick={() => void trackXHubEvent('contact_click')}>
-            <Phone size={17} /> Gọi</a>}
-          {website && <a href={website} target="_blank" rel="noreferrer"><Globe2 size={17} /> Website</a>}
-        </div>
+
       </section>
 
-      <section className="place-v2-gallery" aria-label="Thư viện ảnh địa điểm">
-        <div className="place-v2-gallery-main">
+      <section className={'place-v2-gallery' + (availableImages.length > 1 ? ' has-thumbs' : '')} aria-label="Thư viện ảnh địa điểm">
+        <div className={'place-v2-gallery-main' + (activeMediaUrl ? '' : ' is-empty')}>
           {activeMediaUrl ? (
             <img key={activeMediaUrl} src={activeMediaUrl} alt={place.name}
               loading="eager" decoding="async" onError={() => markImageUnavailable(activeMediaUrl)}
@@ -505,18 +517,33 @@ export default function PlaceDetailV2() {
         )}
       </section>
 
-      <section className="place-v2-facts">
+        <nav className="place-v2-actions place-v2-actions-expanded" aria-label="Thao tác địa điểm">
+          {mapsUrl && <a className="place-v2-direction" href={mapsUrl} target="_blank" rel="noreferrer"
+            onClick={() => publicPlaceKey(place.id) && void trackXHubEvent(
+              'map_directions_click', { entityType: 'place', entityKey: String(place.id) }
+            )}><Navigation size={17} /> Chỉ đường</a>}
+          <button type="button" onClick={toggleFavorite} className={favorite ? 'active' : ''} aria-pressed={favorite} disabled={favoriteBusy}>
+            <Heart size={17} fill={favorite ? 'currentColor' : 'none'} /> {favorite ? 'Đã lưu' : 'Lưu'}
+          </button>
+          <button type="button" onClick={sharePlace}><Share2 size={17} /> Chia sẻ</button>
+          {place.categorySlug !== 'bat-dong-san' && place.phone && <a href={'tel:' + place.phone}
+            onClick={() => void trackXHubEvent('contact_click')}>
+            <Phone size={17} /> Gọi</a>}
+          {website && <a href={website} target="_blank" rel="noreferrer"><Globe2 size={17} /> Website</a>}
+        </nav>
+
+      <section className="place-v2-facts" aria-label="Thông tin nhanh">
         <div><Clock3 size={19} /><span>Giờ mở cửa</span><strong>{place.openingHours || 'Chưa cập nhật'}</strong></div>
-        <div><MapPin size={19} /><span>Khu vực</span><strong>{place.address || 'Hòa Lạc'}</strong></div>
-        <div><Star size={19} /><span>Đánh giá</span><strong>{rating > 0 ? rating.toFixed(1) + '/5' : 'Mới'}</strong></div>
-        <div><Users size={19} /><span>Ảnh HALO</span><strong>{haloSpot?.mediaCount || 0}</strong></div>
+        {Number(haloSpot?.mediaCount)>0 && <div><Users size={19} /><span>Ảnh HALO</span><strong>{haloSpot.mediaCount}</strong></div>}
       </section>
+
+      {!isHousing && placeInfo}
 
       <section className="place-v2-card place-trust-card">
         <div className="place-v2-section-title">
           <ShieldCheck size={19} />
           <h2>Độ tin cậy thông tin</h2>
-          <span className={trustSummary?.loadError || trustSummary?.freshness?.isStale ? 'place-trust-status stale' : 'place-trust-status fresh'}>
+          <span className={trustSummary?.freshness?.status === 'FRESH' && !trustSummary?.loadError ? 'place-trust-status fresh' : 'place-trust-status stale'}>
             {trustSummary?.loadError
               ? 'Không tải được'
               : trustSummary?.freshness?.status === 'FRESH'
@@ -792,27 +819,7 @@ export default function PlaceDetailV2() {
         <HousingNearbyPlaces key={place.id} placeId={place.id} />
       )}
 
-      <div className="place-v2-grid">
-        <section className="place-v2-card place-v2-about">
-          <div className="place-v2-section-title"><Sparkles size={19} /><h2>Về địa điểm này</h2></div>
-          <p>{place.description || 'Địa điểm này chưa có mô tả chi tiết. Bạn có thể đóng góp thêm thông tin để Hola Maps hữu ích hơn cho cộng đồng Hòa Lạc.'}</p>
-          <div className="place-v2-contact-list">
-            {place.categorySlug !== 'bat-dong-san' && place.phone && <a href={'tel:' + place.phone}><Phone size={17} /> {place.phone}</a>}
-            {website && <a href={website} target="_blank" rel="noreferrer"><Globe2 size={17} /> {place.website} <ExternalLink size={14} /></a>}
-          </div>
-        </section>
-
-        <section className="place-v2-card">
-          <div className="place-v2-section-title"><MapPin size={19} /><h2>Thông tin địa phương</h2></div>
-          <p><strong>Danh mục:</strong> {place.category || 'Địa điểm'}</p>
-          <p><strong>Địa chỉ:</strong> {place.address || 'Chưa cập nhật'}</p>
-          <p><strong>Tọa độ:</strong> {Number(place.lat).toFixed(5)}, {Number(place.lng).toFixed(5)}</p>
-          {mapsUrl && <a className="place-v2-inline-action" href={mapsUrl} target="_blank" rel="noreferrer"
-            onClick={() => publicPlaceKey(place.id) && void trackXHubEvent(
-              'map_directions_click', { entityType: 'place', entityKey: String(place.id) }
-            )}><Navigation size={16} /> Mở chỉ đường</a>}
-        </section>
-      </div>
+      {isHousing && placeInfo}
 
       <section className="place-v2-owner-card">
         <div className="place-v2-owner-icon"><Building2 size={21} /></div>
@@ -877,7 +884,7 @@ export default function PlaceDetailV2() {
 
       <section className="place-v2-section place-v2-community-tools">
         <PlaceReviews placeId={place.id} />
-        <PlaceContributionPanel place={place} onChanged={() => {}} />
+        <PlaceContributionPanel key={place.id} place={place} onChanged={() => {}} />
       </section>
       {place.categorySlug!=='bat-dong-san'&&<PlaceQA placeId={place.id} user={user}/>}
       {place.categorySlug!=='bat-dong-san'&&<EventProposalForm placeId={place.id} user={user}/>}
