@@ -3,6 +3,7 @@ import {test,expect} from '@playwright/test';
 const places=Array.from({length:5},(_,i)=>({
   id:i+1,slug:'fixture-cafe-'+(i+1),name:i===0?'Cafe kiểm thử có một tên rất dài để hiển thị hai dòng':'Cafe kiểm thử '+(i+1),
   category:'Cafe',address:'Một địa chỉ kiểm thử rất dài tại Hòa Lạc, Hà Nội',rating:i===0?4.5:0,ratingCount:i===0?12:0,favoriteCount:0,
+  lat:i===1?21.001:21.02+i*.01,lng:105.5,...(i===1?{lastVerifiedAt:'2026-11-25T09:00:00Z'}:{}),
   ...(i===0?{image:'/home-v14-fixture.svg'}:i===2?{image:'/home-v14-missing.svg'}:{})
 }));
 const textOnlyPlaces=[
@@ -136,4 +137,50 @@ test('Home quick filters use real suggestion data, update counts and reset',asyn
   await expect(home.getByText('Đăng nhập để xem địa điểm đã lưu.')).toBeVisible();
   await expect(home.getByRole('link',{name:'Đăng nhập',exact:true}).last()).toHaveAttribute('href','/login');
   expect(await filters.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
+
+
+test('Verified home filter and nearby sort request location only by user choice',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await mock(page);
+  await page.addInitScript(()=>{
+    window.__homeLocationRequests=0;
+    Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+      getCurrentPosition(success){window.__homeLocationRequests++;success({coords:{latitude:21,longitude:105.5}});}
+    }});
+  });
+  const requests=[];
+  page.on('request',request=>{if(request.url().includes('/api/'))requests.push({url:request.url(),body:request.postData()||''});});
+  await page.goto('/');
+  const home=page.locator('.hm-home-v14');
+  const filters=home.getByRole('region',{name:'Bộ lọc nhanh địa điểm'});
+  const cafe=home.getByRole('region',{name:'Danh sách Cafe'});
+  await expect(cafe.locator('.hm-home-place')).toHaveCount(5);
+  expect(await page.evaluate(()=>window.__homeLocationRequests)).toBe(0);
+  await filters.getByRole('button',{name:'Đã xác minh',exact:true}).evaluate(el=>el.click());
+  await expect(cafe.locator('.hm-home-place')).toHaveCount(1);
+  await expect(cafe.locator('.hm-home-place')).toHaveAttribute('data-place-id','2');
+  await filters.getByRole('button',{name:'Đặt lại',exact:true}).evaluate(el=>el.click());
+  await filters.getByLabel('Sắp xếp',{exact:true}).selectOption('near');
+  await expect(cafe.locator('.hm-home-place').first()).toHaveAttribute('data-place-id','2');
+  await expect(filters.getByText('Đã sắp xếp theo khoảng cách trong các gợi ý.')).toBeVisible();
+  expect(await page.evaluate(()=>window.__homeLocationRequests)).toBe(1);
+  expect(requests.some(r=>/105\.5|(?:lat|lng|latitude|longitude)=/.test(r.url)||/105\.5/.test(r.body))).toBe(false);
+  await filters.getByRole('button',{name:'Đặt lại',exact:true}).evaluate(el=>el.click());
+  await expect(filters.getByLabel('Sắp xếp',{exact:true})).toHaveValue('recommended');
+  await expect(cafe.locator('.hm-home-place').first()).toHaveAttribute('data-place-id','1');
+});
+test('Nearby permission denied keeps discovery usable',async({page})=>{
+  await mock(page);
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+      getCurrentPosition(success,fail){fail({code:1});}
+    }});
+  });
+  await page.goto('/');
+  const filters=page.getByRole('region',{name:'Bộ lọc nhanh địa điểm'});
+  await filters.getByLabel('Sắp xếp',{exact:true}).selectOption('near');
+  await expect(filters.getByText('Không lấy được vị trí. Đã chuyển về Đề xuất.')).toBeVisible();
+  await expect(filters.getByLabel('Sắp xếp',{exact:true})).toHaveValue('recommended');
+  await expect(page.getByRole('region',{name:'Danh sách Cafe'}).locator('.hm-home-place')).toHaveCount(5);
 });
