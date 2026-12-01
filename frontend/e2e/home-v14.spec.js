@@ -2,8 +2,8 @@ import {test,expect} from '@playwright/test';
 
 const places=Array.from({length:5},(_,i)=>({
   id:i+1,slug:'fixture-cafe-'+(i+1),name:i===0?'Cafe kiểm thử có một tên rất dài để hiển thị hai dòng':'Cafe kiểm thử '+(i+1),
-  category:'Cafe',address:'Một địa chỉ kiểm thử rất dài tại Hòa Lạc, Hà Nội',rating:i===0?4.5:0,ratingCount:i===0?12:0,favoriteCount:0,
-  ...(i===0?{image:'/home-v14-fixture.svg'}:i===2?{image:'/home-v14-missing.svg'}:{})
+  category:'Cafe',address:'Một địa chỉ kiểm thử rất dài tại Hòa Lạc, Hà Nội',rating:i===0?4.5:0,ratingCount:i===0?12:0,favoriteCount:i===0?18:0,
+  ...(i===0?{image:'/home-v14-fixture.svg',images:['/home-v14-fixture.svg','/home-v14-fixture.svg'],thumbnails:['/home-v14-fixture.svg'],cardImages:['/home-v14-fixture.svg']}:i===2?{image:'/home-v14-missing.svg'}:{})
 }));
 const textOnlyPlaces=[
   {id:21,slug:'fixture-experience-1',name:'Vườn hoa',category:'Trải nghiệm',address:'Sơn Tây, Hà Nội',ratingCount:0,favoriteCount:0},
@@ -56,7 +56,19 @@ for(const width of [320,390,430,1440]){
     await expect(noPhoto.getByText('Chưa có ảnh',{exact:true})).toBeVisible();
     await badPhoto.scrollIntoViewIfNeeded();
     await expect(badPhoto.getByText('Chưa có ảnh',{exact:true})).toBeVisible();
-    await expect(noPhoto.getByText('Chưa đánh giá',{exact:true})).toBeVisible();
+    const ratedCard=rail.locator('[data-place-id="1"]');
+    await expect(ratedCard.locator('.hm-home-rating-overlay')).toHaveText('4.5(12)');
+    await expect(ratedCard.locator('.hm-home-photo-count')).toHaveText('1 ảnh');
+    await expect(ratedCard.locator('.hm-home-saves')).toHaveText('Đã lưu 18');
+    await expect(noPhoto.locator('.hm-home-rating,.hm-home-photo-count,.hm-home-saves,.hm-home-place-meta')).toHaveCount(0);
+    await expect(badPhoto.locator('.hm-home-photo-count')).toHaveCount(0);
+    await expect(home.getByText('Chưa đánh giá',{exact:true})).toHaveCount(0);
+    const photo=await ratedCard.locator('.hm-home-cover').boundingBox();
+    expect(photo.width/photo.height).toBeGreaterThan(1.47);
+    expect(photo.width/photo.height).toBeLessThan(1.53);
+    const ratingBox=await ratedCard.locator('.hm-home-rating-overlay').boundingBox();
+    const heartBox=await ratedCard.getByRole('button',{name:'Lưu địa điểm'}).boundingBox();
+    expect(ratingBox.x+ratingBox.width).toBeLessThanOrEqual(heartBox.x+1);
     await expect(cards.first().locator('.hm-home-place-name')).toHaveAttribute('href','/dia-diem/fixture-cafe-1');
     await expect(home.locator('.hm-home-rail-section').first().getByRole('link',{name:'Xem tất cả'})).toHaveAttribute('href','/map?category=cafe');
     expect(await cards.first().locator('.hm-home-place-name').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15);
@@ -140,11 +152,30 @@ test('Home omits missing addresses and truncates long addresses without changing
   for(const id of [2,3,4]){
     const card=rail.locator('[data-place-id="'+id+'"]');
     await expect(card.locator('.hm-home-address')).toHaveCount(0);
-    await expect(card.locator('.hm-home-place-meta')).toHaveCount(1);
+    await expect(card.locator('.hm-home-place-name')).toHaveCount(1);
+    await expect(card.locator('.hm-home-place-meta')).toHaveCount(0);
   }
   const shortAddress=rail.locator('[data-place-id="5"] .hm-home-address span');
   await expect(shortAddress).toHaveText('Phú Kim');
   expect(await shortAddress.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
+
+test('Home uses real rating and save data on no-photo cards without inventing image counts',async({page})=>{
+  await page.setViewportSize({width:320,height:844});
+  await mock(page);
+  const items=[
+    {...textOnlyPlaces[0],rating:4.2,ratingCount:9,favoriteCount:7},
+    {...textOnlyPlaces[1],rating:4.8,ratingCount:0,favoriteCount:0}
+  ];
+  await page.route('**/api/places/home-sections**',route=>route.fulfill({json:{sections:[{category:{slug:'trai-nghiem',name:'Trải nghiệm',totalCount:2},items}]}}));
+  await page.goto('/');
+  const rail=page.getByRole('region',{name:'Danh sách Trải nghiệm'});
+  const known=rail.locator('[data-place-id="21"]');
+  await expect(known.locator('.hm-home-place-meta .hm-home-rating')).toHaveText('4.2(9)');
+  await expect(known.locator('.hm-home-saves')).toHaveText('Đã lưu 7');
+  await expect(rail.locator('.hm-home-rating-overlay,.hm-home-photo-count')).toHaveCount(0);
+  await expect(rail.locator('[data-place-id="22"] .hm-home-place-meta')).toHaveCount(0);
+  expect(await known.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
 
 test('Home quick filters use real suggestion data, update counts and reset',async({page})=>{
