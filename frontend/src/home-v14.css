@@ -50,7 +50,7 @@
 .hm-home-rail-title p{margin:2px 0 0;color:var(--hh-muted);font-size:13px;line-height:1.3}
 .hm-home-rail-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
 .hm-home-rail-actions button{display:grid;place-items:center;width:38px;height:44px;border:1px solid var(--hh-line);border-radius:10px;color:#245d9f;background:#fff;cursor:pointer}
-/* V14.2: image gallery + local guide. No repeated box or fake cover. */
+/* V14.3: alternating photo-only galleries and editorial guides. */
 .hm-home-rail{
   box-sizing:border-box;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 48px)/4);
   gap:16px;min-width:0;width:100%;overflow-x:auto;overflow-y:hidden;
@@ -62,9 +62,12 @@
   box-sizing:border-box;position:relative;min-width:0;display:flex;flex-direction:column;
   align-self:start;background:transparent;border:0
 }
-.hm-home-cover{position:relative;aspect-ratio:5/4;min-width:0;overflow:hidden;border-radius:11px;background:#e8edf3}
+.hm-home-cover{position:relative;aspect-ratio:1/1;min-width:0;overflow:hidden;background:#eef2f6}
 .hm-home-cover-link{display:block;width:100%;height:100%;color:inherit}
 .hm-home-cover img{display:block;width:100%;height:100%;object-fit:cover}
+/* Keep square corners on the frame, link and actual image even if an
+   older stylesheet supplies a global image radius. */
+.hm-home-v14 .hm-home-cover,.hm-home-v14 .hm-home-cover-link,.hm-home-v14 .hm-home-cover img{border-radius:0!important}
 .hm-home-place-body{box-sizing:border-box;min-width:0;padding:8px 1px 0}
 .hm-home-place-name{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
@@ -85,7 +88,6 @@
 .hm-home-rating.rated svg{color:#ad7213}
 .hm-home-rating b{color:var(--hh-ink);font-weight:650}
 .hm-home-saves{font-variant-numeric:tabular-nums}
-.hm-home-no-photo{color:#627385;font-size:12px;line-height:1.4}
 .hm-home-favorite{
   position:absolute;right:3px;top:3px;display:grid;place-items:center;isolation:isolate;
   width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;
@@ -97,29 +99,18 @@
 }
 .hm-home-favorite.active{color:#b93853}
 .hm-home-favorite:disabled{opacity:.65}
-/* Mixed galleries render missing-photo entries as honest, short text
-   entries, independently sized; never reserve a photo-sized blank area. */
-.hm-home-place--gallery.is-text-only{
-  border-top:1px solid #dce5ee;padding-top:8px;
-  display:flex;flex-direction:column
-}
-.hm-home-place--gallery.is-text-only .hm-home-place-body{padding:0 1px}
-.hm-home-place--gallery.is-text-only .hm-home-favorite{
-  position:static;align-self:flex-end;margin-top:0
-}
-.hm-home-place--gallery.is-text-only .hm-home-favorite::before,
 .hm-home-place--list .hm-home-favorite::before{background:transparent;box-shadow:none}
-/* The guide has a lead image and compact, naturally flowing list entries.
-   Without a supplied image it is simply a list. */
+/* Keep a separate list column, so a tall square lead image never forces
+   artificial spacing between short supporting rows. */
 .hm-home-local-guide{
-  display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0;
-  align-items:start;border-top:1px solid #dce5ee
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0;align-items:start
 }
 .hm-home-local-guide.has-feature{
-  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:24px;border-top:0
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:24px
 }
-.hm-home-place--feature{grid-column:1;grid-row:1 / span var(--hm-local-rows,1)}
-.hm-home-place--feature .hm-home-cover{aspect-ratio:16/9;border-radius:13px}
+.hm-home-local-guide.is-single{max-width:560px}
+.hm-home-local-list{display:grid;align-content:start;min-width:0;gap:0}
+.hm-home-place--feature .hm-home-cover{aspect-ratio:1/1}
 .hm-home-place--feature .hm-home-place-name{font-size:22px;line-height:1.25}
 .hm-home-place--feature .hm-home-place-body{padding:10px 0 0}
 .hm-home-place--list{
@@ -127,9 +118,7 @@
   align-items:center;gap:11px;min-width:0;min-height:64px;padding:11px 0;
   border-bottom:1px solid #dce5ee;border-radius:0
 }
-.hm-home-local-guide.has-feature .hm-home-place--list{grid-column:2}
-.hm-home-place--list.is-text-only{grid-template-columns:minmax(0,1fr) 44px}
-.hm-home-place--list .hm-home-cover{aspect-ratio:1;border-radius:8px}
+.hm-home-place--list .hm-home-cover{aspect-ratio:1/1}
 .hm-home-place--list .hm-home-place-body{padding:0}
 .hm-home-place--list .hm-home-place-name{font-size:16px;line-height:1.3}
 .hm-home-place--list .hm-home-address{margin-top:3px;font-size:13px}
@@ -206,12 +195,10 @@
   .hm-home-place-meta{font-size:12px}
   .hm-home-local-guide.has-feature{grid-template-columns:minmax(0,1fr);gap:0}
   .hm-home-local-guide.has-feature .hm-home-place--feature{
-    grid-column:1;grid-row:auto;margin-bottom:11px;padding-bottom:13px;border-bottom:1px solid #dce5ee
+    margin-bottom:11px;padding-bottom:13px;border-bottom:1px solid #dce5ee
   }
-  .hm-home-local-guide.has-feature .hm-home-place--list{grid-column:1}
   .hm-home-place--feature .hm-home-place-name{font-size:20px}
   .hm-home-place--list{grid-template-columns:68px minmax(0,1fr) 44px;gap:9px;padding:10px 0}
-  .hm-home-place--list.is-text-only{grid-template-columns:minmax(0,1fr) 44px}
   .hm-home-community{grid-template-columns:minmax(0,1fr);padding:9px;gap:7px;border-radius:16px}
   .hm-home-community-intro{padding:13px}
   .hm-home-leaders{padding:4px 7px 8px}
@@ -222,7 +209,6 @@
   .hm-home-quick-link b{font-size:12px}
   .hm-home-address{font-size:12px}
   .hm-home-place--list{grid-template-columns:60px minmax(0,1fr) 44px;gap:7px}
-  .hm-home-place--list.is-text-only{grid-template-columns:minmax(0,1fr) 44px}
   .hm-home-place--list .hm-home-place-name{font-size:15px}
 }
 /* Only the leaderboard uses this compact program strip/intro. */
