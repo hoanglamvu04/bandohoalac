@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getAdminHousing, patchAdminHousing } from '../controllers/adminHousing.controller.js';
+import {previewHousingImportAdmin,commitHousingImportAdmin} from '../controllers/adminHousingImport.controller.js';
 import { searchContactsAdmin,getContactAdmin,createContactAdmin,patchContactAdmin,searchAssetsAdmin,getAssetAdmin,linkContactAdmin,updateInventoryAdmin } from '../controllers/adminHousingOps.controller.js';
 import rateLimit from 'express-rate-limit';
 import {
@@ -239,6 +240,9 @@ router.post('/photo-scanner/:id/reject', ctvStaff, requireCtvLevel(2), rejectPho
 // Dedicated ADMIN-only property catalog; router-wide 2FA applies.
 router.get('/housing', adminOnly, getAdminHousing);
 const housingOpsWriteLimiter=rateLimit({windowMs:60000,limit:30,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'housing-admin-ops-'+req.user.id});
+const housingImportLimiter=rateLimit({windowMs:60000,limit:8,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'housing-import-'+req.user.id});
+router.post('/housing/import/preview',adminOnly,housingImportLimiter,previewHousingImportAdmin);
+router.post('/housing/import/commit',adminOnly,housingImportLimiter,commitHousingImportAdmin);
 router.post('/housing/contacts/search',adminOnly,searchContactsAdmin);
 router.post('/housing/contacts',adminOnly,housingOpsWriteLimiter,createContactAdmin);
 router.get('/housing/contacts/:id',adminOnly,getContactAdmin);
