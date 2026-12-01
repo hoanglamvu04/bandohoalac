@@ -725,7 +725,7 @@ function stripHousingIntent(value) {
     .trim();
 }
 
-export default function MapPage() {
+export default function MapPage({ routeDestination, setRouteDestination }) {
   const location = useLocation();
   const [mobileViewport, setMobileViewport] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
@@ -829,7 +829,8 @@ export default function MapPage() {
   const [statusConfirming, setStatusConfirming] = useState(false);
   const [statusRefreshKey, setStatusRefreshKey] = useState(0);
 
-  const [routeDestination, setRouteDestination] = useState(null);
+  const routeRequestRef = useRef(0);
+  useEffect(() => () => { routeRequestRef.current++; }, []);
   const [routeData, setRouteData] = useState(null);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState('');
@@ -1040,8 +1041,7 @@ export default function MapPage() {
         const loaded = mergeUniquePlaces(results.filter((place) => place?.id));
         setTripStops(loaded);
         setTripRouteData(null);
-        setRouteData(null);
-        setRouteDestination(null);
+        resetDirections();
         setTripError('');
         setTripPlannerOpen(true);
 
@@ -2939,6 +2939,7 @@ export default function MapPage() {
     if (!place || !Number.isFinite(Number(place.lat)) ||
         !Number.isFinite(Number(place.lng))) return;
 
+    if (routeDestination) resetDirections();
     // A result may be outside the previous viewport and its map layer may
     // not have been loaded. Pin it into the existing progressive POI source.
     setPlaces((current) => mergeProgressivePlaces(current, [place]));
@@ -2961,6 +2962,11 @@ export default function MapPage() {
 
   function togglePlaceSelection(place) {
     if (!place) return;
+
+    // Keep an active route while tapping map markers. Selecting explicitly
+    // from the open list may switch to a new place, without stacking cards.
+    if (routeDestination && !leftOpen) return;
+    if (routeDestination) resetDirections();
 
     // With the planner open, selecting a marker or list row adds it directly
     // to the itinerary instead of opening a detail inspector behind the panel.
@@ -3124,8 +3130,7 @@ export default function MapPage() {
     setSelectedId(null);
     setTripRouteData(null);
     setTripError('');
-    setRouteData(null);
-    setRouteDestination(null);
+    resetDirections();
     setTripPlannerOpen(true);
     showToast('Đã thêm ' + (place.name || 'địa điểm') + ' vào HOLA Trip.', 'success');
   }
@@ -3161,8 +3166,7 @@ export default function MapPage() {
     setTripLoading(true);
     setTripError('');
     setTripPlannerOpen(true);
-    setRouteDestination(null);
-    setRouteData(null);
+    resetDirections();
 
     try {
       const route = await getTripDirections({
@@ -3234,10 +3238,18 @@ export default function MapPage() {
       });
     }
 
+    const requestId = ++routeRequestRef.current;
     setTripRouteData(null);
     setTripPlannerOpen(false);
     setSelectedId(place.id);
     syncDiscoveryParams({ place: place.id });
+    setSelectedStatusFeature(null);
+    setFilterMenuOpen(false);
+    setMobileLayersOpen(false);
+    setCollectionPickerOpen(false);
+    if (isMobileMapViewport()) setLeftOpen(false);
+    window.dispatchEvent(new Event('hola-map-pin-clear'));
+    setRouteData(null);
     setRouteDestination(place);
     setRouteLoading(true);
     setRouteError('');
@@ -3259,6 +3271,7 @@ export default function MapPage() {
             targetAccuracy: 50
           });
 
+      if (requestId !== routeRequestRef.current) return;
       setUserLocation(origin);
 
       const route = await getDirections({
@@ -3269,19 +3282,30 @@ export default function MapPage() {
         profile: 'driving'
       });
 
-      setRouteData(route);
+      if (requestId === routeRequestRef.current) setRouteData(route);
     } catch (error) {
+      if (requestId !== routeRequestRef.current) return;
       setRouteData(null);
       setRouteError(error.message || 'Không tính được tuyến đường.');
     } finally {
-      setRouteLoading(false);
+      if (requestId === routeRequestRef.current) setRouteLoading(false);
     }
   }
 
-  function clearRoute() {
+  function resetDirections() {
+    routeRequestRef.current++;
     setRouteData(null);
     setRouteDestination(null);
     setRouteError('');
+    setRouteLoading(false);
+  }
+
+  function clearRoute() {
+    resetDirections();
+    setSelectedId(null);
+    setSelectedStatusFeature(null);
+    syncDiscoveryParams({ place: null });
+    window.dispatchEvent(new Event('hola-map-pin-clear'));
   }
 
   const googleDirectionsUrl = routeDestination && userLocation
@@ -3311,7 +3335,7 @@ export default function MapPage() {
         hoveredPlaceId={hoveredPlaceId}
         onSelectPlace={togglePlaceSelection}
         onHoverPlace={setHoveredPlaceId}
-        onSelectStatusFeature={setSelectedStatusFeature}
+        onSelectStatusFeature={feature => { if (!routeDestination) setSelectedStatusFeature(feature); }}
         onUserLocation={setUserLocation}
         userLocation={userLocation}
         route={tripRouteData || routeData}
@@ -3397,8 +3421,8 @@ export default function MapPage() {
             setTripPlannerOpen(next);
             if (next) {
               setSelectedId(null);
-              setRouteDestination(null);
-              setRouteData(null);
+              resetDirections();
+              syncDiscoveryParams({ place: null });
             }
           }}
           aria-expanded={tripPlannerOpen}
@@ -3849,7 +3873,7 @@ export default function MapPage() {
         </Link>
       </header>
 
-      {selectedStatusFeature && (
+      {selectedStatusFeature && !routeDestination && (
         <aside className="hm-live-status-card">
           <button
             className="hm-live-status-close"
@@ -4674,15 +4698,15 @@ export default function MapPage() {
         onClear={clearTrip}
       />
 
-      {routeDestination && (
-        <aside className="hm-route-panel">
+      {routeDestination && !(mobileV10 && (leftOpen || mobileLayersOpen || filterMenuOpen || reportOpen || collectionPickerOpen)) && (
+        <aside className="hm-route-panel hm-route-panel-v16" aria-label="Tuyến đường đến địa điểm">
           <div className="hm-route-head">
             <span className="hm-route-icon"><Route size={20} /></span>
             <div>
               <small>HOLA ROUTING</small>
               <h2>{routeDestination.name}</h2>
             </div>
-            <button type="button" onClick={clearRoute}><X size={17} /></button>
+            <button type="button" onClick={clearRoute} aria-label="Đóng chỉ đường"><X size={17} /></button>
           </div>
 
           {routeLoading && <div className="hm-route-state">Đang tính tuyến đường nội bộ…</div>}
@@ -4711,17 +4735,18 @@ export default function MapPage() {
               )}
 
               <RouteNearbyPlaces route={routeData}/>
-              <div className="hm-route-source">
-                <span>ENGINE</span>
-                <b>{routeData.provider || 'OSRM'}</b>
-                <small>Routing riêng của Hola Maps</small>
-              </div>
-
               <div className="hm-route-actions">
                 <a href={googleDirectionsUrl} target="_blank" rel="noreferrer">
                   <ExternalLink size={16} /> Mở tiếp bằng Google Maps
                 </a>
               </div>
+              <details className="hm-route-provider-details">
+                <summary>Nguồn chỉ đường</summary>
+                <div className="hm-route-source">
+                  <span>ENGINE</span><b>{routeData.provider || 'OSRM'}</b>
+                  <small>Routing riêng của Hola Maps</small>
+                </div>
+              </details>
             </>
           )}
         </aside>

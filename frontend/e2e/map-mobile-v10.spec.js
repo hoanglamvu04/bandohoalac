@@ -13,6 +13,7 @@ async function mock(page, signedIn=false) {
     const path=new URL(r.request().url()).pathname;
     if(path==='/api/auth/refresh') return r.fulfill(signedIn?{json:{token:'mobile-test-token',user:{id:7,name:'QA',email:'qa@example.invalid',role:'USER'}}}:{status:401,json:{}});
     if(path==='/api/places/9201') return r.fulfill({json:place});
+    if(path==='/api/directions') return r.fulfill({json:{provider:'OSRM',distanceMeters:4200,durationSeconds:240,geometry:{type:'LineString',coordinates:[[105.52,21.01],[105.52522,21.01354]]},hazards:[]}});
     if(path==='/api/places/bounds'||path==='/api/places') return r.fulfill({json:{items:[place],total:1,hasMore:false}});
     if(path.startsWith('/api/map-layers')) return r.fulfill({json:{type:'FeatureCollection',features:[]}});
     return r.fulfill({json:{items:[],total:0,ok:true}});
@@ -602,5 +603,42 @@ for(const [width,height] of [[320,568],[390,844],[430,932],[1440,900]]){
     await expect(menu.locator('.nav-notification-head')).toBeInViewport({ratio:1});
     await bell.click();
     await expect(menu).toHaveCount(0);
+  });
+}
+
+for(const width of [320,390,430]){
+  test('V16 routing is the only foreground card and respects the safe viewport at '+width,async({page,context})=>{
+    await page.setViewportSize({width,height:844});
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({latitude:21.01,longitude:105.52,accuracy:15});
+    await mock(page);
+    await page.goto('/map?place=9201');
+    const card=page.locator('.hm-place-inspector.hm-inspector-v9');
+    await expect(card).toBeVisible();
+    await card.getByRole('button',{name:'Chỉ đường',exact:true}).click();
+    const panel=page.getByRole('complementary',{name:'Tuyến đường đến địa điểm'});
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.hm-route-metrics')).toBeVisible({timeout:15000});
+    const overlays=page.locator('.hm-map-preview-card,.hm-mobile-place-fallback,.hm-pin-card,.hm-place-inspector.discovery-v3,.hm-live-status-card');
+    await expect(overlays).toHaveCount(0);
+    await page.evaluate(()=>{
+      window.dispatchEvent(new CustomEvent('hola-map-pin',{detail:{lat:21.02,lng:105.56,title:'Điểm thử nghiệm'}}));
+    });
+    await expect(overlays).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    const r=await panel.boundingBox(),nav=await page.locator('.bottom-nav').boundingBox(),chips=await page.locator('.hm-discovery-filters').boundingBox();
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.x+r.width).toBeLessThanOrEqual(width+1);
+    expect(r.y).toBeGreaterThanOrEqual(chips.y+chips.height-1);
+    expect(r.y+r.height).toBeLessThanOrEqual(nav.y+1);
+    const close=panel.getByRole('button',{name:'Đóng chỉ đường'});
+    await expect(close).toBeVisible();
+    expect(await close.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+    await close.click();
+    await expect(panel).toHaveCount(0);
+    await expect(page).not.toHaveURL(/place=9201/);
+    await expect(overlays).toHaveCount(0);
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('hola-map-pin',{detail:{lat:21.02,lng:105.56,title:'Điểm thử nghiệm'}})));
+    await expect(page.locator('.hm-pin-card')).toBeVisible();
   });
 }

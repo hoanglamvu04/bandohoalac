@@ -1,0 +1,38 @@
+/* HOLA routing V16: one foreground map surface, with measured mobile bounds.
+   Do not change global map/viewport geometry or geolocation permissions. */
+.map-discovery-v1.hm-routing-active .hm-route-panel-v16 {
+  box-sizing:border-box;min-width:0;max-width:calc(100% - 20px);
+  max-height:min(70dvh,560px);overflow:auto;overscroll-behavior:contain;
+  background:#fff;color:#142e53;border:1px solid #dce6f1;border-radius:14px;
+  padding:12px;box-shadow:0 10px 32px #142e5324;
+}
+.hm-route-panel-v16 .hm-route-head{grid-template-columns:36px minmax(0,1fr) 44px;gap:8px;position:sticky;top:0;background:#fff;z-index:1}
+.hm-route-panel-v16 .hm-route-icon{width:36px;height:36px;background:#eaf3ff;color:#1467d5;border-radius:10px}
+.hm-route-panel-v16 .hm-route-head small{font-size:11px;letter-spacing:.04em;color:#526780}
+.hm-route-panel-v16 .hm-route-head h2{font-size:15px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;margin:2px 0}
+.hm-route-panel-v16 .hm-route-head button{width:44px;height:44px;background:#f2f6fa;color:#315777}
+.hm-route-panel-v16 .hm-route-metrics{margin-top:8px;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hm-route-panel-v16 .hm-route-metrics span{padding:9px;background:#f0f5fb;min-width:0}
+.hm-route-panel-v16 .hm-route-metrics svg{color:#1467d5}
+.hm-route-panel-v16 .hm-route-metrics b{font-size:16px}
+.hm-route-panel-v16 .hm-route-metrics small{font-size:12px;color:#526780}
+.hm-route-panel-v16 :is(.hm-route-state,.hm-route-error){font-size:13px;line-height:1.4}
+.hm-route-panel-v16 .hm-route-actions{margin-top:8px}
+.hm-route-panel-v16 .hm-route-actions a{min-height:44px;background:#1467d5;font-size:13px;font-weight:650;text-align:center;padding:6px 8px}
+.hm-route-panel-v16 .hm-route-provider-details{margin-top:6px;font-size:12px;color:#526780}
+.hm-route-panel-v16 .hm-route-provider-details summary{min-height:36px;display:list-item;padding:8px 0;box-sizing:border-box;cursor:pointer}
+.hm-route-panel-v16 .hm-route-source{margin:2px 0 0;padding:8px}
+.hm-route-panel-v16 .hm-spatial-panel{min-width:0;margin:8px 0 0;overflow-wrap:anywhere}
+.hm-route-panel-v16 .hm-spatial-panel :is(select,button){max-width:100%;min-width:0}
+@media(max-width:760px){
+  body.public-map-v10 .map-ui-v8.hm-routing-active .hm-workspace .hm-route-panel-v16{
+    position:fixed!important;top:auto!important;left:9px!important;right:9px!important;
+    bottom:calc(var(--app-safe-bottom,64px) + 8px)!important;width:auto!important;max-width:none!important;
+    max-height:min(58dvh,max(0px,calc(var(--app-layout-height,100dvh) - var(--app-safe-top,56px) - var(--app-safe-bottom,64px) - 126px)))!important;
+    z-index:1060!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden;
+  }
+  /* The dedicated GPS chip stays available outside routing. During routing
+     the route's origin is already established; avoid floating over its actions. */
+  body.public-map-v10 .map-ui-v8.hm-routing-active:has(.hm-route-panel-v16) .hm-mobile-location-slot,
+  body.public-map-v10 .map-ui-v8.hm-routing-active:has(.hm-route-panel-v16) .hm-location-notice{display:none!important}
+}
