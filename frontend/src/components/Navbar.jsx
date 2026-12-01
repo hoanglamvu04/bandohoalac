@@ -302,6 +302,10 @@ export default function Navbar() {
           <ShieldCheck size={16} />
           Bảo mật tài khoản
         </Link>
+        <Link to="/quyen-rieng-tu" onClick={() => setMobileAccountOpen(false)}>
+          <ShieldCheck size={16} />
+          Quyền riêng tư
+        </Link>
         <Link to="/verify" onClick={() => setMobileAccountOpen(false)}>
           <BadgeCheck size={16} />
           Xác minh cộng đồng
@@ -455,6 +459,7 @@ export default function Navbar() {
                   {label}
                 </NavLink>
               ))}
+              <NavLink to="/quyen-rieng-tu" className="nav-more-option" onClick={() => setMoreMenuOpen(false)}>Quyền riêng tư</NavLink>
             </div>
           )}
         </div>

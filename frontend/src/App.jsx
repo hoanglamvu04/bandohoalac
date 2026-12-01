@@ -230,12 +230,12 @@ export default function App() {
         isPartnerScannerRoute ? 'partner-scanner-app-main' : ''
       ].filter(Boolean).join(' ')}>
         <Outlet />
+        {!isPartnerScannerRoute && !isEmbedRoute && <XHubAnalyticsConsent showSettings={location.pathname === '/quyen-rieng-tu'} />}
       </main>
 
       {!isMapRoute && !isPartnerScannerRoute && !isEmbedRoute && !isProfileRoute && !isAccountToolRoute && <Footer />}
       {!isPartnerScannerRoute && !isEmbedRoute && <BottomNav />}
       {isSmartNavRoute && <button type="button" className="smart-nav-reveal" onClick={revealNavigation} aria-label="Hiện menu điều hướng"><ChevronUp size={18} aria-hidden="true"/>Điều hướng</button>}
-      {!isPartnerScannerRoute && !isEmbedRoute && <XHubAnalyticsConsent compactByDefault={isMapRoute} />}
     </div>
   );
 }
