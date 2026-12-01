@@ -64,8 +64,12 @@ for(const width of [320,390,430,1440]){
     await expect(badPhoto.locator('.hm-home-photo-count')).toHaveCount(0);
     await expect(home.getByText('Chưa đánh giá',{exact:true})).toHaveCount(0);
     const photo=await ratedCard.locator('.hm-home-cover').boundingBox();
-    expect(photo.width/photo.height).toBeGreaterThan(1.47);
-    expect(photo.width/photo.height).toBeLessThan(1.53);
+    // V14.6: 5:4 cover is 20% taller than 3:2 at the same width.
+    expect(photo.width/photo.height).toBeGreaterThan(1.22);
+    expect(photo.width/photo.height).toBeLessThan(1.28);
+    const imageBox=await ratedCard.locator('.hm-home-cover img').boundingBox();
+    expect(Math.abs(imageBox.height-photo.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(imageBox.width-photo.width)).toBeLessThanOrEqual(1);
     const ratingBox=await ratedCard.locator('.hm-home-rating-overlay').boundingBox();
     const heartBox=await ratedCard.getByRole('button',{name:'Lưu địa điểm'}).boundingBox();
     expect(ratingBox.x+ratingBox.width).toBeLessThanOrEqual(heartBox.x+1);
