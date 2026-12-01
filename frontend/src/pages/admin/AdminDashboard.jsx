@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowRight,
   BadgePercent,
+  Building2,
   ClipboardList,
   Code2,
   Database,
@@ -78,6 +79,13 @@ const moderatorModules = [
 ];
 
 const adminModules = [
+  {
+    to: '/admin/housing',
+    title: 'Quản lý bất động sản',
+    description: 'Nhập tin bán/cho thuê, theo dõi, sửa giá và quản lý trạng thái.',
+    icon: Building2,
+    tone: 'blue'
+  },
   {
     to: '/admin/soft-launch',
     title: 'Soft Launch · Phản hồi',

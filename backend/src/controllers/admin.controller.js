@@ -7,11 +7,15 @@ import { invalidatePlaceBoundsCache } from '../services/place.service.js';
 import { findNearbyPropertyCandidates, scanPendingPropertyRiskQueue } from '../services/realEstateDuplicates.service.js';
 
 export const getContributions = asyncHandler(async (req, res) => {
-  const { status, limit, offset } = req.query;
+  const { status, limit, offset, propertyOnly } = req.query;
+  if (propertyOnly !== undefined && propertyOnly !== '1') throw new AppError('Bộ lọc không hợp lệ.', 400);
+  if (propertyOnly === '1' && !['ADMIN','MODERATOR'].includes(req.user.role)) throw new AppError('Không có quyền xem hàng chờ bất động sản.', 403);
+  if (propertyOnly === '1') res.set('Cache-Control','private, no-store');
   const items = await listContributions({
     status,
+    propertyOnly: propertyOnly === '1',
     limit: Number(limit) || 50,
-    offset: Number(offset) || 0
+    offset: propertyOnly === '1' ? Math.min(Math.max(Number(offset) || 0,0),10000) : Number(offset) || 0
   });
   res.json({
     items: ['ADMIN', 'MODERATOR'].includes(req.user.role)

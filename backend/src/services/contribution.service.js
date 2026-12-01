@@ -266,13 +266,15 @@ export async function listContributionsByUser(userId, { limit = 50, offset = 0 }
   return rows.map(mapRow);
 }
 
-export async function listContributions({ status, limit = 50, offset = 0 } = {}) {
+const PROPERTY_CONTRIBUTION_FILTER = "(pc.slug='bat-dong-san' OR ct.payload->'place'->>'categorySlug'='bat-dong-san' OR ct.payload #> '{place,realEstate}' IS NOT NULL OR ct.payload #> '{place,realEstatePriceVnd}' IS NOT NULL)";
+
+export async function listContributions({ status, limit = 50, offset = 0, propertyOnly = false } = {}, db = pool) {
   const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
   const safeOffset = Math.max(Number(offset) || 0, 0);
 
-  if (status === 'PENDING') {
+  if (status === 'PENDING' && !propertyOnly) {
     const candidateLimit = Math.min(Math.max((safeLimit + safeOffset) * 4, 100), 500);
-    const { rows } = await pool.query(
+    const { rows } = await db.query(
       `${LIST_SELECT}
        WHERE ct.status = $1
        ORDER BY ct.created_at ASC
@@ -292,9 +294,11 @@ export async function listContributions({ status, limit = 50, offset = 0 } = {})
     params.push(status);
     where = `WHERE ct.status = $${params.length}`;
   }
+  // Filter before pagination; preserve legacy general pending priority behavior.
+  if (propertyOnly) where += (where ? ' AND ' : 'WHERE ') + PROPERTY_CONTRIBUTION_FILTER;
   params.push(safeLimit, safeOffset);
-  const { rows } = await pool.query(
-    `${LIST_SELECT} ${where} ORDER BY ct.risk_score DESC, ct.created_at ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+  const { rows } = await db.query(
+    `${LIST_SELECT} ${where} ORDER BY ct.risk_score DESC, ct.created_at ASC, ct.id ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params
   );
   return rows.map(mapRow);
