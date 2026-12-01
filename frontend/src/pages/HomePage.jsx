@@ -89,29 +89,22 @@ function initials(name = '') {
     .toUpperCase() || 'HM';
 }
 
-const EDITORIAL_LIST_LIMIT = 4;
-
-// Only existing public image URLs are used. A failed URL can fall back to
-// another supplied photo; it never becomes a fabricated illustration.
-function placeCover(place, failedCovers) {
-  const candidates = [
-    ...(Array.isArray(place.cardImages) ? place.cardImages : []),
-    ...(Array.isArray(place.thumbnails) ? place.thumbnails : []),
-    ...(Array.isArray(place.images) ? place.images : []),
-    place.image
-  ];
-  return candidates.find(url => typeof url === 'string' && url.trim() && !failedCovers.has(url)) || null;
-}
-
-function FeaturedPlaceCard({ place, cover, variant, onCoverError, initialFavorite = false, onFavoriteChange }) {
+function FeaturedPlaceCard({ place, initialFavorite = false }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const [favorite, setFavorite] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
+  const [failedCover, setFailedCover] = useState(null);
+  const cover =
+    place.cardImages?.[0] ||
+    place.thumbnails?.[0] ||
+    place.images?.[0] ||
+    place.image ||
+    null;
   const detailHref = place.slug ? '/dia-diem/' + encodeURIComponent(place.slug) : '/place/' + place.id;
   const canFavorite = true;
   const reviewCount = Math.max(0, Number(place.reviews || place.ratingCount || 0) || 0);
-  const saveCount = Math.max(0, Number(place.favoriteCount || 0) || 0);
+  const hasCover = Boolean(cover && failedCover !== cover);
 
   useEffect(() => {
     setFavorite(Boolean(user && canFavorite && initialFavorite));
@@ -134,7 +127,6 @@ function FeaturedPlaceCard({ place, cover, variant, onCoverError, initialFavorit
         ? await removeFavorite(place.id)
         : await addFavorite(place.id);
       setFavorite(Boolean(data?.favorite));
-      onFavoriteChange(place.id, Boolean(data?.favorite));
       showToast(data?.favorite ? 'Đã lưu địa điểm.' : 'Đã bỏ lưu địa điểm.', 'success');
     } catch (error) {
       showToast(error.message, 'error');
@@ -144,86 +136,42 @@ function FeaturedPlaceCard({ place, cover, variant, onCoverError, initialFavorit
   }
 
   return (
-    <article className={'hm-home-place hm-home-place--'+variant} data-place-id={place.id}>
-      <div className="hm-home-cover">
+    <article className="hm-home-place">
+      <div className={'hm-home-cover' + (hasCover ? ' has-photo' : ' no-photo')}>
         <Link className="hm-home-cover-link" to={detailHref} aria-label={'Xem chi tiết ' + (place.name || 'địa điểm')}>
-          <img key={cover} src={cover} alt={place.name || 'Ảnh địa điểm'} loading="lazy" decoding="async" onError={()=>onCoverError(cover)}/>
+          {hasCover ? (
+            <img src={cover} alt={place.name || 'Ảnh địa điểm'} loading="lazy" decoding="async" onError={()=>setFailedCover(cover)}/>
+          ) : (
+            <div className="hm-home-no-photo" aria-label="Địa điểm chưa có ảnh thực tế">
+              <Camera size={17} aria-hidden="true"/>
+              <span>Chưa có ảnh</span>
+            </div>
+          )}
         </Link>
+        <button
+          className={favorite ? 'hm-home-favorite active' : 'hm-home-favorite'}
+          type="button"
+          aria-label={favorite ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm'}
+          aria-pressed={favorite}
+          onClick={toggleFavorite}
+          disabled={favoriteBusy}
+        >
+          <Heart size={18} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/>
+        </button>
       </div>
       <div className="hm-home-place-body">
         <Link to={detailHref} className="hm-home-place-name" title={place.name}>{place.name}</Link>
-        <div className="hm-home-address"><span>{place.address || 'Chưa cập nhật địa chỉ'}</span></div>
+        <div className="hm-home-address"><MapPin size={14} aria-hidden="true"/><span>{place.address || 'Chưa cập nhật địa chỉ'}</span></div>
         <div className="hm-home-place-meta">
-          {reviewCount > 0 ? <span className="hm-home-rating rated">
-            <Star size={13} aria-hidden="true" fill="currentColor"/>
-            <b>{Number(place.rating || 0).toFixed(1)}</b><span>({reviewCount})</span>
-          </span> : <span className="hm-home-rating">Chưa đánh giá</span>}
-          {saveCount > 0 && <span className="hm-home-saves" aria-label={saveCount + ' lượt lưu'}><Heart size={13} aria-hidden="true"/>{saveCount}</span>}
+          <span className={'hm-home-rating' + (reviewCount ? ' rated' : '')}>
+            <Star size={13} aria-hidden="true" fill={reviewCount ? 'currentColor' : 'none'}/>
+            {reviewCount > 0 ? <><b>{Number(place.rating || 0).toFixed(1)}</b><span>({reviewCount})</span></> : <span>Chưa đánh giá</span>}
+          </span>
+          <span className="hm-home-saves" aria-label={Number(place.favoriteCount || 0) + ' lượt lưu'}><Heart size={14} aria-hidden="true"/>{Number(place.favoriteCount || 0)}</span>
         </div>
       </div>
-      <button
-        className={favorite ? 'hm-home-favorite active' : 'hm-home-favorite'}
-        type="button"
-        aria-label={favorite ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm'}
-        aria-pressed={favorite}
-        onClick={toggleFavorite}
-        disabled={favoriteBusy}
-      >
-        <Heart size={18} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/>
-      </button>
     </article>
   );
-}
-
-// Both layouts consume photo-bearing entries only. Alternation is assigned
-// after filtering the visible sections, rather than fixed per category.
-function HomePlaceSection({section, layout, failedCovers, onCoverError, favoriteIds, onFavoriteChange, scrollCategoryRow}) {
-  const [expanded,setExpanded] = useState(false);
-  const meta = categoryMeta(section.category);
-  const CategoryIcon = meta.icon;
-  const slug = section.category.slug;
-  const title = section.category.name || 'Địa điểm';
-  const items = section.items;
-  const gallery = layout === 'gallery';
-  const featured = items[0];
-  const secondary = items.slice(1);
-  const shown = expanded ? secondary : secondary.slice(0,EDITORIAL_LIST_LIMIT);
-  const remaining = Math.max(0,secondary.length-EDITORIAL_LIST_LIMIT);
-  const regionId = 'home-category-'+slug;
-  const renderCard = (place,variant) => <FeaturedPlaceCard key={place.id} place={place}
-    cover={placeCover(place,failedCovers)} variant={variant}
-    initialFavorite={favoriteIds.has(String(place.id))}
-    onFavoriteChange={onFavoriteChange} onCoverError={onCoverError}/>;
-
-  return <section className="hm-home-rail-section" data-layout={layout} aria-labelledby={'hm-home-title-'+slug}>
-    <div className="hm-home-rail-head">
-      <div className="hm-home-rail-title">
-        <span className={'hm-home-rail-icon '+meta.tone}><CategoryIcon size={21} aria-hidden="true"/></span>
-        <div><h3 id={'hm-home-title-'+slug}>{title}</h3><p>{Number(section.category.totalCount || items.length || 0)} địa điểm</p></div>
-      </div>
-      <div className="hm-home-rail-actions">
-        {gallery && items.length>1 && <>
-          <button type="button" className="hm-home-rail-prev" aria-label={'Lùi danh mục '+title} onClick={()=>scrollCategoryRow(slug,-1)}><ChevronLeft size={19} aria-hidden="true"/></button>
-          <button type="button" className="hm-home-rail-next" aria-label={'Xem thêm danh mục '+title} onClick={()=>scrollCategoryRow(slug,1)}><ChevronRight size={19} aria-hidden="true"/></button>
-        </>}
-        <Link className="hm-home-text-link" to={'/map?category='+encodeURIComponent(slug)}>Xem tất cả <ArrowRight size={15} aria-hidden="true"/></Link>
-      </div>
-    </div>
-    {gallery ? <div className="hm-home-rail" id={regionId} role="region" aria-label={'Danh sách '+title} tabIndex={0}>
-      {items.map(place=>renderCard(place,'gallery'))}
-    </div> : <>
-      <div className={'hm-home-local-guide'+(secondary.length?' has-feature':' is-single')} id={regionId} role="region" aria-label={'Danh sách '+title}>
-        {renderCard(featured,'feature')}
-        {secondary.length>0 && <div className="hm-home-local-list">
-          {shown.map(place=>renderCard(place,'list'))}
-        </div>}
-      </div>
-      {remaining>0 && <button type="button" className="hm-home-more" aria-expanded={expanded} aria-controls={regionId} onClick={()=>setExpanded(value=>!value)}>
-        {expanded?'Thu gọn':'Xem thêm '+remaining+' địa điểm'}
-        <ChevronRight size={17} aria-hidden="true"/>
-      </button>}
-    </>}
-  </section>;
 }
 
 export default function HomePage() {
@@ -233,7 +181,6 @@ export default function HomePage() {
   const [sectionsFailed, setSectionsFailed] = useState(false);
   const [leadersFailed, setLeadersFailed] = useState(false);
   const [sections, setSections] = useState([]);
-  const [failedCovers,setFailedCovers] = useState(()=>new Set());
   const [leaders, setLeaders] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
@@ -295,10 +242,7 @@ export default function HomePage() {
 
   const displaySections = useMemo(
     () => sections
-      .filter(section=>CATEGORY_ORDER.includes(section?.category?.slug))
-      .map(section=>({...section,items:(Array.isArray(section.items)?section.items:[])
-        .filter(place=>placeCover(place,failedCovers))}))
-      .filter(section=>section.items.length>0)
+      .filter((section) => CATEGORY_ORDER.includes(section?.category?.slug))
       .sort((a, b) => {
       const aIndex = CATEGORY_ORDER.indexOf(a?.category?.slug);
       const bIndex = CATEGORY_ORDER.indexOf(b?.category?.slug);
@@ -311,7 +255,7 @@ export default function HomePage() {
         'vi'
       );
     }),
-    [sections,failedCovers]
+    [sections]
   );
 
   const displayLeaders = useMemo(
@@ -330,18 +274,6 @@ export default function HomePage() {
   }
 
 
-
-  function failCover(url) {
-    setFailedCovers(previous=>previous.has(url)?previous:new Set([...previous,url]));
-  }
-
-  function updateFavorite(id, saved) {
-    setFavoriteIds(previous=>{
-      const next = new Set(previous);
-      if(saved) next.add(String(id)); else next.delete(String(id));
-      return next;
-    });
-  }
 
   function submitSearch(event) {
     event.preventDefault();
@@ -380,7 +312,7 @@ export default function HomePage() {
 
       <section className="hm-home-discovery" aria-labelledby="hm-home-discovery-title">
         <div className="hm-home-section-head">
-          <div><h2 id="hm-home-discovery-title">Khám phá địa điểm</h2><p>Gợi ý địa điểm theo từng danh mục.</p></div>
+          <div><h2 id="hm-home-discovery-title">Khám phá địa điểm</h2><p>Vuốt ngang để xem thêm trong từng danh mục.</p></div>
           <Link to="/map" className="hm-home-text-link"><Map size={17} aria-hidden="true"/> Bản đồ <ArrowRight size={15} aria-hidden="true"/></Link>
         </div>
         {loading && !displaySections.length ? (
@@ -389,16 +321,38 @@ export default function HomePage() {
           </div>
         ) : displaySections.length ? (
           <div className="hm-home-sections">
-            {displaySections.map((section,index)=><HomePlaceSection key={section.category.slug} section={section}
-              layout={index%2===0?'gallery':'editorial'} failedCovers={failedCovers} onCoverError={failCover}
-              favoriteIds={favoriteIds} onFavoriteChange={updateFavorite} scrollCategoryRow={scrollCategoryRow}/>)}
+            {displaySections.map((section) => {
+              const meta = categoryMeta(section.category);
+              const CategoryIcon = meta.icon;
+              const slug = section.category?.slug || 'other';
+              const title = section.category?.name || 'Địa điểm';
+              const items = Array.isArray(section.items) ? section.items : [];
+              return (
+                <section className="hm-home-rail-section" key={slug} aria-labelledby={'hm-home-title-'+slug}>
+                  <div className="hm-home-rail-head">
+                    <div className="hm-home-rail-title">
+                      <span className={'hm-home-rail-icon '+meta.tone}><CategoryIcon size={21} aria-hidden="true"/></span>
+                      <div><h3 id={'hm-home-title-'+slug}>{title}</h3><p>{Number(section.category?.totalCount || items.length || 0)} địa điểm</p></div>
+                    </div>
+                    <div className="hm-home-rail-actions">
+                      <button type="button" className="hm-home-rail-prev" aria-label={'Lùi danh mục '+title} onClick={()=>scrollCategoryRow(slug,-1)}><ChevronLeft size={19} aria-hidden="true"/></button>
+                      <button type="button" className="hm-home-rail-next" aria-label={'Xem thêm danh mục '+title} onClick={()=>scrollCategoryRow(slug,1)}><ChevronRight size={19} aria-hidden="true"/></button>
+                      <Link className="hm-home-text-link" to={'/map?category='+encodeURIComponent(slug)}>Xem tất cả <ArrowRight size={15} aria-hidden="true"/></Link>
+                    </div>
+                  </div>
+                  {items.length ? <div className="hm-home-rail" id={'home-category-'+slug} role="region" aria-label={'Danh sách '+title} tabIndex={0}>
+                    {items.map(place=><FeaturedPlaceCard place={place} initialFavorite={favoriteIds.has(String(place.id))} key={place.id}/>)}
+                  </div> : <div className="hm-home-empty"><MapPin size={24} aria-hidden="true"/><b>Chưa có địa điểm trong danh mục này</b><Link to="/contribute">Đóng góp địa điểm</Link></div>}
+                </section>
+              );
+            })}
           </div>
         ) : (
           <div className="hm-home-empty">
             <MapPin size={26} aria-hidden="true"/>
-            <b>{sectionsFailed ? 'Chưa tải được địa điểm' : 'Khám phá thêm trên bản đồ'}</b>
-            <p>{sectionsFailed ? 'Bạn có thể mở bản đồ hoặc thử tải lại trang.' : 'Tìm tất cả địa điểm theo danh mục trên bản đồ.'}</p>
-            <Link to="/map">Mở bản đồ <ArrowRight size={15} aria-hidden="true"/></Link>
+            <b>{sectionsFailed ? 'Chưa tải được địa điểm' : 'Chưa có địa điểm theo danh mục'}</b>
+            <p>{sectionsFailed ? 'Bạn có thể mở bản đồ hoặc thử tải lại trang.' : 'Các địa điểm đã duyệt sẽ xuất hiện tại đây.'}</p>
+            <Link to={sectionsFailed?'/map':'/contribute'}>{sectionsFailed?'Mở bản đồ':'Đóng góp địa điểm'} <ArrowRight size={15} aria-hidden="true"/></Link>
           </div>
         )}
       </section>
