@@ -1,6 +1,7 @@
 import { pool,withTransaction } from '../database/pool.js';
 import { AppError } from '../utils/AppError.js';
 import { invalidatePlaceBoundsCache } from './place.service.js';
+import { writeAuditLog } from './audit.service.js';
 import { roomTypesSchema } from '../validators/communityTools.validators.js';
 import { serviceId as id } from './partnerServices.service.js';
 
@@ -13,18 +14,19 @@ export function projectRoomTypes(input){
  const availableRooms=types.reduce((n,t)=>n+t.availableRooms,0);
  return {types,representative,totalRooms:types.reduce((n,t)=>n+t.totalRooms,0),availableRooms,availabilityStatus:availableRooms>0?'AVAILABLE':'FULL'};
 }
-const ROOM_OK="p.status='PUBLISHED' AND c.slug='bat-dong-san' AND h.listing_type='RENT' AND h.property_type IN ('HOUSE','APARTMENT') AND h.listing_status='ACTIVE' AND (h.expires_at IS NULL OR h.expires_at>NOW()) AND p.external_source IS NULL AND p.source IN ('USER','CTV') AND p.slug NOT LIKE 'demo-thach-that-%'";
-async function roomRow(client,place,lock=false){
+const ROOM_OK="p.status='PUBLISHED' AND c.slug='bat-dong-san' AND h.listing_type='RENT' AND h.property_type IN ('HOUSE','APARTMENT') AND h.listing_status='ACTIVE' AND (h.expires_at IS NULL OR h.expires_at>NOW()) AND p.external_source IS NULL AND p.slug NOT LIKE 'demo-thach-that-%'";
+async function roomRow(client,place,lock=false,allowAdminSource=false){
+ const source=allowAdminSource ? "p.source IN ('USER','CTV','ADMIN')" : "p.source IN ('USER','CTV')";
  const {rows:[row]}=await client.query(`SELECT p.id,p.created_by,p.name,h.room_types,h.room_catalog_version FROM places p
  JOIN categories c ON c.id=p.category_id JOIN housing_listings h ON h.place_id=p.id
- WHERE p.id=$1 AND ${ROOM_OK}${lock?' FOR UPDATE OF p,h':''}`,[id(place)]);
+ WHERE p.id=$1 AND ${ROOM_OK} AND ${source}${lock?' FOR UPDATE OF p,h':''}`,[id(place)]);
  if(!row)throw new AppError('Tin cho thuê không còn đủ điều kiện.',404);
  return row;
 }
 function owner(row,user){if(String(row.created_by)!==String(user))throw new AppError('Chỉ người đăng được quản lý loại phòng.',403);}
 function roomResponse(row){return {types:row.room_types||[],version:Number(row.room_catalog_version)};}
 function proposal(r){return {id:String(r.id),placeId:String(r.place_id),placeName:r.name,types:r.types,status:r.status,baseVersion:r.base_version,createdAt:r.created_at};}
-export async function publicRooms(place){const row=await roomRow(pool,place);return {types:roomResponse(row).types};}
+export async function publicRooms(place,db=pool){const row=await roomRow(db,place,false,true);return {types:roomResponse(row).types};}
 export async function ownRooms(place,user){
  const row=await roomRow(pool,place);owner(row,user);
  const {rows}=await pool.query("SELECT * FROM housing_room_catalog_proposals WHERE place_id=$1 AND user_id=$2 ORDER BY id DESC LIMIT 10",[id(place),user]);
@@ -50,6 +52,15 @@ export async function roomQueue(){
  const {rows}=await pool.query("SELECT q.*,p.name FROM housing_room_catalog_proposals q JOIN places p ON p.id=q.place_id WHERE q.status='PENDING' ORDER BY q.created_at,q.id LIMIT 100");
  return {items:rows.map(proposal)};
 }
+// Shared write projection; caller must hold canonical place + listing locks,
+// validate eligibility, and handle version/moderation before invoking.
+export async function applyReviewedRoomCatalog(client,placeId,types){
+ const x=projectRoomTypes(types),t=x.representative;
+ await client.query("UPDATE housing_listings SET room_types=$2::jsonb,room_catalog_version=room_catalog_version+1,monthly_rent=$3,deposit_amount=$4,area_m2=$5,total_rooms=$6,available_rooms=$7,availability_status=$8,last_confirmed_at=NOW(),expires_at=NOW()+INTERVAL '30 days',updated_at=NOW() WHERE place_id=$1",[placeId,JSON.stringify(x.types),t.monthlyRentVnd,t.depositVnd,t.areaM2,x.totalRooms,x.availableRooms,x.availabilityStatus]);
+ await client.query("UPDATE places SET price_level=$2,updated_at=NOW() WHERE id=$1",[placeId,'Từ '+new Intl.NumberFormat('vi-VN').format(t.monthlyRentVnd)+' đ/tháng']);
+ if(x.availableRooms===0)await client.query("UPDATE housing_viewing_requests SET status='CANCELLED',updated_at=NOW() WHERE place_id=$1 AND starts_at>NOW() AND status IN ('PENDING','ACCEPTED')",[placeId]);
+ return x;
+}
 export async function reviewRooms(request,actor,action){
  const result=await withTransaction(async client=>{
   const {rows:[ref]}=await client.query("SELECT place_id FROM housing_room_catalog_proposals WHERE id=$1",[id(request)]);
@@ -61,12 +72,10 @@ export async function reviewRooms(request,actor,action){
   if(action==='APPROVE'){
    owner(row,q.user_id);
    if(Number(row.room_catalog_version)!==q.base_version)throw new AppError('Yêu cầu cũ; từ chối và đề nghị gửi lại.',409);
-   const x=projectRoomTypes(q.types),t=x.representative;
-   await client.query("UPDATE housing_listings SET room_types=$2::jsonb,room_catalog_version=room_catalog_version+1,monthly_rent=$3,deposit_amount=$4,area_m2=$5,total_rooms=$6,available_rooms=$7,availability_status=$8,last_confirmed_at=NOW(),expires_at=NOW()+INTERVAL '30 days',updated_at=NOW() WHERE place_id=$1",[q.place_id,JSON.stringify(x.types),t.monthlyRentVnd,t.depositVnd,t.areaM2,x.totalRooms,x.availableRooms,x.availabilityStatus]);
-   await client.query("UPDATE places SET price_level=$2,updated_at=NOW() WHERE id=$1",[q.place_id,'Từ '+new Intl.NumberFormat('vi-VN').format(t.monthlyRentVnd)+' đ/tháng']);
-   if(x.availableRooms===0)await client.query("UPDATE housing_viewing_requests SET status='CANCELLED',updated_at=NOW() WHERE place_id=$1 AND starts_at>NOW() AND status IN ('PENDING','ACCEPTED')",[q.place_id]);
+   await applyReviewedRoomCatalog(client,q.place_id,q.types);
   }
   const {rows:[saved]}=await client.query("UPDATE housing_room_catalog_proposals SET status=$2,reviewed_by=$3,reviewed_at=NOW() WHERE id=$1 RETURNING *",[q.id,action==='APPROVE'?'APPROVED':'REJECTED',actor]);
+  await writeAuditLog({actorUserId:actor,action:'HOUSING_ROOM_CATALOG_REVIEWED',entityType:'PLACE',entityId:q.place_id,metadata:{proposalId:String(q.id),decision:action},client});
   return proposal(saved);
  });
  invalidatePlaceBoundsCache();

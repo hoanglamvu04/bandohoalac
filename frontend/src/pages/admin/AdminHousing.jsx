@@ -86,6 +86,8 @@ export default function AdminHousing(){
         <p>Nhập tin mới, quản lý tin bán và cho thuê, giá, diện tích và tình trạng hoạt động.</p>
       </div>
       <div className="ah-header-actions">
+        <Link to="/admin/housing/operations?view=contacts" className="ah-secondary">Chủ nhà & môi giới</Link>
+        <Link to="/admin/housing/operations" className="ah-secondary">Tòa nhà & phòng trống</Link>
         <Link to="/admin/contributions?housing=1" className="ah-secondary">Tin chờ duyệt</Link>
         <Link to="/admin/housing/new" className="ah-primary"><Plus size={18}/> Thêm bất động sản</Link>
       </div>
@@ -122,6 +124,7 @@ export default function AdminHousing(){
         <div className="ah-price"><strong>{currency(item.priceVnd)}{item.listingType==='RENT'&&item.priceVnd!=null?'/tháng':''}</strong><span>{item.areaM2==null?'Chưa có diện tích':item.areaM2+' m²'}{item.availableRooms!=null?' · '+item.availableRooms+' phòng trống':''}</span></div>
         <div className="ah-state"><span data-state={item.status}>{STATES[item.status]||item.status}</span>{item.expiresAt&&<small>Hạn: {new Date(item.expiresAt).toLocaleDateString('vi-VN')}</small>}</div>
         <div className="ah-row-actions">
+          {item.propertyType&&<Link to={'/admin/housing/operations?view=assets&asset='+encodeURIComponent(item.id)} className="ah-secondary">Liên hệ & phòng</Link>}
           {item.status==='ACTIVE'&&<Link to={'/place/'+encodeURIComponent(item.id)} className="ah-secondary">Xem tin</Link>}
           {editable(item)&&<button type="button" className="ah-secondary" disabled={busy} onClick={()=>startEdit(item)}>Chỉnh sửa</button>}
           {manageable(item)&&<>
