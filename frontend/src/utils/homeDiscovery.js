@@ -35,7 +35,16 @@ function homeQuality(place, failed, now) {
     (updated>0&&updated<=now&&now-updated<=30*86400000?3:0);
 }
 
-export function selectHomeSections(sections,{area='',sort='recommended',mode='all',favorites=new Set(),failed=new Set(),seed=0,now=Date.now()}={}) {
+export function homeDistance(place,origin){
+  if(!origin||place.lat===null||place.lat===undefined||place.lat===''||place.lng===null||place.lng===undefined||place.lng==='')return Infinity;
+  const lat=Number(place.lat),lng=Number(place.lng);
+  if(![lat,lng,origin.lat,origin.lng].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lng)>180||Math.abs(origin.lat)>90||Math.abs(origin.lng)>180)return Infinity;
+  const rad=Math.PI/180;
+  const a=Math.sin((lat-origin.lat)*rad/2)**2+Math.cos(origin.lat*rad)*Math.cos(lat*rad)*Math.sin((lng-origin.lng)*rad/2)**2;
+  return 6371000*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,a))));
+}
+
+export function selectHomeSections(sections,{area='',sort='recommended',mode='all',favorites=new Set(),failed=new Set(),seed=0,now=Date.now(),origin=null}={}) {
   const needle=foldAddress(area);
   const match=place=>{
     if(needle&&!(' '+foldAddress(place.address)+' ').includes(' '+needle+' '))return false;
@@ -45,6 +54,7 @@ export function selectHomeSections(sections,{area='',sort='recommended',mode='al
     return true;
   };
   function score(place){
+    if(sort==='near'&&origin)return -homeDistance(place,origin);
     if(sort==='rating')return homeRating(place);
     if(sort==='recent')return homeTime(place.updatedAt)||homeTime(place.createdAt);
     if(sort==='popular')return Math.max(0,Number(place.favoriteCount)||0);

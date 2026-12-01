@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Building2, Camera, ChevronLeft, ChevronRight, Coffee,
   Heart, Home, Map, MapPin, Plus, Search, Sparkles, Star, Trophy,
@@ -186,6 +186,34 @@ export default function HomePage() {
   const [failedCovers,setFailedCovers] = useState(()=>new Set());
   const [seed,setSeed] = useState(()=>Math.floor(Math.random()*4294967296));
   const [favoritesStatus,setFavoritesStatus] = useState('idle');
+  const [nearOrigin,setNearOrigin] = useState(null);
+  const [nearStatus,setNearStatus] = useState('');
+  const locationRequest = useRef(0);
+  useEffect(()=>()=>{locationRequest.current+=1;},[]);
+
+  // Coordinates remain in this component's memory. No automatic permission
+  // request, URL parameter, API, analytics or persistent storage is used.
+  function changeSort(value) {
+    const requestId=++locationRequest.current;
+    setNearOrigin(null);
+    setNearStatus('');
+    setSort(value);
+    if(value!=='near')return;
+    const fail=()=>{
+      if(locationRequest.current!==requestId)return;
+      setSort('recommended');
+      setNearStatus('Không lấy được vị trí. Đã chuyển về Đề xuất.');
+    };
+    if(!navigator.geolocation){fail();return;}
+    setNearStatus('Đang lấy vị trí…');
+    navigator.geolocation.getCurrentPosition(position=>{
+      if(locationRequest.current!==requestId)return;
+      const {latitude:lat,longitude:lng}=position.coords;
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180){fail();return;}
+      setNearOrigin({lat,lng});
+      setNearStatus('Đã sắp xếp theo khoảng cách trong các gợi ý.');
+    },fail,{enableHighAccuracy:false,maximumAge:0,timeout:8000});
+  }
   const activeFilters = Boolean(area || mode!=='all' || sort!=='recommended');
   const narrowed = Boolean(area || mode!=='all');
   const region = REGION_PRESETS.find(preset=>preset.label===area)?.id;
@@ -257,9 +285,9 @@ export default function HomePage() {
 
   const displaySections = useMemo(
     ()=>selectHomeSections(sections.filter(section=>CATEGORY_ORDER.includes(section?.category?.slug)),{
-      area,sort,mode,favorites:favoriteIds,failed:failedCovers,seed
+      area,sort,mode,favorites:favoriteIds,failed:failedCovers,seed,origin:nearOrigin
     }).sort((a,b)=>CATEGORY_ORDER.indexOf(a.category.slug)-CATEGORY_ORDER.indexOf(b.category.slug)),
-    [sections,area,sort,mode,favoriteIds,failedCovers,seed]
+    [sections,area,sort,mode,favoriteIds,failedCovers,seed,nearOrigin]
   );
   const matchCount = displaySections.reduce((sum,section)=>sum+section.items.length,0);
 
@@ -276,7 +304,7 @@ export default function HomePage() {
   }
 
   function clearFilters() {
-    setArea('');setSort('recommended');setMode('all');
+    setArea('');changeSort('recommended');setMode('all');
   }
 
   const displayLeaders = useMemo(
@@ -342,18 +370,21 @@ export default function HomePage() {
               <option value="">Tất cả khu vực</option>
               {CORE_SERVICE_AREAS.map(name=><option key={name} value={name}>{name}</option>)}
             </select></label>
-            <label><span>Sắp xếp</span><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sắp xếp">
+            <label><span>Sắp xếp</span><select value={sort} onChange={e=>changeSort(e.target.value)} aria-label="Sắp xếp" aria-describedby="hm-home-location-note">
               <option value="recommended">Đề xuất</option>
+              <option value="near">Gần tôi</option>
               <option value="rating">Đánh giá cao</option>
               <option value="recent">Mới cập nhật</option>
               <option value="popular">Lưu nhiều nhất</option>
             </select></label>
           </div>
           <div className="hm-home-filter-chips">
-            {[['all','Tất cả'],['photos','Có ảnh'],['favorites','Yêu thích']].map(([value,label])=>
+            {[['all','Tất cả'],['photos','Có ảnh'],['verified','Đã xác minh'],['favorites','Yêu thích']].map(([value,label])=>
               <button key={value} type="button" aria-pressed={mode===value} onClick={()=>setMode(value)}>{label}</button>)}
             <button type="button" className="hm-home-refresh-suggestions" onClick={()=>setSeed(value=>(value+2654435761)>>>0)} title="Đổi thứ tự các gợi ý tương đương">Đổi gợi ý</button>
           </div>
+          <div id="hm-home-location-note" className="hm-home-filter-foot"><span>Gần tôi chỉ dùng vị trí khi bạn chọn, không gửi tọa độ lên máy chủ.</span></div>
+          {nearStatus&&<div role="status" className="hm-home-filter-foot"><span>{nearStatus}</span></div>}
           <div className="hm-home-filter-foot">
             <span aria-live="polite">{loading?'Đang tải gợi ý…':mode==='favorites'&&!user?'Đăng nhập để xem địa điểm đã lưu.':mode==='favorites'&&favoritesStatus==='loading'?'Đang tải danh sách đã lưu…':mode==='favorites'&&favoritesStatus==='error'?'Chưa tải được danh sách đã lưu.':narrowed?matchCount+' kết quả trong các gợi ý':'Lọc trong tối đa 16 gợi ý mỗi danh mục.'}</span>
             {activeFilters&&<button type="button" onClick={clearFilters}>Đặt lại</button>}
