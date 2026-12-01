@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, Building2, Camera, ChevronLeft, ChevronRight, Coffee,
+  ArrowRight, Bookmark, Building2, Camera, ChevronLeft, ChevronRight, Coffee,
   Heart, Home, Map, MapPin, Plus, Search, Sparkles, Star, Trophy,
   UtensilsCrossed, UsersRound
 } from 'lucide-react';
@@ -91,6 +91,12 @@ function initials(name = '') {
     .toUpperCase() || 'HM';
 }
 
+const compactCount = new Intl.NumberFormat('vi-VN', {notation:'compact',maximumFractionDigits:1});
+function positiveCount(value) {
+  const count=Number(value);
+  return Number.isFinite(count)&&count>0?Math.floor(count):0;
+}
+
 function FeaturedPlaceCard({ place, cover, onCoverError, onFavoriteChange, initialFavorite = false }) {
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -98,8 +104,21 @@ function FeaturedPlaceCard({ place, cover, onCoverError, onFavoriteChange, initi
   const [favoriteBusy, setFavoriteBusy] = useState(false);
   const detailHref = place.slug ? '/dia-diem/' + encodeURIComponent(place.slug) : '/place/' + place.id;
   const canFavorite = true;
-  const reviewCount = Math.max(0, Number(place.reviews || place.ratingCount || 0) || 0);
+  const reviewCount = positiveCount(place.reviews ?? place.ratingCount);
+  const rating = Number(place.rating);
+  const rated = reviewCount > 0 && Number.isFinite(rating) && rating > 0 && rating <= 5;
+  const saveCount = positiveCount(place.favoriteCount);
+  // The API sends the original image list and its resized variants separately.
+  // Count original URLs only, never sum the three arrays.
+  const photoCount = new Set((Array.isArray(place.images)?place.images:[])
+    .filter(url=>typeof url==='string'&&url.trim()).map(url=>url.trim())).size;
   const hasCover = Boolean(cover);
+  const ratingLabel = rated ? (
+    <span className="hm-home-rating" aria-label={rating.toFixed(1)+' trên 5 sao, '+reviewCount+' đánh giá'}>
+      <Star size={13} aria-hidden="true" fill="currentColor"/>
+      <b>{rating.toFixed(1)}</b><span>({compactCount.format(reviewCount)})</span>
+    </span>
+  ) : null;
   const address = typeof place.address === 'string' ? place.address.trim() : '';
 
   useEffect(() => {
@@ -123,7 +142,7 @@ function FeaturedPlaceCard({ place, cover, onCoverError, onFavoriteChange, initi
         ? await removeFavorite(place.id)
         : await addFavorite(place.id);
       setFavorite(Boolean(data?.favorite));
-      onFavoriteChange(place.id, Boolean(data?.favorite));
+      onFavoriteChange(place.id, Boolean(data?.favorite), favorite);
       showToast(data?.favorite ? 'Đã lưu địa điểm.' : 'Đã bỏ lưu địa điểm.', 'success');
     } catch (error) {
       showToast(error.message, 'error');
@@ -145,6 +164,8 @@ function FeaturedPlaceCard({ place, cover, onCoverError, onFavoriteChange, initi
             </div>
           )}
         </Link>
+        {hasCover && rated && <div className="hm-home-rating-overlay">{ratingLabel}</div>}
+        {hasCover && photoCount > 0 && <span className="hm-home-photo-count" aria-label={photoCount+' ảnh'}><Camera size={13} aria-hidden="true"/>{compactCount.format(photoCount)} ảnh</span>}
         <button
           className={favorite ? 'hm-home-favorite active' : 'hm-home-favorite'}
           type="button"
@@ -159,13 +180,10 @@ function FeaturedPlaceCard({ place, cover, onCoverError, onFavoriteChange, initi
       <div className="hm-home-place-body">
         <Link to={detailHref} className="hm-home-place-name" title={place.name}>{place.name}</Link>
         {address && <div className="hm-home-address" title={address}><MapPin size={14} aria-hidden="true"/><span>{address}</span></div>}
-        <div className="hm-home-place-meta">
-          <span className={'hm-home-rating' + (reviewCount ? ' rated' : '')}>
-            <Star size={13} aria-hidden="true" fill={reviewCount ? 'currentColor' : 'none'}/>
-            {reviewCount > 0 ? <><b>{Number(place.rating || 0).toFixed(1)}</b><span>({reviewCount})</span></> : <span>Chưa đánh giá</span>}
-          </span>
-          <span className="hm-home-saves" aria-label={Number(place.favoriteCount || 0) + ' lượt lưu'}><Heart size={14} aria-hidden="true"/>{Number(place.favoriteCount || 0)}</span>
-        </div>
+        {(saveCount > 0 || (!hasCover && rated)) && <div className="hm-home-place-meta">
+          {!hasCover && ratingLabel}
+          {saveCount > 0 && <span className="hm-home-saves" aria-label={saveCount+' lượt lưu'}><Bookmark size={13} aria-hidden="true" fill="currentColor"/>Đã lưu {compactCount.format(saveCount)}</span>}
+        </div>}
       </div>
     </article>
   );
@@ -264,7 +282,13 @@ export default function HomePage() {
   );
   const matchCount = displaySections.reduce((sum,section)=>sum+section.items.length,0);
 
-  function updateFavorite(id,saved) {
+  function updateFavorite(id,saved,wasSaved) {
+    if(saved!==wasSaved){
+      const delta=saved?1:-1;
+      setSections(previous=>previous.map(section=>({...section,items:(Array.isArray(section.items)?section.items:[]).map(place=>
+        String(place.id)===String(id)?{...place,favoriteCount:Math.max(0,positiveCount(place.favoriteCount)+delta)}:place
+      )})));
+    }
     setFavoriteIds(previous=>{
       const next=new Set(previous);
       if(saved)next.add(String(id));else next.delete(String(id));
