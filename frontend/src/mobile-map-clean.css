@@ -260,12 +260,8 @@
     font-size: 10px !important;
   }
 
-  body.map-route-active .bottom-nav .bottom-link:nth-child(3) {
-    margin-top: -8px !important;
-    background: #145344 !important;
-    color: #fff !important;
-    box-shadow: 0 8px 20px rgba(20,83,68,.2) !important;
-  }
+  /* All map navigation items share the same baseline; selected state
+     belongs to the active route, never to the third slot by position. */
 
   body.map-route-active .hm-pin-hint {
     bottom: calc(var(--app-safe-bottom, 66px) + 8px) !important;

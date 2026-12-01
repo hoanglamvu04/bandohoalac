@@ -746,10 +746,17 @@
     color: #64748b !important;
     box-shadow: none !important;
   }
-  body.public-map-v10 .bottom-nav .bottom-link.active,
-  body.public-map-v10 .bottom-nav .bottom-link:nth-child(3) {
+  /* Only the current route may look selected; the middle action is a
+     normal navigation link, not an always-active CTA. */
+  body.public-map-v10 .bottom-nav .bottom-link.active {
     color: #145fc3 !important;
     background: #eaf2ff !important;
+  }
+  body.public-map-v10 .bottom-nav .bottom-link:not(.active) {
+    background: transparent !important;
+    color: #64748b !important;
+    margin: 0 !important;
+    box-shadow: none !important;
   }
   body.public-map-v10 .bottom-nav .bottom-link span {
     font-size: 12px !important;
