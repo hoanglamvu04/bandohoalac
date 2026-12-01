@@ -358,7 +358,8 @@ for(const [width,height] of [[320,568],[390,844],[430,932]]) {
     await expect(page.locator('.hm-map-topbar')).toBeHidden();
     await expect(page.locator('.hm-mobile-layers-fab')).toBeHidden();
     await expect(page.locator('.hm-mobile-location-slot')).toBeHidden();
-    await expect(page.getByTestId('xhub-consent')).toBeHidden();
+    // Privacy choices now live on /quyen-rieng-tu, not over the map.
+    await expect(page.getByTestId('xhub-consent')).toHaveCount(0);
     expect(await page.locator('.map-app-shell').evaluate(el=>el.inert)).toBe(true);
     const close=dialog.getByRole('button',{name:'Đóng',exact:true});
     const send=dialog.getByRole('button',{name:'Gửi báo cáo cộng đồng'});
@@ -382,7 +383,8 @@ for(const [width,height] of [[320,568],[390,844],[430,932]]) {
     await expect(page.locator('.hm-map-topbar')).toBeVisible();
     await expect(page.locator('.hm-mobile-layers-fab')).toBeVisible();
     await expect(page.locator('.hm-mobile-location-slot')).toBeVisible();
-    await expect(page.getByTestId('xhub-consent')).toBeVisible();
+    // Closing a road report must not restore the retired floating consent UI.
+    await expect(page.getByTestId('xhub-consent')).toHaveCount(0);
     expect(await page.locator('.map-app-shell').evaluate(el=>el.inert)).toBe(false);
     await trigger.click();
     await expect(dialog.getByLabel('Mô tả thực tế')).toHaveValue('Báo cáo kiểm thử giao diện');
@@ -642,3 +644,29 @@ for(const width of [320,390,430]){
     await expect(page.locator('.hm-pin-card')).toBeVisible();
   });
 }
+
+test('V16.1 mobile map highlights only the current navigation route',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await mock(page,true);
+  for(const path of ['/map','/map?vertical=food','/map?vertical=housing&category=bat-dong-san']){
+    await page.goto(path);
+    const nav=page.locator('.bottom-nav');
+    const active=nav.locator('.bottom-link.active');
+    const mapLink=nav.getByRole('link',{name:'Bản đồ',exact:true});
+    const action=nav.getByRole('link',{name:path.includes('housing')?'Đăng tin':'Đóng góp',exact:true});
+    await expect(nav).toBeVisible();
+    await expect(active).toHaveCount(1);
+    await expect(mapLink).toHaveAttribute('aria-current','page');
+    await expect(mapLink).toHaveCSS('background-color','rgb(234, 242, 255)');
+    await expect(action).not.toHaveClass(/\bactive\b/);
+    await expect(action).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(action).toHaveCSS('color','rgb(100, 116, 139)');
+    await expect(action).toHaveCSS('box-shadow','none');
+    await expect(action).toHaveCSS('margin-top','0px');
+    const mapBox=await mapLink.boundingBox(),actionBox=await action.boundingBox();
+    expect(Math.abs(mapBox.y-actionBox.y)).toBeLessThanOrEqual(1);
+    await action.hover();
+    await expect(action).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(mapLink).toHaveAttribute('aria-current','page');
+  }
+});
