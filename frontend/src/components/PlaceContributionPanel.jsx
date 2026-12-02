@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Camera,
   Clock3,
@@ -14,6 +14,7 @@ import { createContribution } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import LocationPicker from './LocationPicker.jsx';
+import '../place-contribution-review.css';
 
 const ACTIONS = [
   { type: 'UPDATE_PLACE', label: 'Sửa thông tin', icon: PencilLine },
@@ -25,70 +26,165 @@ const ACTIONS = [
   { type: 'REPORT_CLOSED', label: 'Báo đóng cửa', icon: X }
 ];
 
+const INFO_FIELDS = [
+  ['address', 'Địa chỉ'], ['phone', 'Điện thoại'], ['website', 'Website'], ['description', 'Mô tả']
+];
+const initialForm = (place) => ({
+  address: place.address || '',
+  description: place.description || '',
+  phone: place.phone || '',
+  website: place.website || '',
+  openingHours: place.openingHours || '',
+  price: place.priceLevel || '',
+  reason: ''
+});
+const initialLocation = (place) => ({ lat: Number(place.lat), lng: Number(place.lng) });
+const textValue = (value) => String(value ?? '').trim();
+const coordinates = ({ lat, lng }) => [lat, lng].map(n => Number.isFinite(n) ? n.toFixed(6) : 'Chưa rõ').join(', ');
+
+// Preview actual local image files without uploading them. Object URLs are
+// revoked on close, success, or route change.
+function PhotoReview({ photos }) {
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    const previews = photos.map(file => ({ name: file.name, url: URL.createObjectURL(file) }));
+    setItems(previews);
+    return () => previews.forEach(item => URL.revokeObjectURL(item.url));
+  }, [photos]);
+  return (
+    <div className="pc-review-photos">
+      {items.map((item, index) => (
+        <figure key={index}><img src={item.url} alt={'Ảnh ' + (index + 1)} /><figcaption>{item.name}</figcaption></figure>
+      ))}
+    </div>
+  );
+}
+
 export default function PlaceContributionPanel({ place }) {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const [type, setType] = useState('UPDATE_PLACE');
-  const [form, setForm] = useState({
-    address: place.address || '',
-    description: place.description || '',
-    phone: place.phone || '',
-    website: place.website || '',
-    openingHours: place.openingHours || '',
-    price: place.priceLevel || '',
-    reason: ''
-  });
-  const [location, setLocation] = useState({
-    lat: Number(place.lat),
-    lng: Number(place.lng)
-  });
+  const [type, setType] = useState(null);
+  const [form, setForm] = useState(() => initialForm(place));
+  const [location, setLocation] = useState(() => initialLocation(place));
   const [photos, setPhotos] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [review, setReview] = useState(null);
+  const [reviewError, setReviewError] = useState('');
+  const submitting = useRef(false);
+  const dialogRef = useRef(null);
+  const backRef = useRef(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
-  const selectedAction = useMemo(
-    () => ACTIONS.find((item) => item.type === type),
-    [type]
-  );
+  const selectedAction = ACTIONS.find(item => item.type === type);
   const SelectedActionIcon = selectedAction?.icon;
 
-  function field(name, value) {
-    setForm((current) => ({ ...current, [name]: value }));
+  useEffect(() => {
+    if (!review) return undefined;
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    if (!dialog.open) dialog.showModal();
+    backRef.current?.focus({ preventScroll: true });
+    return () => { if (dialog.open) dialog.close(); };
+  }, [review, user?.id]);
+
+  function choose(actionType) {
+    if (submitting.current || review) return;
+    setError('');
+    setType(current => current === actionType ? null : actionType);
   }
 
-  async function submit(event) {
+  function field(name, value) {
+    setError('');
+    setForm(current => ({ ...current, [name]: value }));
+  }
+
+  function requestReview(event) {
     event.preventDefault();
-    if (!user) return;
+    if (!user || !selectedAction || submitting.current || review) return;
+    setError('');
+    const rows = [];
+    const payload = { type, placeId: place.id, photos: [] };
+    const before = initialForm(place);
 
-    const payload = {
-      type,
-      placeId: place.id,
-      photos: type === 'ADD_PHOTO' ? photos : [],
-      reason: ['REPORT_WRONG_INFO', 'REPORT_CLOSED'].includes(type)
-        ? form.reason.trim()
-        : undefined
-    };
-
-    if (type === 'UPDATE_PLACE') {
-      payload.place = {
-        address: form.address.trim(),
-        description: form.description.trim(),
-        phone: form.phone.trim(),
-        website: form.website.trim()
-      };
+    // The existing moderation endpoint treats blank values as no update.
+    // Preview and send only non-empty fields that actually changed, so an
+    // unchanged snapshot cannot overwrite a later accepted correction.
+    function change(key, label, original, value) {
+      const oldValue = textValue(original), newValue = textValue(value);
+      if (oldValue === newValue) return false;
+      if (!newValue) throw new Error('Không thể xóa ' + label.toLowerCase() + ' bằng cách để trống. Hãy dùng Báo sai để yêu cầu kiểm tra.');
+      rows.push({ label, before: oldValue || 'Chưa có thông tin', after: newValue });
+      return true;
     }
-    if (type === 'UPDATE_HOURS') payload.place = { openingHours: form.openingHours.trim() };
-    if (type === 'UPDATE_PRICE') payload.place = { price: form.price.trim() };
-    if (type === 'FIX_LOCATION') payload.location = { ...location, manuallyAdjusted: true };
 
-    setSaving(true);
     try {
-      await createContribution(payload);
-      showToast('Đã gửi cập nhật để chờ duyệt.', 'success');
+      if (type === 'UPDATE_PLACE') {
+        payload.place = {};
+        for (const [key, label] of INFO_FIELDS) {
+          if (change(key, label, before[key], form[key])) payload.place[key] = textValue(form[key]);
+        }
+        if (!rows.length) throw new Error('Bạn chưa thay đổi thông tin nào.');
+      }
+      if (type === 'UPDATE_HOURS' || type === 'UPDATE_PRICE') {
+        const key = type === 'UPDATE_HOURS' ? 'openingHours' : 'price';
+        if (!change(key, selectedAction.label, before[key], form[key])) throw new Error('Bạn chưa thay đổi thông tin nào.');
+        payload.place = { [key]: textValue(form[key]) };
+      }
+      if (type === 'ADD_PHOTO') {
+        if (!photos.length) throw new Error('Vui lòng chọn ít nhất một ảnh.');
+        payload.photos = [...photos];
+        rows.push({ label: 'Ảnh đã chọn', after: photos.length + ' ảnh' });
+      }
+      if (type === 'FIX_LOCATION') {
+        const lat = Number(location.lat), lng = Number(location.lng);
+        const old = initialLocation(place);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+          throw new Error('Vui lòng chọn vị trí hợp lệ.');
+        if (lat === old.lat && lng === old.lng) throw new Error('Bạn chưa thay đổi vị trí.');
+        payload.location = { lat, lng, manuallyAdjusted: true };
+        rows.push({ label: 'Tọa độ', before: coordinates(old), after: coordinates({ lat, lng }) });
+      }
+      if (['REPORT_WRONG_INFO', 'REPORT_CLOSED'].includes(type)) {
+        payload.reason = textValue(form.reason);
+        if (!payload.reason) throw new Error('Vui lòng mô tả lý do báo cáo.');
+        rows.push({ label: 'Nội dung báo cáo', after: payload.reason });
+      }
+    } catch (e) {
+      setError(e.message);
+      return;
+    }
+    // Immutable snapshot of the reviewed payload. No network request until
+    // the explicit confirm button in the native modal is activated.
+    setReviewError('');
+    setReview({ payload, rows, label: selectedAction.label, name: place.name, actorId: user.id });
+  }
+
+  function backToEdit() {
+    if (submitting.current) return;
+    setReview(null);
+    setReviewError('');
+  }
+
+  async function confirmSend() {
+    if (!review || !user || user.id !== review.actorId || submitting.current) return;
+    submitting.current = true;
+    setSaving(true);
+    setReviewError('');
+    try {
+      await createContribution(review.payload);
+      setReview(null);
+      setType(null);
+      setForm(initialForm(place));
+      setLocation(initialLocation(place));
       setPhotos([]);
-      setForm((current) => ({ ...current, reason: '' }));
-    } catch (error) {
-      showToast(error.message, 'error');
+      setError('');
+      showToast('Đã gửi cập nhật để chờ duyệt.', 'success');
+    } catch (e) {
+      setReviewError(e?.message || 'Chưa gửi được cập nhật. Vui lòng thử lại.');
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
@@ -109,7 +205,7 @@ export default function PlaceContributionPanel({ place }) {
           <Link to="/login">Đăng nhập</Link>
         </div>
       ) : (
-        <form onSubmit={submit}>
+        <form onSubmit={requestReview}>
           <div className="place-contribution-actions">
             {ACTIONS.map(({ type: actionType, label, icon: Icon }) => (
               <button
@@ -117,7 +213,9 @@ export default function PlaceContributionPanel({ place }) {
                 type="button"
                 className={type === actionType ? 'active' : ''}
                 aria-pressed={type === actionType}
-                onClick={() => setType(actionType)}
+                aria-expanded={type === actionType}
+                disabled={saving}
+                onClick={() => choose(actionType)}
               >
                 <Icon size={15} />
                 {label}
@@ -125,7 +223,7 @@ export default function PlaceContributionPanel({ place }) {
             ))}
           </div>
 
-          <div className="place-contribution-editor">
+          {selectedAction && <div className="place-contribution-editor">
             <div className="place-contribution-editor-title">
               {SelectedActionIcon && <SelectedActionIcon size={18} />}
               <b>{selectedAction?.label}</b>
@@ -161,7 +259,7 @@ export default function PlaceContributionPanel({ place }) {
                   type="file"
                   multiple
                   accept="image/png,image/jpeg,image/webp"
-                  onChange={(event) => setPhotos(Array.from(event.target.files || []).slice(0, 8))}
+                  onChange={(event) => { setError(''); setPhotos(Array.from(event.target.files || []).slice(0, 8)); }}
                 />
               </label>
             )}
@@ -170,7 +268,7 @@ export default function PlaceContributionPanel({ place }) {
               <LocationPicker
                 lat={location.lat}
                 lng={location.lng}
-                onChange={({ lat, lng }) => setLocation({ lat, lng })}
+                onChange={({ lat, lng }) => { setError(''); setLocation({ lat, lng }); }}
               />
             )}
 
@@ -210,11 +308,54 @@ export default function PlaceContributionPanel({ place }) {
               </label>
             )}
 
-            <button className="primary-action" type="submit" disabled={saving}>
-              <Send size={16} /> {saving ? 'Đang gửi...' : 'Gửi để kiểm duyệt'}
+            {error && <p className="pc-review-error" role="alert">{error}</p>}
+            <div className="pc-editor-actions">
+              <button className="pc-editor-close" type="button" disabled={saving} onClick={() => choose(type)}>Đóng</button>
+              <button className="primary-action" type="submit" disabled={saving}>
+                <Send size={16} /> Xem lại trước khi gửi
+              </button>
+            </div>
+          </div>}
+        </form>
+      )}
+      {user && review && (
+        <dialog
+          ref={dialogRef}
+          className="pc-review-dialog"
+          aria-labelledby={titleId}
+          aria-describedby={descriptionId}
+          onCancel={event => { event.preventDefault(); backToEdit(); }}
+        >
+          <div className="pc-review-heading">
+            <span className="pc-review-kicker">KIỂM TRA LẠI NỘI DUNG</span>
+            <h2 id={titleId}>Xem lại trước khi gửi</h2>
+            <p id={descriptionId}>Chỉ gửi khi bạn xác nhận thông tin bên dưới là chính xác.</p>
+          </div>
+          <div className="pc-review-body">
+            <div className="pc-review-target">
+              <span>{review.label}</span>
+              <strong>{review.name || 'Địa điểm đang xem'}</strong>
+            </div>
+            <dl className="pc-review-fields">
+              {review.rows.map(row => (
+                <div key={row.label}>
+                  <dt>{row.label}</dt>
+                  {row.before !== undefined && <dd className="pc-review-before"><small>Hiện tại</small><span>{row.before}</span></dd>}
+                  <dd className="pc-review-after"><small>{row.before !== undefined ? 'Đề xuất mới' : 'Nội dung gửi'}</small><span>{row.after}</span></dd>
+                </div>
+              ))}
+            </dl>
+            {!!review.payload.photos.length && <PhotoReview photos={review.payload.photos} />}
+            <p className="pc-review-note">Cập nhật sẽ được đưa vào hàng chờ kiểm duyệt, chưa thay đổi thông tin công khai.</p>
+            {reviewError && <p role="alert" className="pc-review-error">{reviewError}</p>}
+          </div>
+          <div className="pc-review-footer">
+            <button ref={backRef} type="button" className="pc-review-back" disabled={saving} onClick={backToEdit}>Quay lại chỉnh sửa</button>
+            <button type="button" className="pc-review-confirm" disabled={saving} onClick={confirmSend}>
+              <Send size={16} aria-hidden="true" /> {saving ? 'Đang gửi…' : 'Xác nhận gửi'}
             </button>
           </div>
-        </form>
+        </dialog>
       )}
     </section>
   );
