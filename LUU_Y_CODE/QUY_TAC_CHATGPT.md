@@ -51,8 +51,9 @@ Tài liệu này dành cho bất kỳ ChatGPT, Codex hoặc lập trình viên n
 **Một ví dụ phân biệt:** “Đã merge API vào main” không có nghĩa “API đang chạy trên maps.dothihoalac.vn”; “đã dùng PostGIS” không tự chứng minh số liệu giá có đủ mẫu; “PR #92 tồn tại” không có nghĩa đã kết nối X-HUB production.
 
 
-### Ngoại lệ triển khai nhanh giao diện (chủ dự án phê duyệt 30/11/2026)
-Với nhiệm vụ UI/CSS/UX thuần frontend HOLA Maps, chủ dự án yêu cầu đưa code lên `main` ngay sau khi rà soát thay đổi, không bắt buộc chờ toàn bộ CI; có thể merge PR sớm hoặc commit fast-forward trực tiếp. Phải ghi rõ kiểm tra nào còn chờ, không bỏ/bypass kiểm tra bắt buộc, không merge khi đã biết có lỗi build/test nghiêm trọng, giữ đủ ba file bàn giao và sửa lỗi CI phát hiện. Ngoại lệ này không áp dụng cho backend, database/migration, auth/RBAC, bảo mật, dữ liệu, consent/GPS, tích hợp WA-005 hay tự deploy VPS. Không được ghi CI PASS khi còn chạy.
+### Quy trình đưa code lên main nhanh (chủ dự án xác nhận 02/12/2026; thay thế ngoại lệ UI 30/11)
+
+Với các thay đổi frontend và backend thông thường của HOLA Maps, rà soát phạm vi rồi ưu tiên merge/fast-forward `main` ngay, không bắt buộc đợi toàn bộ CI hoặc xin xác nhận từng lần. CI/Security vẫn chạy bình thường; không tắt workflow, không vô hiệu hóa branch protection hay bypass kiểm tra bắt buộc. Ghi rõ commit và trạng thái kiểm thử thực tế, cập nhật đủ ba file bàn giao; nếu phát hiện lỗi sau merge, ghi nhận và ưu tiên sửa. Không merge khi đã biết có lỗi build nghiêm trọng hoặc nguy cơ mất dữ liệu, lộ thông tin, sai phân quyền. Các thay đổi nhạy cảm về migration/database, auth/RBAC, dữ liệu thật, consent/GPS, WA-005 và triển khai production vẫn cần kiểm tra an toàn phù hợp; không tự deploy VPS hoặc chạy migration production. CI PASS, code đã merge và nghiệm thu VPS là các trạng thái riêng.
 
 ### Yêu cầu thao tác trực tiếp trên Git (chủ dự án xác nhận 30/11/2026)
-Khi chủ dự án yêu cầu sửa giao diện HOLA Maps, thực hiện trực tiếp trong repository, kiểm tra phạm vi và cập nhật `LUU_Y_CODE`; không chỉ trả hướng dẫn hoặc patch để chủ dự án tự sửa. Áp dụng ngoại lệ UI nhanh ở trên khi đủ điều kiện, xác minh main sau khi đẩy, báo rõ CI/deploy chưa xác minh. Không tự triển khai VPS.
+Khi chủ dự án yêu cầu sửa giao diện HOLA Maps, thực hiện trực tiếp trong repository, kiểm tra phạm vi và cập nhật `LUU_Y_CODE`; không chỉ trả hướng dẫn hoặc patch để chủ dự án tự sửa. Áp dụng quy trình main nhanh ở trên khi đủ điều kiện, xác minh main sau khi đẩy, báo rõ CI/deploy chưa xác minh. Không tự triển khai VPS.

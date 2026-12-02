@@ -20,5 +20,6 @@
 **Điểm kiểm tra đầu tiên:** `LUU_Y_CODE/README.md`. **Hợp đồng triển khai production:** `docs/PUBLIC_LAUNCH_P0_RUNBOOK.md`. **Chi tiết giao ca:** `LUU_Y_CODE/QUY_TAC_CHATGPT.md`.
 
 
-### Ngoại lệ triển khai nhanh giao diện (chủ dự án phê duyệt 30/11/2026)
-Với nhiệm vụ UI/CSS/UX thuần frontend HOLA Maps, chủ dự án yêu cầu đưa code lên `main` ngay sau khi rà soát thay đổi, không bắt buộc chờ toàn bộ CI; có thể merge PR sớm hoặc commit fast-forward trực tiếp. Phải ghi rõ kiểm tra nào còn chờ, không bỏ/bypass kiểm tra bắt buộc, không merge khi đã biết có lỗi build/test nghiêm trọng, giữ đủ ba file bàn giao và sửa lỗi CI phát hiện. Ngoại lệ này không áp dụng cho backend, database/migration, auth/RBAC, bảo mật, dữ liệu, consent/GPS, tích hợp WA-005 hay tự deploy VPS. Không được ghi CI PASS khi còn chạy.
+### Quy trình đưa code lên main nhanh (chủ dự án xác nhận 02/12/2026; thay thế ngoại lệ UI 30/11)
+
+Với các thay đổi frontend và backend thông thường của HOLA Maps, rà soát phạm vi rồi ưu tiên merge/fast-forward `main` ngay, không bắt buộc đợi toàn bộ CI hoặc xin xác nhận từng lần. CI/Security vẫn chạy bình thường; không tắt workflow, không vô hiệu hóa branch protection hay bypass kiểm tra bắt buộc. Ghi rõ commit và trạng thái kiểm thử thực tế, cập nhật đủ ba file bàn giao; nếu phát hiện lỗi sau merge, ghi nhận và ưu tiên sửa. Không merge khi đã biết có lỗi build nghiêm trọng hoặc nguy cơ mất dữ liệu, lộ thông tin, sai phân quyền. Các thay đổi nhạy cảm về migration/database, auth/RBAC, dữ liệu thật, consent/GPS, WA-005 và triển khai production vẫn cần kiểm tra an toàn phù hợp; không tự deploy VPS hoặc chạy migration production. CI PASS, code đã merge và nghiệm thu VPS là các trạng thái riêng.
