@@ -81,7 +81,15 @@ import './mobile-readability-v12.css';
 
 registerSoftLaunchVitals();
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root');
+// Direct SEO place requests carry readable fallback markup in this mount point.
+// React replaces it; remove only the legacy SEO stylesheet before mounting.
+if (root?.hasAttribute('data-hola-place-prerender')) {
+  document.head.querySelectorAll('link[data-hola-seo-fallback]').forEach(link => link.remove());
+  root.removeAttribute('data-hola-place-prerender');
+}
+
+createRoot(root).render(
   <ToastProvider>
     <BrandProvider>
       <AuthProvider>

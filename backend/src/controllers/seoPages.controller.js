@@ -1,4 +1,6 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
+import helmet from 'helmet';
+import { loadBuiltPlaceAppEntry } from '../services/placeAppEntry.service.js';
 import {
   getPlaceById,
   getPlaceBySlug
@@ -43,13 +45,33 @@ export async function publicSeoPlaceIsVisible(place, loadHousing = getHousingLis
   return Boolean(await loadHousing(Number(place.id)));
 }
 
+// A place document now starts the same SPA as the homepage. Keep Helmet's
+// script/object/frame-ancestor/form/base protections; allow public HTTPS photos
+// and the existing map runtime sources, including the blob worker. Do not
+// disable CSP globally or allow arbitrary remote scripts.
+const placeDocumentPolicy = helmet.contentSecurityPolicy({ directives: {
+  'img-src': ["'self'", 'https:', 'data:', 'blob:'],
+  'media-src': ["'self'", 'https:', 'blob:'],
+  'worker-src': ["'self'", 'blob:'],
+  'connect-src': ["'self'", 'https://protomaps.github.io', 'https://tiles.openfreemap.org',
+    'https://*.openfreemap.org', 'https://api.maptiler.com', 'https://api.mapbox.com',
+    'https://server.arcgisonline.com', 'https://tile.openstreetmap.org',
+    'https://*.tile.openstreetmap.org', 'https://router.project-osrm.org', 'https://nominatim.openstreetmap.org']
+} });
+
 export const getPlaceSeoPage = asyncHandler(async (req, res) => {
   const place = await getPlaceBySlug(req.params.slug);
   if (!await publicSeoPlaceIsVisible(place)) return notFound(res);
   if (String(place.slug).startsWith('demo-thach-that-2026-')) {
     res.set('X-Robots-Tag', 'noindex,follow');
   }
-  return sendSeoHtml(res, renderPlaceSeoPage(place), 60, 0);
+  const appEntry = await loadBuiltPlaceAppEntry();
+  // Revalidate HTML on refresh so a new deployment cannot leave stale Vite hashes.
+  // The cached response remains public/non-personalized; auth is loaded by SPA.
+  return placeDocumentPolicy(req, res, (error) => {
+    if (error) throw error;
+    return sendSeoHtml(res, renderPlaceSeoPage(place, { appEntry }), 0, 0);
+  });
 });
 
 export const redirectLegacyPlaceSeoPage = asyncHandler(async (req, res) => {

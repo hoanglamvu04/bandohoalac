@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Camera,
   Clock3,
@@ -80,7 +80,7 @@ export default function PlaceContributionPanel({ place }) {
   const selectedAction = ACTIONS.find(item => item.type === type);
   const SelectedActionIcon = selectedAction?.icon;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!review) return undefined;
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
@@ -163,6 +163,10 @@ export default function PlaceContributionPanel({ place }) {
 
   function backToEdit() {
     if (submitting.current) return;
+    // Close synchronously, before unmount, to restore focus without a stale
+    // native dialog closing over the next action. Restore the reviewed type.
+    if (dialogRef.current?.open) dialogRef.current.close();
+    if (review?.payload.type) setType(review.payload.type);
     setReview(null);
     setReviewError('');
   }
@@ -174,6 +178,7 @@ export default function PlaceContributionPanel({ place }) {
     setReviewError('');
     try {
       await createContribution(review.payload);
+      if (dialogRef.current?.open) dialogRef.current.close();
       setReview(null);
       setType(null);
       setForm(initialForm(place));

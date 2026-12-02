@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+import { renderPlaceSeoPage } from '../../backend/src/services/seoHtml.service.js';
+import { loadBuiltPlaceAppEntry } from '../../backend/src/services/placeAppEntry.service.js';
 
 const place={
   id:42,slug:'detail-v15',name:'Địa điểm kiểm thử HOLA có tên rất dài tại Thạch Thất',
@@ -170,5 +172,51 @@ test('Report review preserves draft after server error and photo preview stays l
   await expect(dialog.getByRole('alert')).toBeVisible();
   expect(requests).toBe(1);
   await dialog.getByRole('button',{name:'Quay lại chỉnh sửa'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(block.getByRole('button',{name:'Báo sai',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(block.getByLabel('Nội dung báo cáo',{exact:true})).toHaveValue('Can kiem tra QA');
+});
+
+
+test('SEO document on direct URL and reload mounts the same detail and fullscreen image viewer',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await mock(page);
+ const entry=await loadBuiltPlaceAppEntry();
+ expect(entry).not.toBeNull();
+ let documentLoads=0;
+ await page.route('**/dia-diem/detail-v15',route=>{
+   if(!route.request().isNavigationRequest())return route.continue();
+   documentLoads++;
+   return route.fulfill({contentType:'text/html; charset=utf-8',body:renderPlaceSeoPage(place,{appEntry:entry})});
+ });
+ await page.goto('/dia-diem/detail-v15');
+ const detail=page.locator('.place-v2-refresh');
+ const primary=detail.getByTestId('place-primary-image');
+ await expect(detail.getByRole('heading',{level:1,name:place.name})).toBeVisible();
+ await expect(page.locator('.seo-site-shell')).toHaveCount(0);
+ await expect(page.locator('link[data-hola-seo-fallback]')).toHaveCount(0);
+ await expect(primary).toHaveAttribute('src','/detail-v15-a.svg');
+ await expect.poll(()=>primary.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+ await page.reload();
+ await expect(detail.getByRole('heading',{level:1,name:place.name})).toBeVisible();
+ await expect(primary).toHaveAttribute('src','/detail-v15-a.svg');
+ expect(documentLoads).toBe(2);
+ await detail.getByRole('button',{name:'Xem ảnh toàn màn hình'}).click();
+ const viewer=page.getByRole('dialog',{name:'Xem ảnh toàn màn hình'});
+ await expect(viewer).toBeVisible();
+ const img=viewer.getByTestId('place-fullscreen-image');
+ await expect(img).toHaveAttribute('src','/detail-v15-a.svg');
+ await viewer.getByRole('button',{name:'Ảnh tiếp theo'}).click();
+ await expect(img).toHaveAttribute('src','/detail-v15-b.svg');
+ await page.keyboard.press('ArrowLeft');
+ await expect(img).toHaveAttribute('src','/detail-v15-a.svg');
+ await viewer.locator('.piv-stage').evaluate(el=>{
+   const start=new Event('touchstart',{bubbles:true});Object.defineProperty(start,'touches',{value:[{clientX:260,clientY:250}]});el.dispatchEvent(start);
+   const end=new Event('touchend',{bubbles:true});Object.defineProperty(end,'changedTouches',{value:[{clientX:90,clientY:255}]});el.dispatchEvent(end);
+ });
+ await expect(img).toHaveAttribute('src','/detail-v15-b.svg');
+ await page.keyboard.press('Escape');
+ await expect(viewer).toHaveCount(0);
+ await expect(primary).toHaveAttribute('src','/detail-v15-b.svg');
+ await expect(detail.getByRole('button',{name:'Xem ảnh toàn màn hình'})).toBeFocused();
 });
