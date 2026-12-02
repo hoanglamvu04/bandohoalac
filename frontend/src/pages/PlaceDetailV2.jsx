@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState } from 'react';
 import '../place-trust.css';
 import '../place-v2-media-reliability.css';
 import '../place-detail-v15.css';
+import '../place-image-viewer.css';
+import PlaceImageViewer from '../components/PlaceImageViewer.jsx';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -21,6 +23,7 @@ import {
   Heart,
   Images,
   MapPin,
+  Maximize2,
   Navigation,
   Phone,
   Share2,
@@ -124,6 +127,7 @@ export default function PlaceDetailV2() {
   const [nearby, setNearby] = useState([]);
   const [haloSpot, setHaloSpot] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [failedImages, setFailedImages] = useState([]);
   const [favorite, setFavorite] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
@@ -147,6 +151,7 @@ export default function PlaceDetailV2() {
     setReportSuggestedValue('');
     setReportReason('');
     setActiveImage(0);
+    setViewerOpen(false);
     setFailedImages([]);
     setFavorite(false);
 
@@ -223,15 +228,23 @@ export default function PlaceDetailV2() {
     }
   }, [status, place?.id]);
 
-  const images = useMemo(() => uniqueImages([
-    ...(Array.isArray(place?.images) ? place.images : []),
-    ...(Array.isArray(haloSpot?.media) ? haloSpot.media.map((item) => item?.url) : [])
-  ]), [place, haloSpot]);
+  const media = useMemo(() => {
+    const originals=Array.isArray(place?.images)?place.images:[];
+    const cards=Array.isArray(place?.cardImages)?place.cardImages:[];
+    const thumbs=Array.isArray(place?.thumbnails)?place.thumbnails:[];
+    const slots=Array.from({length:Math.max(originals.length,cards.length,thumbs.length)},(_,i)=>
+      uniqueImages([originals[i],cards[i],thumbs[i]]));
+    for(const item of (Array.isArray(haloSpot?.media)?haloSpot.media:[]))
+      slots.push(uniqueImages([item?.url,item?.thumbnailUrl]));
+    return slots.filter(slot=>slot.length);
+  }, [place, haloSpot]);
+  const images = useMemo(() => uniqueImages(media.map(slot=>slot[0])),[media]);
 
-  // A single missing VPS file must not leave a broken hero image on mobile.
+  // Fall back to the corresponding card/thumbnail if the original fails,
+  // then skip only that photo if every variant is unavailable.
   const availableImages = useMemo(
-    () => images.filter((url) => !failedImages.includes(url)),
-    [images, failedImages]
+    () => uniqueImages(media.map(slot=>slot.find(url=>!failedImages.includes(url)))),
+    [media, failedImages]
   );
   const activeMediaIndex = Math.min(activeImage, Math.max(0, availableImages.length - 1));
   const activeMediaUrl = availableImages[activeMediaIndex] || '';
@@ -260,6 +273,7 @@ export default function PlaceDetailV2() {
   const reviewCount = Math.max(0, Number(place.reviews ?? place.ratingCount) || 0);
   const hasRating = reviewCount > 0 && rating > 0 && rating <= 5;
   const isHousing = place.categorySlug === 'bat-dong-san';
+  const isDemo = String(place.slug || '').startsWith('demo-thach-that-2026-');
   const website = normalizeWebsite(place.website);
   const canonical = 'https://maps.dothihoalac.vn/dia-diem/' + encodeURIComponent(place.slug || place.id);
   const metaDescription = compactDescription(
@@ -444,9 +458,10 @@ export default function PlaceDetailV2() {
         title={place.name}
         description={metaDescription}
         canonical={canonical}
-        image={images[0] || undefined}
+        image={availableImages[0] || images[0] || undefined}
         type="article"
-        jsonLd={placeSchema}
+        noindex={isDemo}
+        jsonLd={isDemo ? null : placeSchema}
       />
 
       <div className="place-v2-topbar">
@@ -470,9 +485,12 @@ export default function PlaceDetailV2() {
       <section className={'place-v2-gallery' + (availableImages.length > 1 ? ' has-thumbs' : '')} aria-label="Thư viện ảnh địa điểm">
         <div className={'place-v2-gallery-main' + (activeMediaUrl ? '' : ' is-empty')}>
           {activeMediaUrl ? (
-            <img key={activeMediaUrl} src={activeMediaUrl} alt={place.name}
-              loading="eager" decoding="async" onError={() => markImageUnavailable(activeMediaUrl)}
-              data-testid="place-primary-image" />
+            <button className="place-v2-gallery-open" type="button" aria-label="Xem ảnh toàn màn hình" onClick={() => setViewerOpen(true)}>
+              <img key={activeMediaUrl} src={activeMediaUrl} alt={place.name}
+                loading="eager" decoding="async" onError={() => markImageUnavailable(activeMediaUrl)}
+                data-testid="place-primary-image" />
+              <span className="place-v2-gallery-expand" aria-hidden="true"><Maximize2 size={17}/></span>
+            </button>
           ) : (
             <div className="place-v2-gallery-empty" role="status"
               data-testid="place-gallery-fallback">
@@ -516,6 +534,8 @@ export default function PlaceDetailV2() {
           </div>
         )}
       </section>
+      {viewerOpen && <PlaceImageViewer name={place.name} images={availableImages} index={activeMediaIndex}
+        onIndexChange={setActiveImage} onClose={() => setViewerOpen(false)} onImageError={markImageUnavailable} />}
 
         <nav className="place-v2-actions place-v2-actions-expanded" aria-label="Thao tác địa điểm">
           {mapsUrl && <a className="place-v2-direction" href={mapsUrl} target="_blank" rel="noreferrer"

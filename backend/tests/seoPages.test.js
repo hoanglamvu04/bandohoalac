@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { pool } from '../src/database/pool.js';
 import { SERVICE_AREA_GEOJSON_STRING } from '../src/config/mapCoverage.js';
 import { escapeHtml, renderExploreHubSeoPage, renderLocalSeoLandingPage, renderPlaceSeoPage } from '../src/services/seoHtml.service.js';
+import { parseBuiltPlaceAppEntry } from '../src/services/placeAppEntry.service.js';
 import { listAdminLocalSeoPages, updateLocalSeoPageStatus } from '../src/services/localSeo.service.js';
 
 let server;
@@ -162,7 +163,14 @@ test('SEO: canonical place slug returns rendered content and legacy numeric URL 
   assert.match(html, /class="seo-editorial-layout"/);
   assert.match(html, /class="seo-sidebar"/);
   assert.match(html, /Xem trên bản đồ/);
-  assert.doesNotMatch(html, /src="\/src\/main\.jsx"|type="module"/);
+  assert.doesNotMatch(html, /src="\/src\/main\.jsx"/);
+  // Build may be absent in backend-only CI. If present, only built modules mount.
+  if (html.includes('type="module"')) assert.match(html, /<div id="root" data-hola-place-prerender="true">/);
+  const csp = response.headers.get('content-security-policy') || '';
+  assert.match(csp, /img-src [^;]*https:/);
+  assert.match(csp, /script-src 'self'/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /worker-src 'self' blob:/);
 
   const legacy = await fetch(url('/place/' + place.id), { redirect: 'manual' });
   assert.equal(legacy.status, 301);
@@ -404,4 +412,27 @@ test('SEO: public demo is noindex and does not promote fictitious telephone or P
 test('SEO renderer redacts structured phone for housing even if input contains a value', () => {
   const html = renderPlaceSeoPage({id:77,slug:'housing-test',name:'Test rental',categorySlug:'bat-dong-san',phone:'0987654321',lat:21.01,lng:105.52});
   assert.doesNotMatch(html,/0987654321/);
+});
+
+
+test('SEO place direct navigation mounts only trusted built SPA assets and preserves crawlable fallback',()=>{
+ const index='<script type="module" crossorigin src="/assets/index-Ab12.js"></script><link rel="stylesheet" crossorigin href="/assets/index-Cd34.css">';
+ const entry=parseBuiltPlaceAppEntry(index);
+ assert.deepEqual(entry,{script:'/assets/index-Ab12.js',styles:['/assets/index-Cd34.css']});
+ assert.equal(parseBuiltPlaceAppEntry('<script type="module" src="https://evil.invalid/x.js"></script><link rel="stylesheet" href="/assets/index.css">'),null);
+ assert.equal(parseBuiltPlaceAppEntry('<script type="module" src="/assets/../evil.js"></script><link rel="stylesheet" href="/assets/index.css">'),null);
+ assert.equal(parseBuiltPlaceAppEntry('<script type="module" src="/src/main.jsx"></script>'),null);
+ const place={id:42,name:'Cafe QA',slug:'cafe-qa',categorySlug:'cafe',category:'Cafe',lat:21,lng:105,images:['https://images.example.invalid/photo.jpg']};
+ const html=renderPlaceSeoPage(place,{appEntry:entry});
+ assert.match(html,/<div id="root" data-hola-place-prerender="true">/);
+ assert.match(html,/<h1>Cafe QA<\/h1>/);
+ assert.match(html,/<script type="module" src="\/assets\/index-Ab12\.js" crossorigin><\/script>/);
+ assert.match(html,/<link rel="stylesheet" href="\/assets\/index-Cd34\.css" crossorigin>/);
+ assert.match(html,/data-hola-seo-fallback="true"/);
+ assert.match(html,/application\/ld\+json" data-hola-seo="jsonld"/);
+ assert.match(html,/https:\/\/images\.example\.invalid\/photo\.jpg/);
+ assert.doesNotMatch(renderPlaceSeoPage(place,{appEntry:{script:'https://evil.invalid/x.js',styles:entry.styles}}),/type="module"/);
+ assert.doesNotMatch(renderPlaceSeoPage(place),/type="module"/);
+ const privatePlace=renderPlaceSeoPage({...place,categorySlug:'bat-dong-san',phone:'0900000000'},{appEntry:entry});
+ assert.ok(!privatePlace.includes('0900000000'));
 });

@@ -1,3 +1,5 @@
+import { isBuiltAppAsset } from './placeAppEntry.service.js';
+
 const SITE_URL = 'https://maps.dothihoalac.vn';
 const SITE_NAME = 'HOLA Maps';
 const DEFAULT_IMAGE = SITE_URL + '/pwa-icon.svg';
@@ -76,8 +78,10 @@ function renderShell(options) {
   const image = safePublicUrl(options.image) || DEFAULT_IMAGE;
   const robots = options.noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large';
   const type = options.type === 'article' ? 'article' : 'website';
+  const entry = options.appEntry;
+  const enhance = Boolean(entry && isBuiltAppAsset(entry.script,'js') && Array.isArray(entry.styles) && entry.styles.length > 0 && entry.styles.every(style=>isBuiltAppAsset(style,'css')));
   const structuredData = options.jsonLd
-    ? '<script type="application/ld+json">' + jsonForHtml(options.jsonLd) + '</script>'
+    ? '<script type="application/ld+json"' + (enhance ? ' data-hola-seo="jsonld"' : '') + '>' + jsonForHtml(options.jsonLd) + '</script>'
     : '';
 
   return [
@@ -88,7 +92,9 @@ function renderShell(options) {
     '<meta name="robots" content="' + robots + '">',
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">',
     '<link rel="icon" href="/pwa-icon.svg" type="image/svg+xml">',
-    '<link rel="stylesheet" href="/seo-rendered.css?v=20261106-local-seo-v1">',
+    '<link rel="stylesheet" href="/seo-rendered.css?v=20261106-local-seo-v1"' + (enhance ? ' data-hola-seo-fallback="true"' : '') + '>',
+    enhance ? entry.styles.map(href => '<link rel="stylesheet" href="' + escapeHtml(href) + '" crossorigin>').join('') : '',
+    enhance ? '<link rel="manifest" href="/manifest.webmanifest">' : '',
     '<meta property="og:locale" content="vi_VN"><meta property="og:site_name" content="' + SITE_NAME + '">',
     '<meta property="og:type" content="' + type + '">',
     '<meta property="og:title" content="' + escapeHtml(title) + '">',
@@ -101,7 +107,9 @@ function renderShell(options) {
     '<meta name="twitter:image" content="' + escapeHtml(image) + '">',
     '<title>' + escapeHtml(title) + ' | ' + SITE_NAME + '</title>',
     structuredData,
-    '</head><body><div class="seo-site-shell' + (options.shellClass ? ' ' + escapeHtml(options.shellClass) : '') + '">',
+    '</head><body>',
+    enhance ? '<div id="root" data-hola-place-prerender="true">' : '',
+    '<div class="seo-site-shell' + (options.shellClass ? ' ' + escapeHtml(options.shellClass) : '') + '">',
     '<header class="seo-site-header hola-app-header">',
     '<a class="seo-brand app-brand" href="/" aria-label="HOLA Maps - Trang chủ">',
     '<img class="seo-brand-logo" src="/logo.svg?v=20260929-2" alt="HOLA Maps" width="198" height="56"></a>',
@@ -119,7 +127,9 @@ function renderShell(options) {
     options.body,
     '<footer class="seo-site-footer"><a href="/">HOLA Maps</a>',
     '<span>Dữ liệu địa phương · Khám phá Hòa Lạc</span><a href="/map">Mở bản đồ →</a></footer>',
-    '</div></body></html>'
+    '</div>',
+    enhance ? '</div><script type="module" src="' + escapeHtml(entry.script) + '" crossorigin></script>' : '',
+    '</body></html>'
   ].join('');
 }
 
@@ -179,7 +189,7 @@ function renderPlaceCard(place) {
   ].join('');
 }
 
-export function renderPlaceSeoPage(place) {
+export function renderPlaceSeoPage(place, { appEntry = null } = {}) {
   const isDemo = String(place.slug || '').startsWith('demo-thach-that-2026-');
   const showPhone = !isDemo && place.categorySlug !== 'bat-dong-san' && Boolean(place.phone);
   const canonical = SITE_URL + '/dia-diem/' + encodeURIComponent(place.slug);
@@ -187,7 +197,9 @@ export function renderPlaceSeoPage(place) {
     place.description,
     place.name + ' tại ' + (place.address || 'Hòa Lạc') + '. Xem vị trí, hình ảnh và thông tin địa điểm trên HOLA Maps.'
   );
-  const images = (Array.isArray(place.images) ? place.images : []).map(safePublicUrl).filter(Boolean).slice(0, 8);
+  const originalImages = Array.isArray(place.images) ? place.images : [];
+  const imageCandidates = originalImages.length ? originalImages : (Array.isArray(place.cardImages) && place.cardImages.length ? place.cardImages : (Array.isArray(place.thumbnails) ? place.thumbnails : []));
+  const images = [...new Set(imageCandidates.map(safePublicUrl).filter(Boolean))].slice(0, 8);
   const coverImage = images[0] || DEFAULT_IMAGE;
   const lat = Number(place.lat);
   const lng = Number(place.lng);
@@ -276,6 +288,7 @@ export function renderPlaceSeoPage(place) {
     image: coverImage,
     jsonLd: isDemo ? null : jsonLd,
     noindex: isDemo,
+    appEntry,
     body
   });
 }
