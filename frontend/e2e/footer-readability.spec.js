@@ -47,6 +47,13 @@ for (const width of [320,390,1440]) {
       const nav=page.locator('.bottom-nav');
       await expect(nav).toBeVisible();
       expect((await copy.boundingBox()).y+(await copy.boundingBox()).height).toBeLessThan((await nav.boundingBox()).y);
+      // The footer border should end just above the bar, not one extra
+      // navigation-height (or more) above it. Keep a reachable final link.
+      await expect.poll(async()=>{
+        const f=await footer.boundingBox(),n=await nav.boundingBox();
+        return Math.round(n.y-f.y-f.height);
+      }).toBeLessThanOrEqual(32);
+      expect((await footer.boundingBox()).y+(await footer.boundingBox()).height).toBeLessThanOrEqual((await nav.boundingBox()).y);
     }
   });
 }

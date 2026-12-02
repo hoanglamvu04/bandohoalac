@@ -153,3 +153,45 @@
   .place-v2-refresh .place-v2-actions-expanded{gap:5px}
   .place-v2-refresh .place-v2-heading h1{font-size:26px}
 }
+
+
+/* HOLA-P1-138.28 — semantic, low-saturation detail sections.
+   Color reinforces the headings; status badges/warnings retain their meaning.
+   Keep one coherent blue ink system and white inputs/cards inside each group. */
+.place-v2-page.place-v2-refresh .place-v2-about{background:#eef5ff;border-color:#d5e4f7}
+.place-v2-page.place-v2-refresh .place-v2-local{background:#eff8f2;border-color:#d4e8db}
+.place-v2-page.place-v2-refresh .place-trust-card{background:#fff9ee;border-color:#ecdfc6}
+.place-v2-page.place-v2-refresh .place-trust-sources .place-trust-source-hola{background:#edf6ee;border-color:#d4e8d7}
+.place-v2-page.place-v2-refresh .place-trust-sources .place-trust-source-owner{background:#eff5fc;border-color:#d5e4f1}
+.place-v2-page.place-v2-refresh .place-trust-sources .place-trust-source-community{background:#f5f1fb;border-color:#e4daf2}
+.place-v2-page.place-v2-refresh .place-trust-warning{background:#fff5e4}
+.place-v2-page.place-v2-refresh .place-v2-housing-card{background:#edf6fb;border-color:#d5e7f0}
+.place-v2-page.place-v2-refresh .hm-housing-contact{background:#f1f8f4;border-color:#d5e8dd}
+.place-v2-page.place-v2-refresh .place-v2-card[data-testid="housing-metrics-choice"]{background:#f5f6fb;border-color:#dfe3ed}
+.place-v2-page.place-v2-refresh .place-v2-card.hm-viewing{background:#f5f1fb;border-color:#e4daf2}
+.place-v2-page.place-v2-refresh .place-v2-card.hm-rental-cost{background:#fff8ee;border-color:#eedfc9}
+.place-v2-page.place-v2-refresh .place-v2-card[data-testid="housing-discovery-details"]{background:#f1f6fc;border-color:#dbe6f4}
+.place-v2-page.place-v2-refresh .place-v2-card.hnp-card{background:#eef8f5;border-color:#d4e9e2}
+.place-v2-page.place-v2-refresh .place-v2-owner-card{background:#eef8f5;border-color:#d4e9e2}
+.place-v2-page.place-v2-refresh .place-v2-facts>div{background:#f1f5fa;border-color:#dce6f1}
+.place-v2-page.place-v2-refresh .place-reviews-block{background:#f6f2fc;border-color:#e4dcf1}
+.place-v2-page.place-v2-refresh .place-contribution-block{background:#fff5ed;border-color:#efddce}
+.place-v2-page.place-v2-refresh > .ct-panel{background:#eef6fb;border-color:#d5e5f0}
+.place-v2-page.place-v2-refresh > .hm-spatial-panel{background:#f2f8f2;border:1px solid #dbe9d9;border-radius:14px;padding:14px}
+.place-v2-page.place-v2-refresh :is(.place-v2-halo-section,.place-v2-nearby-section){
+  box-sizing:border-box;padding:14px;border:1px solid #d9e5f1;border-radius:14px;background:#f0f6fd;
+}
+.place-v2-page.place-v2-refresh .place-v2-halo-section{background:#f8f2f9;border-color:#e7dcef}
+.place-v2-page.place-v2-refresh .place-v2-nearby-card{background:#fff}
+.place-v2-page.place-v2-refresh :is(.place-review-editor,.place-contribution-editor,.place-trust-report-form){
+  background:#fff;
+}
+@media(max-width:760px){
+  /* Footer routes already reserve the actual bottom-nav inset on body.
+     Avoid a second 96px blank region between the detail and footer. */
+  body.public-footer-active .place-v2-page.place-v2-refresh{padding-bottom:12px}
+  .place-v2-page.place-v2-refresh :is(.place-v2-halo-section,.place-v2-nearby-section){padding:11px}
+  .place-v2-page.place-v2-refresh :is(.place-v2-card,.place-v2-owner-card,.place-reviews-block,.place-contribution-block,.ct-panel){
+    border-radius:12px;
+  }
+}

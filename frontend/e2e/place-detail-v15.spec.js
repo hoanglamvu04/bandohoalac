@@ -49,6 +49,11 @@ for(const width of [320,390,430,1440]){
     await actions.getByRole('button',{name:'Lưu',exact:true}).evaluate(el=>el.click());
     await expect(actions.getByRole('button',{name:'Đã lưu'})).toHaveAttribute('aria-pressed','true');
     await expect(detail.getByText('Chưa xác minh',{exact:true})).toBeVisible();
+    // Explicit semantic backgrounds, not nth-child alternation. Both public
+    // detail routes use the same readable palette.
+    const colors=await Promise.all(['.place-v2-about','.place-v2-local','.place-trust-card','.place-reviews-block','.place-contribution-block'].map(sel=>detail.locator(sel).evaluate(el=>getComputedStyle(el).backgroundColor)));
+    expect(new Set(colors).size).toBe(5);
+    expect(colors.every(color=>color!=='rgb(255, 255, 255)'&&color!=='rgba(0, 0, 0, 0)')).toBe(true);
     await detail.getByRole('button',{name:'Báo sai địa chỉ',exact:true}).evaluate(el=>el.click());
     await expect(detail.locator('.place-trust-report-form')).toBeVisible();
     await detail.getByRole('button',{name:'Đóng biểu mẫu'}).evaluate(el=>el.click());

@@ -18,6 +18,7 @@ export default function App() {
   const isProfileRoute = location.pathname === '/profile';
   const isAccountToolRoute = ['/security','/tin-bat-dong-san-cua-toi'].includes(location.pathname);
   const isPartnerScannerRoute = location.pathname === '/partner/scanner';
+  const hasPublicFooter = !isMapRoute && !isPartnerScannerRoute && !isEmbedRoute && !isProfileRoute && !isAccountToolRoute;
   // Reading/browsing routes only. Maps, forms and admin retain their chrome.
   const isSmartNavRoute = location.pathname === '/' || location.pathname === '/kham-pha'
     || location.pathname.startsWith('/kham-pha/');
@@ -94,19 +95,21 @@ export default function App() {
   // paint so the shared desktop header can never briefly sit above / intercept
   // map controls during the first frame of a route load.
   useLayoutEffect(() => {
+    document.body.classList.toggle('public-footer-active', hasPublicFooter);
     document.body.classList.toggle('map-route-active', isMapRoute);
     document.body.classList.toggle('public-map-v10', location.pathname === '/map');
     document.body.classList.toggle('map-embed-active', isEmbedRoute);
     document.body.classList.toggle('map-picker-active', isPickerRoute);
     document.body.classList.toggle('halo-map-active', isHaloRoute);
     return () => {
+      document.body.classList.remove('public-footer-active');
       document.body.classList.remove('map-route-active');
       document.body.classList.remove('public-map-v10');
       document.body.classList.remove('map-embed-active');
       document.body.classList.remove('map-picker-active');
       document.body.classList.remove('halo-map-active');
     };
-  }, [isMapRoute, isEmbedRoute, isPickerRoute, isHaloRoute, location.pathname]);
+  }, [isMapRoute, isEmbedRoute, isPickerRoute, isHaloRoute, hasPublicFooter, location.pathname]);
 
   useLayoutEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
@@ -233,7 +236,7 @@ export default function App() {
         {!isPartnerScannerRoute && !isEmbedRoute && <XHubAnalyticsConsent showSettings={location.pathname === '/quyen-rieng-tu'} />}
       </main>
 
-      {!isMapRoute && !isPartnerScannerRoute && !isEmbedRoute && !isProfileRoute && !isAccountToolRoute && <Footer />}
+      {hasPublicFooter && <Footer />}
       {!isPartnerScannerRoute && !isEmbedRoute && <BottomNav />}
       {isSmartNavRoute && <button type="button" className="smart-nav-reveal" onClick={revealNavigation} aria-label="Hiện menu điều hướng"><ChevronUp size={18} aria-hidden="true"/>Điều hướng</button>}
     </div>

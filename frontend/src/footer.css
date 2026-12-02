@@ -2,7 +2,7 @@
 .site-footer.reference-footer.hola-footer-v13 {
   box-sizing:border-box;display:block!important;
   width:calc(100% - 32px)!important;max-width:1540px;
-  margin:24px auto 56px!important;padding:30px 34px 20px!important;
+  margin:20px auto 28px!important;padding:26px 30px 18px!important;
   border:1px solid #d7e4f3!important;border-radius:24px!important;
   background:linear-gradient(145deg,#fff 0%,#f4f8ff 100%)!important;
   color:#183253;box-shadow:0 8px 28px #183b6610!important;
@@ -55,19 +55,29 @@
   .hola-footer-v13 .footer-brand p{max-width:none}
 }
 @media(max-width:760px){
-  .site-footer.reference-footer.hola-footer-v13{
-    width:calc(100% - 24px)!important;padding:18px 15px 16px!important;border-radius:18px!important;
-    margin:16px auto calc(var(--app-safe-bottom,80px) + 54px)!important
+  /* Reserve the fixed bottom bar exactly once on footer routes. The old
+     footer margin repeated this inset on top of the legacy body padding. */
+  body.public-footer-active:not(.map-route-active){
+    padding-bottom:calc(max(var(--app-safe-bottom,0px),72px + env(safe-area-inset-bottom,0px)) + 12px)!important;
   }
+  .site-footer.reference-footer.hola-footer-v13{
+    width:calc(100% - 24px)!important;padding:14px 14px 12px!important;border-radius:16px!important;
+    margin:12px auto 0!important;
+    box-shadow:0 3px 14px #183b660a!important;
+  }
+  .hola-footer-v13 .footer-columns{gap:12px 12px}
+  .hola-footer-v13 .footer-brand{padding-bottom:12px}
+  .hola-footer-v13 .footer-column{gap:0}
   .hola-footer-v13 .footer-brand p{font-size:14px;line-height:1.55}
   .hola-footer-v13 .footer-logo.footer-logo-official{margin-bottom:8px}
   .hola-footer-v13 .footer-socials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:12px}
   .hola-footer-v13 .footer-socials a{min-width:0;min-height:44px;padding:6px 4px;font-size:12px;gap:4px}
   .hola-footer-v13 .footer-socials a svg{width:15px;height:15px}
   .hola-footer-v13 .footer-column h4{font-size:15px;margin:0 0 4px}
-  .hola-footer-v13 .footer-column a{min-height:44px;font-size:14px;line-height:1.4}
-  .hola-footer-v13 .footer-coverage{margin-top:14px}
-  .hola-footer-v13 .footer-copy{align-items:flex-start;flex-direction:column;gap:9px;font-size:12px;margin-top:14px;padding-top:12px}
+  .hola-footer-v13 .footer-column a{box-sizing:border-box;min-height:44px;padding:2px 0;font-size:14px;line-height:1.35}
+  .hola-footer-v13 .footer-column a:focus-visible{outline-offset:1px}
+  .hola-footer-v13 .footer-coverage{margin-top:10px}
+  .hola-footer-v13 .footer-copy{align-items:flex-start;flex-direction:column;gap:7px;font-size:12px;margin-top:12px;padding-top:10px}
   .hola-footer-v13 .footer-legal{flex-direction:column;align-items:flex-start;gap:5px}
 }
 @media(max-width:350px){

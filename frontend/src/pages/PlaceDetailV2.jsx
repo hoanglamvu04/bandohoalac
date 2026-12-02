@@ -425,7 +425,7 @@ export default function PlaceDetailV2() {
           </div>
         </section>
 
-        <section className="place-v2-card">
+        <section className="place-v2-card place-v2-local">
           <div className="place-v2-section-title"><MapPin size={19} /><h2>Thông tin địa phương</h2></div>
           <p><strong>Danh mục:</strong> {place.category || 'Địa điểm'}</p>
           <p><strong>Địa chỉ:</strong> {place.address || 'Chưa cập nhật'}</p>
@@ -574,7 +574,7 @@ export default function PlaceDetailV2() {
         )}
 
         <div className="place-trust-sources">
-          <article>
+          <article className="place-trust-source-hola">
             <span className="place-trust-source-label hola">{trustSummary?.verificationSource === 'LEGACY' ? 'Mốc xác minh cũ' : 'HOLA MAP xác minh'}</span>
             <strong>{trustSummary?.loadError ? 'Không tải được' : trustSummary?.lastVerifiedAt ? new Date(trustSummary.lastVerifiedAt).toLocaleDateString('vi-VN') : 'Chưa có mốc xác minh'}</strong>
             <small>
@@ -585,12 +585,12 @@ export default function PlaceDetailV2() {
                   : 'Chưa có xác minh chính thức'}
             </small>
           </article>
-          <article>
+          <article className="place-trust-source-owner">
             <span className="place-trust-source-label owner">Chủ địa điểm xác nhận</span>
             <strong>{trustSummary?.loadError ? 'Không tải được' : trustSummary?.owner?.lastConfirmedAt ? new Date(trustSummary.owner.lastConfirmedAt).toLocaleDateString('vi-VN') : 'Chưa xác nhận'}</strong>
             <small>{trustSummary?.loadError ? 'Không tải được lịch sử' : trustSummary?.owner?.confirmedBy ? 'Xác nhận bởi ' + trustSummary.owner.confirmedBy : 'Chỉ chủ địa điểm đã được HOLA duyệt mới xác nhận được'}</small>
           </article>
-          <article>
+          <article className="place-trust-source-community">
             <span className="place-trust-source-label community">Cộng đồng đóng góp</span>
             <strong>{trustSummary?.loadError ? 'Không tải được' : Number(trustSummary?.community?.confirmations90d || 0) + ' xác nhận / 90 ngày'}</strong>
             <small>
@@ -832,7 +832,7 @@ export default function PlaceDetailV2() {
       </section>
 
       {haloSpot?.media?.length > 0 && (
-        <section className="place-v2-section">
+        <section className="place-v2-section place-v2-halo-section">
           <div className="place-v2-section-head">
             <div>
               <span className="place-v2-kicker">HALO HOLA</span>
@@ -857,7 +857,7 @@ export default function PlaceDetailV2() {
       )}
 
       {nearby.length > 0 && (
-        <section className="place-v2-section">
+        <section className="place-v2-section place-v2-nearby-section">
           <div className="place-v2-section-head">
             <div>
               <span className="place-v2-kicker">KHÁM PHÁ GẦN ĐÂY</span>
