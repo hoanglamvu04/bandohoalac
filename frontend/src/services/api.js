@@ -533,6 +533,10 @@ export function getAdminPlaceImports(params = {}) {
   return unwrap(client.get('/admin/place-imports', { params: cleanParams(params) }));
 }
 
+export function getAdminPoiCoverage() {
+  return unwrap(client.get('/admin/place-imports/coverage'));
+}
+
 export function getAdminPlaceImportStats() {
   return unwrap(client.get('/admin/place-imports/stats'));
 }

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock3,
   Database,
+  MapPin,
   ImagePlus,
   Link2,
   Play,
@@ -30,6 +31,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 
 const SOURCE_ICONS = {
   OVERTURE_PLACES: Database,
+  OSM_PLACES: MapPin,
   PHOTO_SCAN: Camera,
   FRESHNESS_SWEEP: TimerReset,
   COMMUNITY_EVENT: UsersRound,
@@ -38,6 +40,7 @@ const SOURCE_ICONS = {
 
 const SOURCE_HELP = {
   OVERTURE_PLACES: 'Tự tìm POI mới trong vùng phục vụ, chuẩn hóa danh mục và chống trùng trước khi publish.',
+  OSM_PLACES: 'Quét POI có tên từ OpenStreetMap (ODbL), chỉ đưa vào hàng chờ. Lịch tối thiểu 1 ngày, không auto-publish.',
   PHOTO_SCAN: 'Quét ảnh theo tên + tọa độ; chỉ ảnh Wikimedia có license rõ ràng mới đủ điều kiện auto-approve.',
   FRESHNESS_SWEEP: 'Tự tạo hàng đợi cho địa điểm cũ, thiếu ảnh và trạng thái phòng trọ quá hạn.',
   COMMUNITY_EVENT: 'Ghi provenance từ đóng góp đã được duyệt của cộng đồng.',
@@ -130,7 +133,7 @@ function SourceCard({ source, busy, onToggle, onSchedule, onRun }) {
             disabled={busy}
             aria-label={'Lịch chạy ' + source.name}
           >
-            {SCHEDULE_OPTIONS.map((option) => (
+            {SCHEDULE_OPTIONS.filter(option=>source.key!=='OSM_PLACES'||option.value>=1440).map((option) => (
               <option value={option.value} key={option.value}>{option.label}</option>
             ))}
           </select>
@@ -244,7 +247,7 @@ export default function AdminIngestion() {
           <span className="ingestion-kicker"><Sparkles size={14} /> AUTO INGESTION V1</span>
           <h1>HOLA Maps tự nuôi dữ liệu.</h1>
           <p>
-            Overture tìm địa điểm mới, Photo Scanner tìm ảnh có nguồn, Freshness Engine phát hiện dữ liệu cũ.
+            Overture và OpenStreetMap tìm địa điểm mới, Photo Scanner tìm ảnh có nguồn, Freshness Engine phát hiện dữ liệu cũ.
             Mọi thứ đi qua confidence, chống trùng và hàng đợi kiểm duyệt trước khi xuất hiện công khai.
           </p>
           <div className="ingestion-hero-actions">
