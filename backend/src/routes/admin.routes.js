@@ -133,6 +133,7 @@ import {
   approveHighConfidencePlaceImportsAdmin,
   approvePlaceImportAdmin,
   getPlaceImportStatsAdmin,
+  getPoiCoverageAdmin,
   listPlaceImportRunsAdmin,
   listPlaceImportsAdmin,
   rejectPlaceImportAdmin,
@@ -223,6 +224,7 @@ router.post('/places/:id/revisions/:revisionId/rollback', dataStaff, rollbackPla
 router.get('/place-imports', ctvStaff, requireCtvLevel(2), listPlaceImportsAdmin);
 router.get('/place-imports/runs', ctvStaff, requireCtvLevel(2), listPlaceImportRunsAdmin);
 router.get('/place-imports/stats', ctvStaff, requireCtvLevel(2), getPlaceImportStatsAdmin);
+router.get('/place-imports/coverage', adminOnly, getPoiCoverageAdmin);
 router.patch('/place-imports/:id', ctvStaff, requireCtvLevel(2), updatePlaceImportAdmin);
 router.post('/place-imports/:id/approve', ctvStaff, requireCtvLevel(2), approvePlaceImportAdmin);
 router.post('/place-imports/:id/reject', ctvStaff, requireCtvLevel(2), rejectPlaceImportAdmin);
