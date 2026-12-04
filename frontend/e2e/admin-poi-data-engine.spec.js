@@ -1,0 +1,37 @@
+import {test,expect} from '@playwright/test';
+
+test('Admin can audit coverage and scan/filter OSM candidates without publishing',async({page})=>{
+ let scanned=null,filter=null,approval=0;
+ const osm={id:'81',source:'OSM',externalId:'node/1234',name:'Chợ QA',basicCategory:'amenity=marketplace',mappedCategorySlug:'sieu-thi',address:'Hòa Lạc',lat:21.02,lng:105.51,confidence:null,importStatus:'REVIEW'};
+ const stats={new:0,review:1,duplicates:0,approved:0,readyHighConfidence:0};
+ const zones=['Yên Xuân','Hòa Lạc','Yên Bài','Đoài Phương','Thạch Thất','Hạ Bằng','Tây Phương','Kiều Phú','Phú Cát'].map((name,i)=>({id:String(i),name,published:i===1?2:0,pending:i===1?1:0,duplicates:0,zeroPriorityCategories:i===1?[]:['sieu-thi']}));
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),method=route.request().method();
+  if(url.pathname==='/api/auth/refresh')return route.fulfill({json:{token:'qa-admin',user:{id:22,name:'Admin QA',role:'ADMIN',security:{adminTwoFactorSetupRequired:false}}}});
+  if(url.pathname==='/api/categories')return route.fulfill({json:{items:[{slug:'sieu-thi',name:'Siêu thị & cửa hàng'}]}});
+  if(url.pathname==='/api/admin/place-imports/coverage')return route.fulfill({json:{zones,totals:{published:2,pending:1,duplicates:0},generatedAt:'2026-12-04T00:00:00Z',warning:'Vùng phục vụ gần đúng'}});
+  if(url.pathname==='/api/admin/place-imports/runs')return route.fulfill({json:{items:scanned?[{id:'5',source:'OSM',status:'SUCCESS',scanMode:'STAGING',review:1}]:[]}});
+  if(url.pathname==='/api/admin/place-imports/scan'&&method==='POST'){scanned=route.request().postDataJSON();return route.fulfill({status:202,json:{run:{id:'5',source:'OSM',status:'QUEUED',scanMode:'STAGING'}}});}
+  if(url.pathname==='/api/admin/place-imports'){
+   filter=url.searchParams.get('source');
+   return route.fulfill({json:{items:filter==='OSM'?[osm]:[],stats:filter==='OSM'?stats:{...stats,review:0}}});
+  }
+  if(url.pathname.endsWith('/approve')||url.pathname.endsWith('/approve-high-confidence'))approval++;
+  return route.fulfill({json:{items:[],ok:true}});
+ });
+ page.on('dialog',d=>d.accept());
+ await page.goto('/admin/place-imports');
+ await page.getByRole('button',{name:'Kiểm toán 9 vùng'}).click();
+ await expect(page.locator('.admin-poi-table tbody tr')).toHaveCount(9);
+ await expect(page.locator('.admin-poi-summary')).toContainText('2 POI công khai');
+ await page.getByRole('button',{name:'Quét OSM',exact:true}).click();
+ await expect.poll(()=>scanned).toEqual({source:'OSM',mode:'STAGING'});
+ await expect(page.getByLabel('Nguồn dữ liệu')).toHaveValue('OSM');
+ await expect.poll(()=>filter).toBe('OSM');
+ const row=page.locator('.admin-import-row').filter({hasText:'Chợ QA'});
+ await expect(row).toBeVisible();
+ await expect(row.getByRole('link',{name:'Đối chiếu nguồn OSM'})).toHaveAttribute('href','https://www.openstreetmap.org/node/1234');
+ await expect(row.getByRole('button',{name:'Chờ ODbL'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Duyệt Overture ≥ 80%'})).toBeDisabled();
+ expect(approval).toBe(0);
+});
