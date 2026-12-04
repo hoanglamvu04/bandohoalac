@@ -2,7 +2,7 @@ import {buildHousingDraft} from '../lib/housingDraftAssistant.js';
 import PropertyDetailsFields from '../components/PropertyDetailsFields.jsx';
 import { ROOM_LABEL, submissionDetails } from '../lib/propertyDetails.js';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BadgeCheck, CheckCircle2, LocateFixed, MapPin, Send, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CheckCircle2, ImagePlus, LocateFixed, MapPin, Send, ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import LocationPicker from '../components/LocationPicker.jsx';
 import { createContribution } from '../services/api.js';
@@ -67,6 +67,20 @@ function formatMoney(value) {
   return new Intl.NumberFormat('vi-VN').format(number) + ' đ';
 }
 
+function LocalEstatePhoto({ file }) {
+  const [src, setSrc] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    setFailed(false);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return src && !failed
+    ? <img src={src} alt={'Xem trước ' + file.name} onError={() => setFailed(true)} />
+    : <div className="estate-photo-fallback" aria-hidden="true"><ImagePlus size={24} /></div>;
+}
+
 export default function RealEstateSubmissionPage() {
   const { search, pathname } = useLocation();
   const adminMode = pathname === '/admin/housing/new';
@@ -79,6 +93,7 @@ export default function RealEstateSubmissionPage() {
   const [positionConfirmed, setPositionConfirmed] = useState(false);
   const [locating, setLocating] = useState(false);
   const [photos, setPhotos] = useState([]);
+  const [photoDragging, setPhotoDragging] = useState(false);
   const [publicContactConsent, setPublicContactConsent] = useState(false);
   const [imageRightsConfirmed, setImageRightsConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -154,10 +169,11 @@ export default function RealEstateSubmissionPage() {
     setSavedDraft(null);
   }
 
-  function updatePhotos(event) {
-    const selected = Array.from(event.target.files || []);
-    event.target.value = '';
-    if (selected.length > MAX_PHOTOS) {
+  function addPhotos(files) {
+    if (submitting) return;
+    const selected = Array.from(files || []);
+    if (!selected.length) return;
+    if (photos.length + selected.length > MAX_PHOTOS) {
       setError('Chỉ được chọn tối đa 8 ảnh. Hãy chọn lại, không có ảnh nào bị âm thầm bỏ qua.');
       return;
     }
@@ -169,9 +185,37 @@ export default function RealEstateSubmissionPage() {
       setError('Mỗi ảnh phải có dung lượng từ 1 byte đến tối đa 5 MB.');
       return;
     }
-    setPhotos(selected);
-    setImageRightsConfirmed(false); // A new selection requires fresh rights confirmation.
+    setPhotos(current => [...current, ...selected]);
+    setImageRightsConfirmed(false); // A changed selection requires fresh rights confirmation.
     setError('');
+  }
+
+  function updatePhotos(event) {
+    addPhotos(event.target.files);
+    event.target.value = '';
+  }
+
+  function pastePhotos(event) {
+    if (submitting) return;
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+    // Let normal text paste continue in input and textarea fields.
+    const target = event.target;
+    if (target?.matches?.('input:not([type=file]),textarea,[contenteditable=true]') &&
+        clipboard.getData('text/plain')) return;
+    const files = Array.from(clipboard.files || []);
+    const images = files.length ? files : Array.from(clipboard.items || [])
+      .filter(item => item.kind === 'file').map(item => item.getAsFile()).filter(Boolean);
+    if (!images.length) return;
+    event.preventDefault();
+    addPhotos(images);
+  }
+
+  function dropPhotos(event) {
+    if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
+    event.preventDefault();
+    setPhotoDragging(false);
+    addPhotos(event.dataTransfer.files);
   }
 
   function updateField(event) {
@@ -337,7 +381,7 @@ export default function RealEstateSubmissionPage() {
             </div>
           </section>
         ) : (
-          <form className="estate-submit-form" onSubmit={submit} data-testid="estate-submission-form">
+          <form className="estate-submit-form" onSubmit={submit} onPaste={pastePhotos} data-testid="estate-submission-form">
             <FormSectionNav sections={[
               ['estate-location','Vị trí'],['estate-details','Thông tin'],['estate-contact','Liên hệ & ảnh']
             ]} />
@@ -487,13 +531,31 @@ export default function RealEstateSubmissionPage() {
                 </label>
                 <div className="estate-full estate-photo-field">
                   <label htmlFor="estate-photo-input">Ảnh tài sản (tối đa 8 ảnh, không bắt buộc)</label>
-                  <input id="estate-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple
-                    aria-label="Chọn ảnh tài sản" onChange={updatePhotos} />
-                  <small>JPG, PNG hoặc WEBP, tối đa 5 MB/ảnh. Ảnh được gửi cùng yêu cầu chờ duyệt.</small>
-                  {!!photos.length && <ul className="estate-photo-files" aria-label="Ảnh đã chọn">
+                  <div className={'estate-photo-dropzone' + (photoDragging ? ' is-dragging' : '')}
+                    data-testid="estate-photo-dropzone" tabIndex={0} aria-label="Kéo thả hoặc dán ảnh tài sản"
+                    onDragOver={(event) => {
+                      if (!Array.from(event.dataTransfer.types || []).includes('Files')) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = submitting ? 'none' : 'copy';
+                      if (!submitting) setPhotoDragging(true);
+                    }}
+                    onDragLeave={(event) => {
+                      if (!event.relatedTarget || !event.currentTarget.contains(event.relatedTarget)) setPhotoDragging(false);
+                    }}
+                    onDrop={dropPhotos}>
+                    <ImagePlus size={30} aria-hidden="true" />
+                    <strong>Kéo thả ảnh vào đây</strong>
+                    <span>Hoặc dán ảnh bằng <kbd>Ctrl + V</kbd> / <kbd>⌘ + V</kbd></span>
+                    <input id="estate-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple
+                      aria-label="Chọn ảnh tài sản" onChange={updatePhotos} disabled={submitting || photos.length >= MAX_PHOTOS} />
+                    <small aria-live="polite">{photos.length}/{MAX_PHOTOS} ảnh đã chọn</small>
+                  </div>
+                  <small>JPG, PNG hoặc WEBP, tối đa 5 MB/ảnh. Ảnh chỉ tải lên khi gửi yêu cầu chờ duyệt.</small>
+                  {!!photos.length && <ul className="estate-photo-files estate-photo-grid" aria-label="Ảnh đã chọn">
                     {photos.map((file, index) => (
                       <li key={file.name + ':' + file.lastModified + ':' + index}>
-                        <span>{file.name}</span>
+                        <div className="estate-photo-thumb"><LocalEstatePhoto file={file} /></div>
+                        <span title={file.name}>{file.name}</span>
                         <small>{Math.ceil(file.size / 1024)} KB</small>
                         <button type="button" disabled={submitting}
                           aria-label={'Xóa ảnh ' + file.name}

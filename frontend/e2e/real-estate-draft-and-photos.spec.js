@@ -122,3 +122,48 @@ test('property photo submission includes actual selected file and explicit right
   expect(multipart).toContain('"publicContactConsent":true');
   expect(multipart).toContain('"transactionType":"SALE"');
 });
+
+
+test('photo uploader appends paste and dropped files, previews locally and preserves limits and consent', async ({ page }) => {
+  let submits = 0;
+  await mockSignedInOwner(page, () => submits++);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto('/dang-tin-bat-dong-san');
+  const input=page.getByLabel('Chọn ảnh tài sản');
+  const zone=page.getByTestId('estate-photo-dropzone');
+  await expect(zone).toBeVisible();
+  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/sZkAAAAASUVORK5CYII=';
+  await input.setInputFiles({name:'picker.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.locator('input[name="imageRightsConfirmed"]').check();
+  const transfer=await page.evaluateHandle(({png})=>{
+    const bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0));
+    const dt=new DataTransfer();
+    dt.items.add(new File([bytes],'clipboard.png',{type:'image/png'}));
+    return dt;
+  },{png});
+  await zone.dispatchEvent('paste',{clipboardData:transfer});
+  await expect(page.locator('.estate-photo-files li')).toHaveCount(2);
+  await expect(page.locator('input[name="imageRightsConfirmed"]')).not.toBeChecked();
+  const dropped=await page.evaluateHandle(({png})=>{
+    const dt=new DataTransfer();
+    const bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0));
+    dt.items.add(new File([bytes],'dropped.png',{type:'image/png'}));
+    return dt;
+  },{png});
+  await zone.dispatchEvent('dragover',{dataTransfer:dropped});
+  await zone.dispatchEvent('drop',{dataTransfer:dropped});
+  await expect(page.locator('.estate-photo-files li')).toHaveCount(3);
+  await expect(page.getByText('3/8 ảnh đã chọn')).toBeVisible();
+  await expect(page.getByAltText('Xem trước dropped.png')).toBeVisible();
+  await page.locator('input[name="imageRightsConfirmed"]').check();
+  await input.setInputFiles(Array.from({length:6},(_,i)=>({name:'too-many-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})));
+  await expect(page.getByRole('alert')).toContainText('tối đa 8 ảnh');
+  await expect(page.locator('.estate-photo-files li')).toHaveCount(3);
+  await expect(page.locator('input[name="imageRightsConfirmed"]')).toBeChecked();
+  await page.getByRole('button',{name:'Xóa ảnh clipboard.png'}).click();
+  await expect(page.locator('.estate-photo-files li')).toHaveCount(2);
+  await expect(page.locator('input[name="imageRightsConfirmed"]')).not.toBeChecked();
+  expect(submits).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  await transfer.dispose();await dropped.dispose();
+});
