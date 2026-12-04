@@ -958,7 +958,7 @@ CREATE INDEX IF NOT EXISTS imported_places_duplicate_idx
 CREATE TABLE IF NOT EXISTS place_import_runs (
   id BIGSERIAL PRIMARY KEY,
   source TEXT NOT NULL DEFAULT 'OVERTURE'
-    CHECK (source IN ('OVERTURE')),
+    CHECK (source IN ('OVERTURE','OSM')),
   status TEXT NOT NULL DEFAULT 'QUEUED'
     CHECK (status IN ('QUEUED', 'RUNNING', 'SUCCESS', 'FAILED')),
   bbox TEXT NOT NULL,
