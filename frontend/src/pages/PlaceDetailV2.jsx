@@ -1,3 +1,4 @@
+import { ROOM_LABEL } from '../lib/propertyDetails.js';
 import { PlaceQA } from '../components/CommunityTools.jsx';
 import { EventProposalForm } from '../components/ReviewWorkflows.jsx';
 import {PublicBusinessCatalog} from '../components/BusinessCatalog.jsx';
@@ -753,7 +754,7 @@ export default function PlaceDetailV2() {
                 <div>
                   <small>{housingDetail.housing.propertyType ? 'Loại tài sản' : 'Phòng trống'}</small>
                   <strong>{housingDetail.housing.propertyType
-                    ? realEstatePropertyLabel(housingDetail.housing.propertyType)
+                    ? (housingDetail.housing.details?.subtype==='ROOM' ? ROOM_LABEL : realEstatePropertyLabel(housingDetail.housing.propertyType))
                     : housingDetail.housing.availableRooms !== null
                       ? housingDetail.housing.availableRooms + (housingDetail.housing.totalRooms !== null ? '/' + housingDetail.housing.totalRooms : '')
                       : 'Chưa cập nhật'}</strong>
@@ -778,7 +779,7 @@ export default function PlaceDetailV2() {
 
               {housingDetail.housing.listingType === 'SALE' ? (
                 <div className="place-v2-housing-detail-grid">
-                  <p><strong>Loại tài sản:</strong> {realEstatePropertyLabel(housingDetail.housing.propertyType)}</p>
+                  <p><strong>Loại tài sản:</strong> {(housingDetail.housing.details?.subtype==='ROOM' ? ROOM_LABEL : realEstatePropertyLabel(housingDetail.housing.propertyType))}</p>
                   {housingDetail.housing.contactName && <p><strong>Người liên hệ:</strong> {housingDetail.housing.contactName}</p>}
                   <p><strong>Lưu ý:</strong> Giá do người đăng cung cấp. Vui lòng tự kiểm tra pháp lý và quyền sở hữu trước giao dịch.</p>
                 </div>

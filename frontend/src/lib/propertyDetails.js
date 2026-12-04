@@ -1,5 +1,6 @@
+export const ROOM_LABEL = 'Nhà trọ / Phòng trọ';
 export const SUBTYPES = [
- ['ROOM','Phòng trọ','HOUSE'],['MINI_APARTMENT','Chung cư mini','APARTMENT'],
+ ['ROOM',ROOM_LABEL,'HOUSE'],['MINI_APARTMENT','Chung cư mini','APARTMENT'],
  ['HOMESTAY','Homestay','HOUSE'],['TOWNHOUSE','Nhà phố','HOUSE'],
  ['DETACHED_HOUSE','Nhà riêng','HOUSE'],['RESIDENTIAL_LAND','Đất ở (tự khai)','LAND'],
  ['AGRICULTURAL_LAND','Đất nông nghiệp (tự khai)','LAND'],['APARTMENT_UNIT','Căn hộ','APARTMENT'],

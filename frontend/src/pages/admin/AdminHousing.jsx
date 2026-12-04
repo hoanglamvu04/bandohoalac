@@ -1,3 +1,4 @@
+import { ROOM_LABEL } from '../../lib/propertyDetails.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Building2, Plus, RefreshCw, Search } from 'lucide-react';
@@ -5,7 +6,7 @@ import { client, manageMyHousingListing } from '../../services/api.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import './admin-housing.css';
 
-const TYPES={LAND:'Đất',HOUSE:'Nhà / phòng trọ',APARTMENT:'Căn hộ',VILLA:'Biệt thự',COMMERCIAL:'Mặt bằng',OTHER:'Khác'};
+const TYPES={LAND:'Đất',HOUSE:'Nhà (tất cả)',ROOM:ROOM_LABEL,APARTMENT:'Căn hộ',VILLA:'Biệt thự',COMMERCIAL:'Mặt bằng',OTHER:'Khác'};
 const STATES={ACTIVE:'Đang hiển thị',PAUSED:'Tạm ẩn',SOLD:'Đã bán',RENTED:'Đã cho thuê',EXPIRED:'Hết hạn',HIDDEN:'Đã ẩn',PENDING:'Chờ duyệt',REJECTED:'Từ chối',INCOMPLETE:'Thiếu hồ sơ'};
 const INITIAL={q:'',transactionType:'',propertyType:'',status:''};
 const PAGE=25;
@@ -30,6 +31,7 @@ export default function AdminHousing(){
     const controller=new AbortController();
     setLoading(true);setError('');
     const params={limit:PAGE,offset,...Object.fromEntries(Object.entries(filters).filter(([,v])=>v!==''))};
+    if(params.propertyType==='ROOM'){params.propertyType='HOUSE';params.subtype='ROOM';}
     client.get('/admin/housing',{params,signal:controller.signal}).then(({data})=>{
       if(!controller.signal.aborted)setData({items:Array.isArray(data.items)?data.items:[],hasMore:data.hasMore===true});
     }).catch(e=>{if(!controller.signal.aborted){setError(errorText(e));setData({items:[],hasMore:false});}})
@@ -117,7 +119,7 @@ export default function AdminHousing(){
     <section aria-label="Danh sách bất động sản" className="ah-list" aria-busy={loading}>
       {loading?<p>Đang tải bất động sản…</p>:!data.items.length?<p>Không có bất động sản phù hợp.</p>:data.items.map(item=><article className="ah-row" key={item.id} data-testid={'admin-housing-'+item.id}>
         <div className="ah-info">
-          <span className="ah-meta">#{item.id} · {item.listingType==='SALE'?'Cần bán':item.listingType==='RENT'?'Cho thuê':'Chưa phân loại'} · {TYPES[item.propertyType]||'Thiếu loại tài sản'}</span>
+          <span className="ah-meta">#{item.id} · {item.listingType==='SALE'?'Cần bán':item.listingType==='RENT'?'Cho thuê':'Chưa phân loại'} · {item.subtype==='ROOM'?ROOM_LABEL:(TYPES[item.propertyType]||'Thiếu loại tài sản')}</span>
           <h3>{item.name}</h3><p>{item.address||'Chưa có địa chỉ'}</p>
           <span className="ah-meta">{item.hasContact?'Có liên hệ':'Thiếu liên hệ'}{item.roomTypeCount>0?' · '+item.roomTypeCount+' loại phòng':''}</span>
         </div>

@@ -78,3 +78,19 @@ test('PG catalog edit updates structured price and display price atomically and 
     assert.equal(unchanged.monthly_rent,3000000);assert.equal(Number(unchanged.area_m2),32);
   }finally{await db.query('ROLLBACK');db.release();}
 });
+
+
+test('Admin room filter reuses allowlisted subtype and filters before pagination',async()=>{
+ assert.equal(adminHousingListSchema.safeParse({propertyType:'ROOM'}).success,false);
+ assert.equal(adminHousingListSchema.safeParse({subtype:'UNKNOWN'}).success,false);
+ const result=await listAdminHousing(actor,{transactionType:'RENT',propertyType:'HOUSE',subtype:'ROOM'},{
+  query:async(sql,args)=>{
+   assert.match(sql,/hl\.listing_type=\$1/);
+   assert.match(sql,/hl\.property_type=\$2/);
+   assert.match(sql,/hl\.property_details->>'subtype'=\$3/);
+   assert.deepEqual(args,['RENT','HOUSE','ROOM',26,0]);
+   return {rows:[{id:'42',listing_type:'RENT',property_type:'HOUSE',property_subtype:'ROOM'}]};
+  }
+ });
+ assert.equal(result.items[0].subtype,'ROOM');
+});

@@ -1,4 +1,4 @@
-import { detailRows, AMENITIES } from '../../lib/propertyDetails.js';
+import { detailRows, AMENITIES, ROOM_LABEL } from '../../lib/propertyDetails.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Award, Camera, Check, Clock3, MapPin, ShieldCheck, Users, X } from 'lucide-react';
@@ -559,7 +559,7 @@ export default function AdminContributions() {
                 <div className="form-status info">
                   <strong>TIN BẤT ĐỘNG SẢN · {estate.transactionType === 'SALE' ? 'CẦN BÁN' : 'CHO THUÊ'}</strong>
                   <div>
-                    Loại: {({ LAND: 'Đất', HOUSE: 'Nhà', APARTMENT: 'Căn hộ', VILLA: 'Biệt thự', COMMERCIAL: 'Mặt bằng', OTHER: 'Khác' })[estate.propertyType] || estate.propertyType}
+                    Loại: {estate.details?.subtype==='ROOM'?ROOM_LABEL:(({ LAND: 'Đất', HOUSE: 'Nhà', APARTMENT: 'Căn hộ', VILLA: 'Biệt thự', COMMERCIAL: 'Mặt bằng', OTHER: 'Khác' })[estate.propertyType] || estate.propertyType)}
                     {' · '}Diện tích: {estate.areaM2} m²
                   </div>
                   <div>

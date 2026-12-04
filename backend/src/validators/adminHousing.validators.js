@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PROPERTY_SUBTYPE_PARENT } from './propertyDetails.validators.js';
 
 const propertyTypes=['LAND','HOUSE','APARTMENT','VILLA','COMMERCIAL','OTHER'];
 const states=['ACTIVE','PAUSED','SOLD','RENTED','EXPIRED','HIDDEN','PENDING','REJECTED','INCOMPLETE'];
@@ -10,6 +11,7 @@ export const adminHousingListSchema=z.object({
   q:z.string().trim().max(100).optional(),
   transactionType:z.enum(['SALE','RENT']).optional(),
   propertyType:z.enum(propertyTypes).optional(),
+  subtype:z.enum(Object.keys(PROPERTY_SUBTYPE_PARENT)).optional(),
   status:z.enum(states).optional(),
   limit:boundedInt(1,50,25),
   offset:boundedInt(0,10000,0)

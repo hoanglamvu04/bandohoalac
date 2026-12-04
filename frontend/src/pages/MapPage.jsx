@@ -1,5 +1,5 @@
 import { decodeSharedMapView } from '../lib/mapSavedViews.js';
-import { SUBTYPES, FURNISHINGS } from '../lib/propertyDetails.js';
+import { SUBTYPES, FURNISHINGS, ROOM_LABEL } from '../lib/propertyDetails.js';
 import { AreaProfile,HousingAreaResults,RouteNearbyPlaces,LocalActivityFeed } from '../components/SpatialDiscovery.jsx';
 import { searchHousingArea } from '../services/api.js';
 import MapSavedViews from '../components/MapSavedViews.jsx';
@@ -2835,8 +2835,8 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
         availability: null, availableOnly: null,
         privateBathroom: null, parking: null
       } : {}),
-      ...(key==='propertyType'?{subtype:null}:{}),
-      [key]: value,
+      ...(key==='propertyType'?{subtype:value==='ROOM'?'ROOM':null}:{}),
+      [key]: key==='propertyType'&&value==='ROOM'?'HOUSE':value,
       place: null
     });
   }
@@ -3610,11 +3610,12 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                       )}
                       <MapFilterSelect
                         label="Loại bất động sản"
-                        value={housingPropertyType}
+                        value={housingSubtype==='ROOM'&&(!housingPropertyType||housingPropertyType==='HOUSE')?'ROOM':housingPropertyType}
                         options={[
                           { value: '', label: 'Mọi loại hình' },
                           { value: 'LAND', label: 'Đất' },
-                          { value: 'HOUSE', label: 'Nhà' },
+                          { value: 'HOUSE', label: 'Nhà (tất cả)' },
+                          { value: 'ROOM', label: ROOM_LABEL },
                           { value: 'APARTMENT', label: 'Chung cư' },
                           { value: 'VILLA', label: 'Biệt thự' },
                           { value: 'COMMERCIAL', label: 'Mặt bằng thương mại' },
@@ -3622,9 +3623,9 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                         ]}
                         onChange={(value) => handleHousingFilterChange('propertyType', value)}
                       />
-                      <MapFilterSelect label="Loại hình chi tiết" value={housingSubtype}
-                        options={[{value:'',label:'Mọi loại chi tiết'},...SUBTYPES.filter(x=>!housingPropertyType||x[2]===housingPropertyType).map(([value,label])=>({value,label}))]}
-                        onChange={value=>handleHousingFilterChange('subtype',value)}/>
+                      {housingSubtype!=='ROOM'&&<MapFilterSelect label="Loại hình chi tiết" value={housingSubtype}
+                        options={[{value:'',label:'Mọi loại chi tiết'},...SUBTYPES.filter(x=>(!housingPropertyType||x[2]===housingPropertyType)&&x[0]!=='ROOM').map(([value,label])=>({value,label}))]}
+                        onChange={value=>handleHousingFilterChange('subtype',value)}/>}
                       <MapFilterSelect label="Nội thất" value={housingFurnishing}
                         options={[{value:'',label:'Mọi mức nội thất'},...FURNISHINGS.map(([value,label])=>({value,label}))]}
                         onChange={value=>handleHousingFilterChange('furnishing',value)}/>

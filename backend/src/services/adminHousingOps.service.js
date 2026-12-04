@@ -21,6 +21,7 @@ const ASSET_COLUMNS=[
   'h.listing_type,h.property_type,h.advertiser_role,h.listing_status,h.monthly_rent,h.total_price_vnd,h.deposit_amount,h.area_m2,',
   'h.total_rooms,h.available_rooms,h.last_confirmed_at,h.expires_at,h.room_catalog_version,',
   'jsonb_array_length(h.room_types) AS room_type_count,',
+  "h.property_details->>'subtype' AS property_subtype,",
   VERSION+' AS version, '+AVAILABILITY+' AS inventory_status, ('+BUILDING+' AND '+ACTIVE+') AS can_edit_rooms,',
   '(SELECT COUNT(*)::int FROM housing_admin_contact_links l WHERE l.place_id=p.id) AS contact_count'
 ].join('\n');
@@ -33,7 +34,7 @@ function contactRow(r,detail=false){
 function assetRow(r){
   return {id:String(r.id),name:r.name,address:r.address,source:r.source,
     posterId:r.created_by==null?null:String(r.created_by),declaredRole:r.advertiser_role,
-    listingType:r.listing_type,propertyType:r.property_type,listingStatus:r.listing_status,placeStatus:r.place_status,
+    listingType:r.listing_type,propertyType:r.property_type,subtype:r.property_subtype??null,listingStatus:r.listing_status,placeStatus:r.place_status,
     priceVnd:num(r.listing_type==='SALE'?r.total_price_vnd:r.monthly_rent),
     areaM2:num(r.area_m2),depositVnd:num(r.deposit_amount),totalRooms:num(r.total_rooms),availableRooms:num(r.available_rooms),
     roomTypeCount:Number(r.room_type_count||0),roomVersion:Number(r.room_catalog_version||0),version:r.version,

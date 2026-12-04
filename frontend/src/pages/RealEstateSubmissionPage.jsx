@@ -1,6 +1,6 @@
 import {buildHousingDraft} from '../lib/housingDraftAssistant.js';
 import PropertyDetailsFields from '../components/PropertyDetailsFields.jsx';
-import { submissionDetails } from '../lib/propertyDetails.js';
+import { ROOM_LABEL, submissionDetails } from '../lib/propertyDetails.js';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BadgeCheck, CheckCircle2, LocateFixed, MapPin, Send, ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -19,6 +19,7 @@ import FormLocationSearch from '../components/FormLocationSearch.jsx';
 const PROPERTY_TYPES = [
   { value: 'LAND', label: 'Đất' },
   { value: 'HOUSE', label: 'Nhà ở / Nhà phố' },
+  { value: 'ROOM', label: ROOM_LABEL },
   { value: 'APARTMENT', label: 'Căn hộ' },
   { value: 'VILLA', label: 'Biệt thự' },
   { value: 'COMMERCIAL', label: 'Mặt bằng kinh doanh' },
@@ -175,7 +176,17 @@ export default function RealEstateSubmissionPage() {
 
   function updateField(event) {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    setForm((current) => {
+      if (name !== 'propertyType') return { ...current, [name]: value };
+      // ROOM is a UI choice, not a new database property_type. Keep existing
+      // canonical HOUSE + details.subtype=ROOM so filters, reviews and
+      // inventory use their existing contracts.
+      const propertyType = value === 'ROOM' ? 'HOUSE' : value;
+      const nextDetails = { ...current.details };
+      if (value === 'ROOM') nextDetails.subtype = 'ROOM';
+      else if (propertyType !== current.propertyType || nextDetails.subtype === 'ROOM') delete nextDetails.subtype;
+      return { ...current, propertyType, details: nextDetails };
+    });
     setError('');
   }
 
@@ -392,14 +403,14 @@ export default function RealEstateSubmissionPage() {
                 </label>
                 <label>
                   Loại bất động sản
-                  <select name="propertyType" value={form.propertyType} onChange={updateField}>
+                  <select name="propertyType" value={form.propertyType === 'HOUSE' && form.details?.subtype === 'ROOM' ? 'ROOM' : form.propertyType} onChange={updateField}>
                     {PROPERTY_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
                   </select>
                 </label>
                 <label className="estate-full">
-                  Tên nhà / đất / căn hộ
+                  Tên bất động sản
                   <input name="name" required minLength={2} maxLength={160} value={form.name} onChange={updateField}
-                    placeholder="Ví dụ: Nhà phố 3 tầng gần Đại học FPT" />
+                    placeholder={form.details?.subtype === 'ROOM' ? 'Ví dụ: Nhà trọ gần Đại học FPT' : 'Ví dụ: Nhà phố 3 tầng gần Đại học FPT'} />
                 </label>
                 <label className="estate-full">
                   Địa chỉ hoặc khu vực
@@ -431,7 +442,7 @@ export default function RealEstateSubmissionPage() {
                     <small>Để trống nếu chưa biết; nhập 0 nếu miễn phí hoặc không còn phòng.</small>
                   </label>
                 ))}
-                <PropertyDetailsFields form={form} onChange={(key,value)=>setForm(current=>({...current,[key]:value}))}/>
+                <PropertyDetailsFields roomInPrimaryType form={form} onChange={(key,value)=>setForm(current=>({...current,[key]:value}))}/>
                 <label className="estate-full">
                   Thông tin mô tả (không bắt buộc)
                   <textarea name="description" maxLength={2000} rows={4} value={form.description}

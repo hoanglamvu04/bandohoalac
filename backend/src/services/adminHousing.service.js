@@ -24,7 +24,7 @@ function mapRow(row){
   return {
     id:String(row.id),name:row.name,address:row.address,description:row.description,
     placeStatus:row.place_status,listingStatus:row.listing_status,status:row.effective_status,
-    listingType:row.listing_type,propertyType:row.property_type,areaM2:money(row.area_m2),
+    listingType:row.listing_type,propertyType:row.property_type,subtype:row.property_subtype??null,areaM2:money(row.area_m2),
     priceVnd:money(row.listing_type==='SALE'?row.total_price_vnd:row.monthly_rent),
     availableRooms:money(row.available_rooms),roomTypeCount:Number(row.room_type_count||0),
     hasContact:row.has_contact===true,expiresAt:row.expires_at,updatedAt:row.place_updated_at,
@@ -37,7 +37,7 @@ export async function listAdminHousing(actor, query={}, db=pool){
   assertAdmin(actor);
   const parsed=adminHousingListSchema.safeParse(query);
   if(!parsed.success)throw new AppError('Bộ lọc bất động sản không hợp lệ.',400);
-  const {q,transactionType,propertyType,status,limit,offset}=parsed.data;
+  const {q,transactionType,propertyType,subtype,status,limit,offset}=parsed.data;
   const args=[],where=["c.slug='bat-dong-san'"];
   const bind=v=>{args.push(v);return '$'+args.length;};
   if(q){
@@ -46,12 +46,14 @@ export async function listAdminHousing(actor, query={}, db=pool){
   }
   if(transactionType)where.push('hl.listing_type='+bind(transactionType));
   if(propertyType)where.push('hl.property_type='+bind(propertyType));
+  if(subtype)where.push("hl.property_details->>'subtype'="+bind(subtype));
   if(status)where.push('('+STATE+')='+bind(status));
   const limitRef=bind(limit+1),offsetRef=bind(offset);
   const {rows}=await db.query([
     'SELECT p.id,p.name,p.address,p.description,p.status AS place_status,p.updated_at AS place_updated_at,',
     'hl.listing_status,hl.listing_type,hl.property_type,hl.area_m2,hl.total_price_vnd,hl.monthly_rent,',
     'hl.available_rooms,hl.expires_at,jsonb_array_length(hl.room_types) AS room_type_count,',
+    "hl.property_details->>'subtype' AS property_subtype,",
     "NULLIF(btrim(p.phone),'') IS NOT NULL AS has_contact,",
     VERSION+' AS version, '+STATE+' AS effective_status',
     'FROM places p JOIN categories c ON c.id=p.category_id',

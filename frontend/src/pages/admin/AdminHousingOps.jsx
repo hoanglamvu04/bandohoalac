@@ -1,3 +1,4 @@
+import { ROOM_LABEL } from '../../lib/propertyDetails.js';
 import {useEffect,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,Building2,Users,Plus,Search,RefreshCw,DoorOpen} from 'lucide-react';
@@ -110,7 +111,7 @@ function AssetList({view,contactId,refresh}){
   </form>
   {list.error?<p className="ah-error" role="alert">{list.error}</p>:list.loading?<p>Đang tải tài sản…</p>:!list.items.length?<p>Không có hồ sơ phù hợp.</p>:<div className="aho-list">
    {list.items.map(item=><article className="aho-building-row" key={item.id} data-testid={'housing-building-'+item.id}>
-    <div><small>#{item.id} · {TYPES[item.propertyType]||'BĐS'} · {item.listingType==='SALE'?'Bán':'Cho thuê'}</small><h3>{item.name}</h3><p>{item.address||'Chưa có địa chỉ'} · {item.contactCount} liên hệ</p></div>
+    <div><small>#{item.id} · {item.subtype==='ROOM'?ROOM_LABEL:(TYPES[item.propertyType]||'BĐS')} · {item.listingType==='SALE'?'Bán':'Cho thuê'}</small><h3>{item.name}</h3><p>{item.address||'Chưa có địa chỉ'} · {item.contactCount} liên hệ</p></div>
     <div><strong>{item.inventoryStatus==='NOT_APPLICABLE'?cash(item.priceVnd):item.inventoryStatus==='INACTIVE'?'Không hoạt động':(item.availableRooms??'?')+' / '+(item.totalRooms??'?')+' phòng trống'}</strong><p>{AVAIL[item.inventoryStatus]}{item.inventoryStatus!=='NOT_APPLICABLE'?' · '+item.roomTypeCount+' loại phòng':''}</p></div>
     <Link className="ah-secondary" to={'/admin/housing/operations?view='+view+(contactId?'&contactId='+encodeURIComponent(contactId):'')+'&asset='+encodeURIComponent(item.id)}>Quản lý</Link>
    </article>)}
@@ -161,7 +162,7 @@ function AssetDetail({assetId,onChanged,back}){
   <div className="aho-heading"><Link to={back} className="ah-secondary"><ArrowLeft size={15}/> Về danh sách</Link><button type="button" className="ah-secondary" disabled={busy} onClick={()=>setReload(x=>x+1)}><RefreshCw size={15}/> Tải lại hồ sơ</button></div>
   {notice&&<p role="status" className="ah-policy">{notice}</p>}{error&&<p role="alert" className="ah-error">{error}</p>}
   {!asset?!error&&<p>Đang tải hồ sơ…</p>:<>
-   <div><small>Hồ sơ #{asset.id} · {TYPES[asset.propertyType]} · {asset.listingType==='SALE'?'Cần bán':'Cho thuê'}</small><h2>{asset.name}</h2><p>{asset.address}</p>
+   <div><small>Hồ sơ #{asset.id} · {asset.subtype==='ROOM'?ROOM_LABEL:TYPES[asset.propertyType]} · {asset.listingType==='SALE'?'Cần bán':'Cho thuê'}</small><h2>{asset.name}</h2><p>{asset.address}</p>
     <p>Tài khoản đăng: {asset.posterId?'#'+asset.posterId:'Không rõ'} · Vai trò tự khai: {ROLES[asset.declaredRole]||'Chưa khai báo'}</p>
     <p><small>Liên hệ nội bộ không chuyển quyền tài khoản, không chứng minh quyền sở hữu và không đổi số điện thoại công khai.</small></p>
    </div>
