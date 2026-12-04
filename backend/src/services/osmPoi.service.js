@@ -85,7 +85,8 @@ export async function fetchOsmElements({fetchImpl=globalThis.fetch,pause=sleep}=
   if(rows.length>OSM_MAX_ELEMENTS)throw Error('OSM candidate limit exceeded');
   for(const row of rows){
    if(!row||!['node','way','relation'].includes(row.type)||!Number.isSafeInteger(row.id)||row.id<=0)continue;
-   // Keep only bounded, normalized public fields; do not retain other raw tags.
+   // Keep only eligible elements in temporary memory; the staging writer
+   // persists a minimal normalized payload, not raw OSM tags.
    const normalized=normalizeOsmElement(row);
    if(normalized)seen.set(normalized.externalId,row);
    if(seen.size>OSM_MAX_ELEMENTS)throw Error('OSM candidate limit exceeded');

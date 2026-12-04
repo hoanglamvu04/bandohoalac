@@ -631,7 +631,7 @@ export async function listImportedPlaces({
          ELSE 5
        END,
        ip.confidence DESC NULLS LAST,
-       ip.updated_at DESC
+       ip.updated_at DESC, ip.id DESC
      LIMIT ${limitRef} OFFSET ${offsetRef}`,
     params
   );

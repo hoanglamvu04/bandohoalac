@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {stageOsmElements,approveImportedPlaceInTransaction} from '../src/services/placeImport.service.js';
 import {normalizeOsmElement,buildOsmQuery,osmQueryTiles,fetchOsmElements,OSM_ENDPOINT} from '../src/services/osmPoi.service.js';
 import {getPoiCoverageAudit} from '../src/services/poiCoverage.service.js';
 import {pool} from '../src/database/pool.js';
@@ -24,5 +26,32 @@ test('Coverage includes nine zones, no housing, separate public and review count
  const report=await getPoiCoverageAudit({query:async(sql,args)=>{assert.match(sql,/ST_DWithin/);assert.match(sql,/LIMIT 1/);assert.match(sql,/bat-dong-san/);assert.equal(JSON.parse(args[0]).length,9);
  return {rows:[{zone:'hoa-lac',category:'sieu-thi',source:'ADMIN',state:'PUBLISHED',count:2},{zone:'hoa-lac',category:'sieu-thi',source:'OSM',state:'REVIEW',count:3}]};}});
  assert.equal(report.zones.length,9);assert.equal(report.totals.published,2);assert.equal(report.totals.pending,3);assert.ok(!report.zones.find(z=>z.id==='hoa-lac').zeroPriorityCategories.includes('sieu-thi'));
+});
+test('OSM approval is blocked even with a reviewer and a mapped category',async()=>{
+ let calls=0;
+ await assert.rejects(approveImportedPlaceInTransaction('1','7',{query:async(sql)=>{
+  calls++;
+  if(calls===1){assert.match(sql,/pg_advisory_xact_lock/);return {rows:[]};}
+  assert.match(sql,/FOR UPDATE/);return {rows:[{id:'1',source:'OSM',import_status:'REVIEW',mapped_category_slug:'sieu-thi',lng:105.526,lat:21.017}]};
+ }}),error=>Number(error.statusCode||error.status)===403);
+ assert.equal(calls,2);
+});
+test('PG OSM stages only, deduplicates and preserves review decisions',async t=>{
+ if(process.env.NODE_ENV!=='test'||!process.env.DATABASE_URL||!['localhost','127.0.0.1','postgres'].includes(new URL(process.env.DATABASE_URL).hostname)){t.skip('requires isolated migrated test database');return;}
+ const db=await pool.connect();
+ try{
+  await db.query('BEGIN');
+  const token=randomUUID(),id=Date.now()*100+Math.floor(Math.random()*100),name='QA OSM '+token,item=poi({name},{id,lon:105.526,lat:21.017}),ext='node/'+id;
+  const a=await stageOsmElements([item,item],{client:db});assert.equal(a.staged,1);assert.equal(a.review,1);assert.equal(a.skipped,1);
+  await db.query("UPDATE imported_places SET name='Reviewer corrected',import_status='REJECTED' WHERE source='OSM' AND external_id=$1",[ext]);
+  await stageOsmElements([item],{client:db});
+  const {rows:[r]}=await db.query("SELECT name,import_status,confidence,phone FROM imported_places WHERE source='OSM' AND external_id=$1",[ext]);
+  assert.equal(r.name,'Reviewer corrected');assert.equal(r.import_status,'REJECTED');assert.equal(r.confidence,null);assert.equal(r.phone,null);
+  assert.equal((await db.query("SELECT id FROM places WHERE external_source='OSM' AND external_id=$1",[ext])).rowCount,0);
+  await db.query("INSERT INTO places(name,slug,category_id,location,status,source) VALUES($1,$2,(SELECT id FROM categories WHERE slug='sieu-thi'),ST_SetSRID(ST_MakePoint(105.526,21.017),4326),'PUBLISHED','ADMIN')",[name,token]);
+  const b=await stageOsmElements([{...item,id:id+1}],{client:db});assert.equal(b.duplicates,1);
+  assert.equal((await getPoiCoverageAudit(db)).zones.length,9);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM data_sources WHERE source_key='OSM_PLACES' AND enabled=false AND auto_publish_threshold IS NULL")).rows[0].n,1);
+ }finally{await db.query('ROLLBACK');db.release();}
 });
 test.after(async()=>pool.end());
