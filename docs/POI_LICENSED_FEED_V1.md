@@ -28,3 +28,7 @@ Actual numeric coordinates in service area and public non-housing category requi
 Admin /admin/place-imports → Nhập danh mục nguồn or source filter; Admin /admin/ingestion → LICENSED_POI_FEEDS, OFF by default, daily, min daily. Shared one-hour cooldown. Existing moderation; LICENSED_FEED staging only, cannot be published until separate explicit distribution approval; Overture remains the only import source eligible for existing approval. Existing independent Admin/CTV verified contributions can still be submitted through normal workflow. Permission reference is not a substitute for actual rights review.
 
 Migration 420 extended before merge; run isolated PG16/PostGIS upgrade/replay and E2E. No actual feed, operator configuration, production migration or external fetch performed. Direct authorized website/partner API connectors, public distribution and source-change verification remain next phases.
+
+
+## Website source extension
+See [approved website connector](POI_APPROVED_WEBSITE_V1.md) for exact pre-authorized pages and structured extraction; local-file feeds remain compatible. See [deployment checklist](POI_DEPLOYMENT_CHECKLIST.md) before main/VPS.

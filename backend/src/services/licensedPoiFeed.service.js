@@ -3,6 +3,7 @@ import {open} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {AppError} from '../utils/AppError.js';
 import {isInsideServiceCoverage} from '../config/mapCoverage.js';
+import {approvedWebsitePage,collectApprovedWebsiteRows,MAX_WEBSITE_PAGES} from './approvedPoiWebsite.service.js';
 
 const MAX_BYTES=4*1024*1024;
 export const MAX_FEED_ROWS=5000;
@@ -20,20 +21,28 @@ export function approvedPoiFeedConfig(env=process.env){
  const directory=env.HOLA_POI_FEED_DIR;
  if(!Array.isArray(entries)||entries.length>5)throw invalid();
  if(entries.length===0)return {directory:null,feeds:[]};
- if(!directory||!path.isAbsolute(directory))throw invalid();
- const ids=new Set(),files=new Set(),feeds=[];
+ const ids=new Set(),files=new Set(),pagesSeen=new Set(),feeds=[];
  for(const entry of entries){
-  if(!entry||typeof entry!=='object'||Array.isArray(entry)||typeof entry.id!=='string'||!/^[a-z0-9][a-z0-9-]{1,39}$/.test(entry.id)||
-     typeof entry.file!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}\.json$/.test(entry.file)||ids.has(entry.id)||files.has(entry.file)||
+  if(!entry||typeof entry!=='object'||Array.isArray(entry)||typeof entry.id!=='string'||!/^[a-z0-9][a-z0-9-]{1,39}$/.test(entry.id)||ids.has(entry.id)||
      entry.stagingPermissionConfirmed!==true)throw invalid();
   const name=clean(entry.name,120),permissionRef=clean(entry.permissionRef,200);
   if(!name||!permissionRef)throw invalid();
-  ids.add(entry.id);files.add(entry.file);feeds.push({id:entry.id,file:entry.file,name,permissionRef});
+  ids.add(entry.id);
+  if(entry.pages!==undefined){
+   if(entry.file!==undefined||entry.crawlPermissionConfirmed!==true||entry.robotsReviewed!==true||!Array.isArray(entry.pages)||entry.pages.length<1||entry.pages.length>MAX_WEBSITE_PAGES)throw invalid();
+   const pages=entry.pages.map(approvedWebsitePage);
+   for(const page of pages){if(!page||pagesSeen.has(page))throw invalid();pagesSeen.add(page);}
+   if(pagesSeen.size>MAX_WEBSITE_PAGES||new Set(pages.map(p=>new URL(p).hostname)).size!==1)throw invalid();
+   feeds.push({id:entry.id,pages,name,permissionRef});
+  }else{
+   if(!directory||!path.isAbsolute(directory)||typeof entry.file!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}\.json$/.test(entry.file)||files.has(entry.file))throw invalid();
+   files.add(entry.file);feeds.push({id:entry.id,file:entry.file,name,permissionRef});
+  }
  }
  return {directory,feeds};
 }
 export function licensedPoiFeedStatus(env=process.env){
- try{const {feeds}=approvedPoiFeedConfig(env);return {configured:feeds.length>0,sources:feeds.map(({id,name})=>({id,name}))};}
+ try{const {feeds}=approvedPoiFeedConfig(env);return {configured:feeds.length>0,sources:feeds.map(({id,name,pages})=>({id,name,kind:pages?'WEBSITE':'JSON_FILE',pageCount:pages?.length||0}))};}
  catch{return {configured:false,sources:[],configurationError:true};}
 }
 function publicLink(value){
@@ -47,7 +56,7 @@ export function normalizeLicensedPoi(record,feed){
  const address=clean(record.address,300)||null,sourceUrl=publicLink(record.sourceUrl);
  return {source:'LICENSED_FEED',externalId:feed.id+':'+record.id,name,address,lng,lat,
    mappedCategorySlug:record.categorySlug,basicCategory:record.categorySlug,phone:null,website:null,confidence:null,
-   rawPayload:{sourceId:feed.id,sourceName:feed.name,permissionRef:feed.permissionRef,sourceUrl,policy:'STAGING_ONLY',name,address,lng,lat,categorySlug:record.categorySlug}};
+   rawPayload:{sourceId:feed.id,sourceName:feed.name,permissionRef:feed.permissionRef,sourceUrl,policy:'STAGING_ONLY',coordinateEvidence:feed.pages?'SCHEMA_ORG_REPORTED':'FEED_REPORTED',name,address,lng,lat,categorySlug:record.categorySlug}};
 }
 
 async function readFeed(directory,feed){
@@ -69,11 +78,11 @@ async function readFeed(directory,feed){
  }catch{throw new AppError('Không đọc được danh mục nguồn '+feed.id+'; kiểm tra file và định dạng.',502);}
  finally{if(handle)await handle.close().catch(()=>{});}
 }
-export async function collectLicensedPoiFeeds(config=approvedPoiFeedConfig(),{read=readFeed}={}){
+export async function collectLicensedPoiFeeds(config=approvedPoiFeedConfig(),{read=readFeed,readWebsite=collectApprovedWebsiteRows}={}){
  if(!config.feeds.length)throw new AppError('Chưa cấu hình danh mục POI được cấp quyền.',503);
  const records=[],seen=new Set();let received=0,skipped=0;
  for(const feed of config.feeds){
-  const rows=await read(config.directory,feed);
+  const rows=feed.pages?await readWebsite(feed):await read(config.directory,feed);
   if(!Array.isArray(rows))throw new AppError('Danh mục không hợp lệ.',502);
   received+=rows.length;
   if(received>MAX_FEED_ROWS)throw new AppError('Vượt giới hạn 5000 bản ghi mỗi lần nhập.',400);

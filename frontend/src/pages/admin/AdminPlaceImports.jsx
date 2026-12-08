@@ -382,7 +382,7 @@ export default function AdminPlaceImports() {
 
       {canScan && <section className="admin-import-runbook admin-import-scan-card">
         <Database size={22}/>
-        <div><b>Nhập danh mục địa điểm được cấp quyền</b><span>Tự đọc các danh mục JSON đã được đăng ký trên máy chủ: địa chỉ, tọa độ, nhóm cửa hàng và nguồn dữ liệu. Không lấy số liên hệ hoặc tự xuất bản.</span><small>Có thể bật lịch chạy tại Trung tâm Auto Ingestion sau khi cấu hình nguồn.</small></div>
+        <div><b>Nhập danh mục địa điểm được cấp quyền</b><span>Tự đọc danh mục JSON hoặc trang web HTTPS đã được đăng ký và cấp quyền: tên, địa chỉ, nhóm cửa hàng, tọa độ được nguồn cung cấp. Không lấy số liên hệ hoặc tự xuất bản.</span><small>Có thể bật lịch chạy tại Trung tâm Auto Ingestion sau khi cấu hình nguồn.</small></div>
         <button type="button" className="admin-import-scan-button" disabled={scanBusy||foundationBusy||hasActiveRun} onClick={startLicensedFeedScan}><RefreshCw size={17}/>Nhập danh mục nguồn</button>
       </section>}
       {canScan && <PoiDiscoveryPanel />}
