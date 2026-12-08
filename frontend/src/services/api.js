@@ -540,6 +540,10 @@ export function searchAdminPoiDiscovery(taskId) {
   return unwrap(client.post('/admin/place-imports/discovery/search', {taskId}));
 }
 
+export function getAdminPoiCandidateReview(id) {
+  return unwrap(client.get('/admin/place-imports/'+encodeURIComponent(id)+'/review'));
+}
+
 export function getAdminPoiCoverage() {
   return unwrap(client.get('/admin/place-imports/coverage'));
 }

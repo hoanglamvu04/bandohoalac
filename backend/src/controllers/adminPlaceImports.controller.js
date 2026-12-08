@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { getPoiCoverageAudit } from '../services/poiCoverage.service.js';
+import { getPoiCandidateReview } from '../services/poiCandidateReview.service.js';
 import { getPoiDiscoveryPlan, searchPoiTask } from '../services/poiDiscovery.service.js';
 import {
   approveHighConfidenceImportedPlaces,
@@ -153,3 +154,5 @@ export const searchPoiDiscoveryAdmin=asyncHandler(async(req,res)=>{
   res.set('Cache-Control','no-store');
   res.json(await searchPoiTask(req.body?.taskId));
 });
+
+export const getPoiCandidateReviewAdmin=asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiCandidateReview(req.params.id));});

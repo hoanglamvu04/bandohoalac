@@ -135,6 +135,7 @@ import {
   getPlaceImportStatsAdmin,
   getPoiCoverageAdmin,
   getPoiDiscoveryAdmin,
+  getPoiCandidateReviewAdmin,
   searchPoiDiscoveryAdmin,
   listPlaceImportRunsAdmin,
   listPlaceImportsAdmin,
@@ -232,6 +233,8 @@ router.get('/place-imports/coverage', adminOnly, getPoiCoverageAdmin);
 const poiDiscoveryLimiter=rateLimit({windowMs:60000,limit:4,standardHeaders:true,legacyHeaders:false,keyGenerator:()=> 'poi-discovery-global'});
 router.get('/place-imports/discovery',adminOnly,getPoiDiscoveryAdmin);
 router.post('/place-imports/discovery/search',adminOnly,poiDiscoveryLimiter,searchPoiDiscoveryAdmin);
+const poiCandidateReviewLimiter=rateLimit({windowMs:60000,limit:20,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'poi-review-'+req.user.id});
+router.get('/place-imports/:id/review',adminOnly,poiCandidateReviewLimiter,getPoiCandidateReviewAdmin);
 router.patch('/place-imports/:id', ctvStaff, requireCtvLevel(2), updatePlaceImportAdmin);
 router.post('/place-imports/:id/approve', ctvStaff, requireCtvLevel(2), approvePlaceImportAdmin);
 router.post('/place-imports/:id/reject', ctvStaff, requireCtvLevel(2), rejectPlaceImportAdmin);

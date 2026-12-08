@@ -26,6 +26,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import '../../admin-place-imports.css';
 import PoiDiscoveryPanel from './PoiDiscoveryPanel.jsx';
+import PoiCandidateReview from './PoiCandidateReview.jsx';
 
 const STATUSES = ['ALL', 'NEW', 'REVIEW', 'DUPLICATE', 'APPROVED', 'REJECTED'];
 const PAGE_SIZE = 100;
@@ -551,6 +552,7 @@ export default function AdminPlaceImports() {
                       </a>
                     )}
                   </div>
+                  {canScan && item.mappedCategorySlug !== 'bat-dong-san' && <PoiCandidateReview key={item.id+':'+(item.updatedAt||'')} itemId={item.id} />}
                 </div>
 
                 <div className="admin-import-category">
