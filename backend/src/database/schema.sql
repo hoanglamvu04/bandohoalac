@@ -912,7 +912,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS places_external_source_id_uidx
 
 CREATE TABLE IF NOT EXISTS imported_places (
   id BIGSERIAL PRIMARY KEY,
-  source TEXT NOT NULL CHECK (source IN ('OVERTURE', 'OSM')),
+  source TEXT NOT NULL CHECK (source IN ('OVERTURE', 'OSM','LICENSED_FEED')),
   external_id TEXT NOT NULL,
   name TEXT NOT NULL,
   basic_category TEXT,
@@ -958,7 +958,7 @@ CREATE INDEX IF NOT EXISTS imported_places_duplicate_idx
 CREATE TABLE IF NOT EXISTS place_import_runs (
   id BIGSERIAL PRIMARY KEY,
   source TEXT NOT NULL DEFAULT 'OVERTURE'
-    CHECK (source IN ('OVERTURE','OSM')),
+    CHECK (source IN ('OVERTURE','OSM','LICENSED_FEED')),
   status TEXT NOT NULL DEFAULT 'QUEUED'
     CHECK (status IN ('QUEUED', 'RUNNING', 'SUCCESS', 'FAILED')),
   bbox TEXT NOT NULL,

@@ -16,7 +16,7 @@ import {
 } from '../services/audit.service.js';
 import {
   listPlaceImportRuns,
-  startOverturePlaceScan, startOsmPlaceScan
+  startOverturePlaceScan, startOsmPlaceScan, startLicensedPoiFeedScan
 } from '../services/placeImportRun.service.js';
 
 export const listPlaceImportsAdmin = asyncHandler(async (req, res) => {
@@ -121,8 +121,8 @@ export const listPlaceImportRunsAdmin = asyncHandler(async (req, res) => {
 export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
   const requestedMode = String(req.body?.mode || 'STAGING').trim().toUpperCase();
   const source=String(req.body?.source||'OVERTURE').toUpperCase();
-  if(!['OSM','OVERTURE'].includes(source)||source==='OSM'&&requestedMode!=='STAGING')throw new AppError('Unsupported import source or mode.',400);
-  const run=source==='OSM'?await startOsmPlaceScan({startedBy:req.user.id}):await startOverturePlaceScan({
+  if(!['OSM','OVERTURE','LICENSED_FEED'].includes(source)||(source!=='OVERTURE'&&requestedMode!=='STAGING'))throw new AppError('Unsupported import source or mode.',400);
+  const run=source==='LICENSED_FEED'?await startLicensedPoiFeedScan({startedBy:req.user.id}):source==='OSM'?await startOsmPlaceScan({startedBy:req.user.id}):await startOverturePlaceScan({
     startedBy:req.user.id,
     minConfidence:req.body?.minConfidence??(requestedMode==='FOUNDATION'?0.72:0.55),mode:requestedMode
   });

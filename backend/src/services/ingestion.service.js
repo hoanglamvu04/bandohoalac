@@ -1,11 +1,12 @@
 import { pool } from '../database/pool.js';
 import { AppError } from '../utils/AppError.js';
-import { startOverturePlaceScan, startOsmPlaceScan, listPlaceImportRuns } from './placeImportRun.service.js';
+import { startOverturePlaceScan, startOsmPlaceScan, startLicensedPoiFeedScan, listPlaceImportRuns } from './placeImportRun.service.js';
+import { licensedPoiFeedStatus } from './licensedPoiFeed.service.js';
 import { approveHighConfidenceImportedPlaces } from './placeImport.service.js';
 import { approvePhotoCandidate, startPhotoScan } from './photoScanner.service.js';
 
 const ACTIVE_JOB_STATUSES = ['QUEUED', 'DISPATCHED', 'RUNNING'];
-const SCHEDULED_KEYS = ['OVERTURE_PLACES','PHOTO_SCAN','FRESHNESS_SWEEP','OSM_PLACES'];
+const SCHEDULED_KEYS = ['OVERTURE_PLACES','PHOTO_SCAN','FRESHNESS_SWEEP','OSM_PLACES','LICENSED_POI_FEEDS'];
 
 function mapSource(row) {
   if (!row) return null;
@@ -425,7 +426,8 @@ export async function listIngestionSources() {
 
 export async function updateIngestionSource(sourceKey, fields = {}, updatedBy = null) {
   const current = await getSourceByKey(sourceKey);
-  if(current.source_key==='OSM_PLACES'){
+  if(['OSM_PLACES','LICENSED_POI_FEEDS'].includes(current.source_key)){
+    if(current.source_key==='LICENSED_POI_FEEDS'&&fields.enabled===true&&!licensedPoiFeedStatus().configured)throw new AppError('Chưa cấu hình nguồn POI được cấp quyền.',400);
     if(fields.autoPublishThreshold!==undefined&&fields.autoPublishThreshold!==null)throw new AppError('OSM never auto-publishes.',400);
     if(fields.confidenceFloor!==undefined&&fields.confidenceFloor!==null)throw new AppError('OSM has no numerical confidence.',400);
     if(fields.scheduleMinutes!==undefined&&(!Number.isInteger(fields.scheduleMinutes)||fields.scheduleMinutes<1440))throw new AppError('OSM schedule must be at least one day.',400);
@@ -543,6 +545,9 @@ export async function dispatchIngestionSource(sourceKey, {
       });
     } else if(source.source_key==='OSM_PLACES'){
       const run=await startOsmPlaceScan({startedBy:requestedBy});
+      await updateJob(job.id,{status:'DISPATCHED',underlyingKind:'PLACE_IMPORT',underlyingRunId:run.id,startedAtNow:true});
+    } else if(source.source_key==='LICENSED_POI_FEEDS'){
+      const run=await startLicensedPoiFeedScan({startedBy:requestedBy});
       await updateJob(job.id,{status:'DISPATCHED',underlyingKind:'PLACE_IMPORT',underlyingRunId:run.id,startedAtNow:true});
     } else if (source.source_key === 'PHOTO_SCAN') {
       const run = await startPhotoScan({
@@ -761,7 +766,7 @@ export async function dispatchDueIngestionSources() {
 export async function dispatchAllIngestionSources({ requestedBy = null } = {}) {
   const results = [];
   for (const sourceKey of SCHEDULED_KEYS) {
-    if(sourceKey==='OSM_PLACES'&&!(await getSourceByKey(sourceKey)).enabled)continue;
+    if(['OSM_PLACES','LICENSED_POI_FEEDS'].includes(sourceKey)&&!(await getSourceByKey(sourceKey)).enabled)continue;
     results.push(await dispatchIngestionSource(sourceKey, {
       requestedBy,
       triggerType: 'MANUAL'
@@ -818,7 +823,7 @@ export async function getIngestionOverview() {
          COUNT(*) FILTER (WHERE import_status = 'DUPLICATE')::int AS duplicate_count,
          COUNT(*) FILTER (WHERE import_status = 'APPROVED')::int AS approved_count
        FROM imported_places
-       WHERE source IN ('OVERTURE','OSM')`
+       WHERE source IN ('OVERTURE','OSM','LICENSED_FEED')`
     ),
     pool.query(
       `SELECT

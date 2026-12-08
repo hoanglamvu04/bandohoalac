@@ -12,7 +12,7 @@ export async function getPoiCoverageAudit(client=pool){
   WHERE p.status='PUBLISHED' AND c.slug<>'bat-dong-san' AND p.slug NOT LIKE 'demo-thach-that-2026-%'
   UNION ALL
   SELECT source,COALESCE(mapped_category_slug,'unmapped'),location,import_status FROM imported_places
-  WHERE source IN ('OSM','OVERTURE') AND mapped_category_slug IS DISTINCT FROM 'bat-dong-san'
+  WHERE source IN ('OSM','OVERTURE','LICENSED_FEED') AND mapped_category_slug IS DISTINCT FROM 'bat-dong-san'
  )
  SELECT z.id AS zone,i.category,i.source,i.state,COUNT(*)::int AS count
  FROM inventory i CROSS JOIN LATERAL (

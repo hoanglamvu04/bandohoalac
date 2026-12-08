@@ -213,6 +213,14 @@ export default function AdminPlaceImports() {
     finally{setCoverageBusy(false);}
   }
 
+  async function startLicensedFeedScan() {
+    if(!canScan||scanBusy||foundationBusy||hasActiveRun)return;
+    if(!window.confirm('Nhập danh mục nguồn đã được cấp quyền vào hàng chờ? Không tự công khai.'))return;
+    setScanBusy(true);
+    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING'});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
+    catch(error){showToast(error.message,'error');await loadRuns();}finally{setScanBusy(false);}
+  }
+
   async function startOsmScan() {
     if(!canScan || scanBusy || foundationBusy || hasActiveRun)return;
     if(!window.confirm('Quét POI OpenStreetMap vào hàng chờ riêng ODbL? Không tự công khai địa điểm.'))return;
@@ -267,7 +275,7 @@ export default function AdminPlaceImports() {
   }
 
   async function approveHighConfidence() {
-    if (!window.confirm('Duyệt tối đa 200 địa điểm Overture từ 80%, đã map danh mục và không bị trùng trên toàn vùng? Không duyệt OSM.')) {
+    if (!window.confirm('Duyệt tối đa 200 địa điểm Overture từ 80%, đã map danh mục và không bị trùng trên toàn vùng? Không duyệt OSM hoặc danh mục nguồn.')) {
       return;
     }
 
@@ -372,6 +380,11 @@ export default function AdminPlaceImports() {
         </>}
       </section>}
 
+      {canScan && <section className="admin-import-runbook admin-import-scan-card">
+        <Database size={22}/>
+        <div><b>Nhập danh mục địa điểm được cấp quyền</b><span>Tự đọc các danh mục JSON đã được đăng ký trên máy chủ: địa chỉ, tọa độ, nhóm cửa hàng và nguồn dữ liệu. Không lấy số liên hệ hoặc tự xuất bản.</span><small>Có thể bật lịch chạy tại Trung tâm Auto Ingestion sau khi cấu hình nguồn.</small></div>
+        <button type="button" className="admin-import-scan-button" disabled={scanBusy||foundationBusy||hasActiveRun} onClick={startLicensedFeedScan}><RefreshCw size={17}/>Nhập danh mục nguồn</button>
+      </section>}
       {canScan && <PoiDiscoveryPanel />}
 
       <section className="admin-import-runbook admin-import-scan-card foundation-scan-card">
@@ -450,7 +463,7 @@ export default function AdminPlaceImports() {
                       ? <span>
                           {run.scanMode === 'FOUNDATION'
                             ? 'POI nền hoàn tất · đã tự public ' + published + ' điểm đủ chuẩn'
-                            : run.source==='OSM'?'Đã đưa vào hàng chờ ODbL, không có confidence số':'Hoàn tất với confidence ≥ ' + percent(run.minConfidence)}
+                            : run.source==='LICENSED_FEED'?'Đã đưa vào hàng chờ nguồn được cấp quyền':run.source==='OSM'?'Đã đưa vào hàng chờ ODbL, không có confidence số':'Hoàn tất với confidence ≥ ' + percent(run.minConfidence)}
                         </span>
                       : <span>Đang xử lý dữ liệu nền…</span>}
                 </div>
@@ -471,8 +484,8 @@ export default function AdminPlaceImports() {
             />
           </div>
 
-          <label className="admin-poi-source">Nguồn dữ liệu <select aria-label="Nguồn dữ liệu" value={source} onChange={event=>{const next=event.target.value;setSource(next);setStatus(next==='OSM'?'REVIEW':next==='OVERTURE'?'NEW':'ALL');setPage(0);}}>
-            <option value="ALL">Tất cả nguồn</option><option value="OVERTURE">Overture</option><option value="OSM">OpenStreetMap</option>
+          <label className="admin-poi-source">Nguồn dữ liệu <select aria-label="Nguồn dữ liệu" value={source} onChange={event=>{const next=event.target.value;setSource(next);setStatus(next==='OSM'||next==='LICENSED_FEED'?'REVIEW':next==='OVERTURE'?'NEW':'ALL');setPage(0);}}>
+            <option value="ALL">Tất cả nguồn</option><option value="OVERTURE">Overture</option><option value="OSM">OpenStreetMap</option><option value="LICENSED_FEED">Danh mục được cấp quyền</option>
           </select></label>
           <div className="admin-import-tabs">
             {STATUSES.map((value) => (
@@ -504,7 +517,7 @@ export default function AdminPlaceImports() {
             const canApprove = item.importStatus !== 'DUPLICATE' &&
               item.importStatus !== 'APPROVED' &&
               item.importStatus !== 'REJECTED' &&
-              Boolean(item.mappedCategorySlug) && item.source!=='OSM';
+              Boolean(item.mappedCategorySlug) && item.source==='OVERTURE';
 
             return (
               <article className={'admin-import-row status-' + item.importStatus.toLowerCase()} key={item.id}>
@@ -582,7 +595,7 @@ export default function AdminPlaceImports() {
                     disabled={!canApprove || busy}
                     onClick={() => approve(item)}
                   >
-                    <Check size={15} /> {item.source==='OSM'?'Chờ ODbL':'Duyệt'}
+                    <Check size={15} /> {item.source==='OSM'?'Chờ ODbL':item.source==='LICENSED_FEED'?'Chờ quyền xuất bản':'Duyệt'}
                   </button>
                   <button
                     type="button"

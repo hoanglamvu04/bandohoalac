@@ -32,6 +32,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 const SOURCE_ICONS = {
   OVERTURE_PLACES: Database,
   OSM_PLACES: MapPin,
+  LICENSED_POI_FEEDS: Database,
   PHOTO_SCAN: Camera,
   FRESHNESS_SWEEP: TimerReset,
   COMMUNITY_EVENT: UsersRound,
@@ -41,6 +42,7 @@ const SOURCE_ICONS = {
 const SOURCE_HELP = {
   OVERTURE_PLACES: 'Tự tìm POI mới trong vùng phục vụ, chuẩn hóa danh mục và chống trùng trước khi publish.',
   OSM_PLACES: 'Quét POI có tên từ OpenStreetMap (ODbL), chỉ đưa vào hàng chờ. Lịch tối thiểu 1 ngày, không auto-publish.',
+  LICENSED_POI_FEEDS: 'Nhập danh mục JSON đã đăng ký và cấp quyền trên máy chủ. Lịch tối thiểu 1 ngày; chỉ staging.',
   PHOTO_SCAN: 'Quét ảnh theo tên + tọa độ; chỉ ảnh Wikimedia có license rõ ràng mới đủ điều kiện auto-approve.',
   FRESHNESS_SWEEP: 'Tự tạo hàng đợi cho địa điểm cũ, thiếu ảnh và trạng thái phòng trọ quá hạn.',
   COMMUNITY_EVENT: 'Ghi provenance từ đóng góp đã được duyệt của cộng đồng.',
@@ -133,7 +135,7 @@ function SourceCard({ source, busy, onToggle, onSchedule, onRun }) {
             disabled={busy}
             aria-label={'Lịch chạy ' + source.name}
           >
-            {SCHEDULE_OPTIONS.filter(option=>source.key!=='OSM_PLACES'||option.value>=1440).map((option) => (
+            {SCHEDULE_OPTIONS.filter(option=>!['OSM_PLACES','LICENSED_POI_FEEDS'].includes(source.key)||option.value>=1440).map((option) => (
               <option value={option.value} key={option.value}>{option.label}</option>
             ))}
           </select>

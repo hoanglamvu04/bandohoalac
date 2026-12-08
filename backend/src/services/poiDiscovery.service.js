@@ -1,6 +1,7 @@
 import {SERVICE_AREA_ZONES} from '../config/mapCoverage.js';
 import {AppError} from '../utils/AppError.js';
 import {getPoiCoverageAudit} from './poiCoverage.service.js';
+import {licensedPoiFeedStatus} from './licensedPoiFeed.service.js';
 
 // Only fixed, non-housing public-business terms, no personal search strings.
 export const DISCOVERY_CATEGORIES=Object.freeze([
@@ -62,7 +63,7 @@ export function discoveryProviderStatus(env=process.env){
 export async function getPoiDiscoveryPlan(client){
  const report=await getPoiCoverageAudit(client);
  return {generatedAt:report.generatedAt,zones:SERVICE_AREA_ZONES.map(({id,name})=>({id,name})),
- categories:DISCOVERY_CATEGORIES.map(({slug,label})=>({slug,label})),tasks:buildDiscoveryTasks(report),provider:discoveryProviderStatus(),
+ categories:DISCOVERY_CATEGORIES.map(({slug,label})=>({slug,label})),tasks:buildDiscoveryTasks(report),provider:discoveryProviderStatus(),licensedFeeds:licensedPoiFeedStatus(),
  warning:'Nhóm trống trong HOLA là tín hiệu ưu tiên khảo sát, không chứng minh địa phương không có địa điểm.'};
 }
 export async function searchPoiTask(id,{fetchImpl=globalThis.fetch,env=process.env}={}){

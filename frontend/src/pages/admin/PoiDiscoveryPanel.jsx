@@ -39,6 +39,7 @@ export default function PoiDiscoveryPanel(){
     <label>Nhóm địa điểm<select value={category} disabled={Boolean(busy)} onChange={e=>{setCategory(e.target.value);reset();}}><option value="ALL">Tất cả</option>{plan.categories.map(c=><option key={c.slug} value={c.slug}>{c.label}</option>)}</select></label>
     <label className="admin-poi-gap"><input type="checkbox" checked={onlyGaps} disabled={Boolean(busy)} onChange={e=>{setOnlyGaps(e.target.checked);reset();}}/> Chỉ nhóm chưa có POI công khai</label>
    </div>
+   {plan.licensedFeeds&&<p>{plan.licensedFeeds.configured?'Danh mục nguồn đã đăng ký: '+plan.licensedFeeds.sources.map(s=>s.name).join(', '):'Chưa cấu hình danh mục nguồn được cấp quyền.'}</p>}
    <small>{plan.warning} · Kết quả tìm kiếm chỉ hiện tạm thời để đối chiếu, không tự nhập hoặc đăng công khai.</small>
    <div className="admin-poi-table-wrap"><table className="admin-poi-table">
     <thead><tr><th>Từ khóa</th><th>Vùng</th><th>Công khai / chờ</th><th>Ưu tiên</th><th>Thao tác</th></tr></thead>
