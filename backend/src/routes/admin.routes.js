@@ -134,6 +134,8 @@ import {
   approvePlaceImportAdmin,
   getPlaceImportStatsAdmin,
   getPoiCoverageAdmin,
+  getPoiDiscoveryAdmin,
+  searchPoiDiscoveryAdmin,
   listPlaceImportRunsAdmin,
   listPlaceImportsAdmin,
   rejectPlaceImportAdmin,
@@ -225,6 +227,11 @@ router.get('/place-imports', ctvStaff, requireCtvLevel(2), listPlaceImportsAdmin
 router.get('/place-imports/runs', ctvStaff, requireCtvLevel(2), listPlaceImportRunsAdmin);
 router.get('/place-imports/stats', ctvStaff, requireCtvLevel(2), getPlaceImportStatsAdmin);
 router.get('/place-imports/coverage', adminOnly, getPoiCoverageAdmin);
+// Fixed global limiter bounds provider spend within this process; use a
+// provider-side quota as the cross-process hard spending limit.
+const poiDiscoveryLimiter=rateLimit({windowMs:60000,limit:4,standardHeaders:true,legacyHeaders:false,keyGenerator:()=> 'poi-discovery-global'});
+router.get('/place-imports/discovery',adminOnly,getPoiDiscoveryAdmin);
+router.post('/place-imports/discovery/search',adminOnly,poiDiscoveryLimiter,searchPoiDiscoveryAdmin);
 router.patch('/place-imports/:id', ctvStaff, requireCtvLevel(2), updatePlaceImportAdmin);
 router.post('/place-imports/:id/approve', ctvStaff, requireCtvLevel(2), approvePlaceImportAdmin);
 router.post('/place-imports/:id/reject', ctvStaff, requireCtvLevel(2), rejectPlaceImportAdmin);

@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { getPoiCoverageAudit } from '../services/poiCoverage.service.js';
+import { getPoiDiscoveryPlan, searchPoiTask } from '../services/poiDiscovery.service.js';
 import {
   approveHighConfidenceImportedPlaces,
   approveImportedPlace,
@@ -146,3 +147,9 @@ export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
 });
 
 export const getPoiCoverageAdmin=asyncHandler(async(_req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiCoverageAudit());});
+
+export const getPoiDiscoveryAdmin=asyncHandler(async(_req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiDiscoveryPlan());});
+export const searchPoiDiscoveryAdmin=asyncHandler(async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  res.json(await searchPoiTask(req.body?.taskId));
+});

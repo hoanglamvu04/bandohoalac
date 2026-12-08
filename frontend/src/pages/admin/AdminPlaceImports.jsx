@@ -25,6 +25,7 @@ import {
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import '../../admin-place-imports.css';
+import PoiDiscoveryPanel from './PoiDiscoveryPanel.jsx';
 
 const STATUSES = ['ALL', 'NEW', 'REVIEW', 'DUPLICATE', 'APPROVED', 'REJECTED'];
 const PAGE_SIZE = 100;
@@ -370,6 +371,8 @@ export default function AdminPlaceImports() {
           <small>{coverage.warning} · {formatRunTime(coverage.generatedAt)}</small>
         </>}
       </section>}
+
+      {canScan && <PoiDiscoveryPanel />}
 
       <section className="admin-import-runbook admin-import-scan-card foundation-scan-card">
         <Landmark size={22} />

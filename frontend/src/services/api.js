@@ -533,6 +533,13 @@ export function getAdminPlaceImports(params = {}) {
   return unwrap(client.get('/admin/place-imports', { params: cleanParams(params) }));
 }
 
+export function getAdminPoiDiscovery() {
+  return unwrap(client.get('/admin/place-imports/discovery'));
+}
+export function searchAdminPoiDiscovery(taskId) {
+  return unwrap(client.post('/admin/place-imports/discovery/search', {taskId}));
+}
+
 export function getAdminPoiCoverage() {
   return unwrap(client.get('/admin/place-imports/coverage'));
 }
