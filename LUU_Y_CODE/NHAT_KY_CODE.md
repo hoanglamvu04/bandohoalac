@@ -515,3 +515,6 @@
 
 ## 08/12/2026 GMT+7 — HOLA-P1-311.04 — danh mục nguồn được cấp quyền (PR #170)
 - Add LICENSED_FEED staging-only source (operator JSON registry, private bounded local file inbox, no arbitrary URLs, up to 5 feeds/5000 records), existing run history and optional disabled-by-default daily scheduler, source filter, duplicate recheck against public POIs and preserved review states. Extend unmerged migration 420; no public place-source expansion, no contacts, housing or auto-publication. New normalization, file format/size/symlink/permission tests; CI pending. External crawler/feed producer and explicit distribution rights still required. P1-312 deferred. See docs/POI_LICENSED_FEED_V1.md.
+
+## 08/12/2026 GMT+7 — P1-311 review follow-up
+- Discovery head ee5d8b1 CI 47968746167 backend migrate/test/build/handoff/safety PASS; security 47968746226 PASS, E2E pending at observation. Licensed feeds head 49999a9 CI 47968984146 and security 47968983883 running. Harden empty feed config, display source provenance, add isolated PG staging/approval-denial/idempotence regression and discovery UI E2E. Latest head CI not yet verified. No changes to housing acquisition or production. PR #170 remains open until migration/new checks reviewed; operator must configure approved providers, backup/staging and distribution rights. P1-312 deferred.

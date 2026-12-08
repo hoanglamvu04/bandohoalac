@@ -428,10 +428,10 @@ export async function updateIngestionSource(sourceKey, fields = {}, updatedBy = 
   const current = await getSourceByKey(sourceKey);
   if(['OSM_PLACES','LICENSED_POI_FEEDS'].includes(current.source_key)){
     if(current.source_key==='LICENSED_POI_FEEDS'&&fields.enabled===true&&!licensedPoiFeedStatus().configured)throw new AppError('Chưa cấu hình nguồn POI được cấp quyền.',400);
-    if(fields.autoPublishThreshold!==undefined&&fields.autoPublishThreshold!==null)throw new AppError('OSM never auto-publishes.',400);
-    if(fields.confidenceFloor!==undefined&&fields.confidenceFloor!==null)throw new AppError('OSM has no numerical confidence.',400);
-    if(fields.scheduleMinutes!==undefined&&(!Number.isInteger(fields.scheduleMinutes)||fields.scheduleMinutes<1440))throw new AppError('OSM schedule must be at least one day.',400);
-    if(fields.config!==undefined)throw new AppError('OSM uses fixed scan scope and staging policy.',400);
+    if(fields.autoPublishThreshold!==undefined&&fields.autoPublishThreshold!==null)throw new AppError('This staging source never auto-publishes.',400);
+    if(fields.confidenceFloor!==undefined&&fields.confidenceFloor!==null)throw new AppError('This staging source has no numerical confidence.',400);
+    if(fields.scheduleMinutes!==undefined&&(!Number.isInteger(fields.scheduleMinutes)||fields.scheduleMinutes<1440))throw new AppError('Staging source schedule must be at least one day.',400);
+    if(fields.config!==undefined)throw new AppError('This source uses fixed scan scope and staging policy.',400);
   }
   const nextConfig = fields.config === undefined
     ? current.config

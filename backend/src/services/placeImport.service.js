@@ -568,6 +568,7 @@ function mapImportedRow(row) {
     id: String(row.id),
     source: row.source,
     externalId: row.external_id,
+    ...(row.source==='LICENSED_FEED'?{sourceName:row.raw_payload?.sourceName||null,sourceUrl:row.raw_payload?.sourceUrl||null}:{}),
     name: row.name,
     basicCategory: row.basic_category,
     taxonomyPrimary: row.taxonomy_primary,

@@ -35,3 +35,24 @@ test('Admin can audit coverage and scan/filter OSM candidates without publishing
  await expect(page.getByRole('button',{name:'Duyệt Overture ≥ 80%'})).toBeDisabled();
  expect(approval).toBe(0);
 });
+
+
+test('Admin gets coverage-driven discovery plan and ephemeral source links',async({page})=>{
+ let search=null;
+ const tasks=[{id:'hoa-lac:sieu-thi:0',zoneId:'hoa-lac',zoneName:'Hòa Lạc',categorySlug:'sieu-thi',categoryLabel:'Chợ, siêu thị',term:'chợ',query:'chợ "Hòa Lạc" Hà Nội',published:0,pending:0,priority:'GAP'}];
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url());
+  if(url.pathname==='/api/auth/refresh')return route.fulfill({json:{token:'qa-admin',user:{id:22,name:'Admin QA',role:'ADMIN',security:{adminTwoFactorSetupRequired:false}}}});
+  if(url.pathname==='/api/admin/place-imports/discovery')return route.fulfill({json:{tasks,zones:[{id:'hoa-lac',name:'Hòa Lạc'}],categories:[{slug:'sieu-thi',label:'Chợ, siêu thị'}],provider:{enabled:true},licensedFeeds:{configured:false,sources:[]},warning:'Chỉ số độ phủ'}});
+  if(url.pathname==='/api/admin/place-imports/discovery/search'){search=route.request().postDataJSON();return route.fulfill({json:{task:{id:tasks[0].id,query:tasks[0].query},links:[{url:'https://example.invalid/market',domain:'example.invalid'}],ephemeral:true}});}
+  return route.fulfill({json:{items:[],stats:{readyHighConfidence:0}}});
+ });
+ await page.goto('/admin/place-imports');
+ const panel=page.getByTestId('poi-discovery-panel');
+ await panel.getByRole('button',{name:'Lập kế hoạch tìm nguồn'}).click();
+ await expect(panel.getByRole('row').filter({hasText:'Chưa có POI công khai'})).toBeVisible();
+ await panel.getByRole('button',{name:'Tìm nguồn',exact:true}).click();
+ await expect.poll(()=>search).toEqual({taskId:'hoa-lac:sieu-thi:0'});
+ await expect(panel.getByRole('link',{name:'https://example.invalid/market'})).toHaveAttribute('href','https://example.invalid/market');
+ await expect(panel.getByText('Chưa cấu hình danh mục nguồn được cấp quyền.')).toBeVisible();
+});

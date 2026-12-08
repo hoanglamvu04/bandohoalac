@@ -18,7 +18,9 @@ export function approvedPoiFeedConfig(env=process.env){
  if(raw.length>16000)throw invalid();
  let entries;try{entries=JSON.parse(raw);}catch{throw invalid();}
  const directory=env.HOLA_POI_FEED_DIR;
- if(!directory||!path.isAbsolute(directory)||!Array.isArray(entries)||entries.length>5)throw invalid();
+ if(!Array.isArray(entries)||entries.length>5)throw invalid();
+ if(entries.length===0)return {directory:null,feeds:[]};
+ if(!directory||!path.isAbsolute(directory))throw invalid();
  const ids=new Set(),files=new Set(),feeds=[];
  for(const entry of entries){
   if(!entry||typeof entry!=='object'||Array.isArray(entry)||typeof entry.id!=='string'||!/^[a-z0-9][a-z0-9-]{1,39}$/.test(entry.id)||

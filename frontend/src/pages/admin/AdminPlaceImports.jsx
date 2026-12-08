@@ -526,7 +526,7 @@ export default function AdminPlaceImports() {
                     <span className="admin-import-pin"><MapPin size={18} /></span>
                     <div>
                       <small>
-                        {item.source} · {item.basicCategory || item.taxonomyPrimary || 'chưa phân loại'}
+                        {item.source==='LICENSED_FEED'?(item.sourceName||'Danh mục nguồn'):item.source} · {item.basicCategory || item.taxonomyPrimary || 'chưa phân loại'}
                       </small>
                       <b>{item.name}</b>
                       <span>{item.address || 'Chưa có địa chỉ'}</span>
@@ -543,6 +543,7 @@ export default function AdminPlaceImports() {
                       trạng thái nguồn
                     </span>
                     {item.source==='OSM'&&/^(node|way|relation)\/\d+$/.test(item.externalId)&&<a href={'https://www.openstreetmap.org/'+item.externalId} target="_blank" rel="noreferrer">Đối chiếu nguồn OSM <ExternalLink size={12}/></a>}
+                    {item.source==='LICENSED_FEED'&&typeof item.sourceUrl==='string'&&item.sourceUrl.startsWith('https://')&&<a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Đối chiếu danh mục gốc <ExternalLink size={12}/></a>}
                     {item.phone && <span><strong>{item.phone}</strong> điện thoại</span>}
                     {item.website && (
                       <a href={item.website} target="_blank" rel="noreferrer">
