@@ -56,3 +56,56 @@ test('Admin gets coverage-driven discovery plan and ephemeral source links',asyn
  await expect(panel.getByRole('link',{name:'https://example.invalid/market'})).toHaveAttribute('href','https://example.invalid/market');
  await expect(panel.getByText('Chưa cấu hình danh mục nguồn được cấp quyền.')).toBeVisible();
 });
+
+
+test('Admin configures Brave from POI shortcut, pauses, resumes and removes saved key',async({page})=>{
+ const secret='qa-brave-ui-only-123456';
+ const base={provider:'BRAVE_SEARCH',label:'Brave Search API',description:'Tìm nguồn địa điểm',configured:false,enabled:false,status:'NOT_CONFIGURED',source:null,masked:null};
+ let provider={...base},saved=null,tests=0,states=[];
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),method=route.request().method();
+  if(url.pathname==='/api/auth/refresh')return route.fulfill({json:{token:'qa-admin',user:{id:22,name:'Admin QA',role:'ADMIN',security:{adminTwoFactorSetupRequired:false}}}});
+  if(url.pathname==='/api/admin/integrations')return route.fulfill({json:{items:[provider]}});
+  if(url.pathname==='/api/admin/integrations/BRAVE_SEARCH/test'){
+   tests++;assertDraft(route.request().postDataJSON());
+   return route.fulfill({json:{ok:true,provider:'BRAVE_SEARCH',source:'DRAFT',message:'Kết nối Brave Search thành công.'}});
+  }
+  if(url.pathname==='/api/admin/integrations/BRAVE_SEARCH'&&method==='PUT'){
+   saved=route.request().postDataJSON();provider={...base,configured:true,enabled:true,source:'ADMIN_DB',status:'ACTIVE',masked:'••••••••3456',lastTestStatus:'SUCCESS'};
+   return route.fulfill({json:{ok:true,item:provider}});
+  }
+  if(url.pathname==='/api/admin/integrations/brave-search/status'&&method==='PATCH'){
+   const {enabled}=route.request().postDataJSON();states.push(enabled);provider={...provider,enabled,status:enabled?'ACTIVE':'DISABLED'};
+   return route.fulfill({json:{ok:true,item:provider}});
+  }
+  if(url.pathname==='/api/admin/integrations/BRAVE_SEARCH'&&method==='DELETE'){
+   provider={...base};return route.fulfill({json:{ok:true,item:provider}});
+  }
+  return route.fulfill({json:{items:[],stats:{readyHighConfidence:0},settings:{}}});
+ });
+ function assertDraft(body){expect(body).toEqual({secret});}
+ page.on('dialog',d=>d.accept());
+ await page.goto('/admin/place-imports');
+ await page.getByRole('link',{name:'Cấu hình API key Brave Search trong Admin'}).click();
+ await expect(page).toHaveURL(/\/admin\/developer-api\?tab=integrations/);
+ const card=page.locator('.integration-provider-card').filter({has:page.getByRole('heading',{name:'Brave Search API'})});
+ const input=card.getByLabel('API key mới');
+ await expect(input).toHaveAttribute('type','password');
+ await input.fill(secret);
+ await card.getByRole('button',{name:'Kiểm tra',exact:true}).click();
+ await expect.poll(()=>tests).toBe(1);
+ await card.getByRole('button',{name:'Kiểm tra, lưu & bật'}).click();
+ await expect.poll(()=>saved).toEqual({secret});
+ await expect(input).toHaveValue('');
+ await expect(card.getByText('••••••••3456')).toBeVisible();
+ await expect(card).toContainText('ĐÃ KẾT NỐI');
+ await card.getByRole('button',{name:'Tạm dừng',exact:true}).click();
+ await expect(card).toContainText('ĐÃ TẠM DỪNG');
+ await expect(card.getByRole('button',{name:'Kiểm tra',exact:true})).toBeDisabled();
+ await card.getByRole('button',{name:'Bật lại',exact:true}).click();
+ await expect(card).toContainText('ĐÃ KẾT NỐI');
+ expect(states).toEqual([false,true]);
+ await card.getByRole('button',{name:'Xóa secret Admin'}).click();
+ await expect(card).toContainText('CHƯA CẤU HÌNH');
+ await expect(card.locator('code')).toHaveCount(0);
+});

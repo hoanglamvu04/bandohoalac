@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {pool} from '../src/database/pool.js';
 import {
   decryptIntegrationSecret,
   encryptIntegrationSecret,
@@ -117,3 +118,27 @@ test('Admin key lifecycle is encrypted, masked, no env fallback, dynamic pause/r
  await assert.rejects(setBraveSearchEnabled('false',null,{client}),/không hợp lệ/);
  await assert.rejects(setBraveSearchEnabled(true,null,{client}),/Chưa lưu/);
 });
+
+
+test('PG Admin Brave key survives new reads and disable/delete block discovery',async t=>{
+  if(process.env.NODE_ENV!=='test'||!process.env.DATABASE_URL||!['localhost','127.0.0.1','postgres'].includes(new URL(process.env.DATABASE_URL).hostname)){t.skip('requires isolated migrated test database');return;}
+  const db=await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query("DELETE FROM integration_secrets WHERE provider='BRAVE_SEARCH'");
+    const secret='qa-brave-integration-rollback-only';
+    const saved=await saveIntegrationSecret('BRAVE_SEARCH',secret,null,{client:db,fetchImpl:async()=>new Response('{}')});
+    assert.equal(saved.enabled,true);
+    const {rows:[row]}=await db.query("SELECT ciphertext,iv,auth_tag,status FROM integration_secrets WHERE provider='BRAVE_SEARCH'");
+    assert.notEqual(row.ciphertext,secret);
+    assert.equal(decryptIntegrationSecret(row,'BRAVE_SEARCH'),secret);
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,secret);
+    await setBraveSearchEnabled(false,null,{client:db});
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,null);
+    await setBraveSearchEnabled(true,null,{client:db});
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,secret);
+    await deleteIntegrationSecret('BRAVE_SEARCH',{client:db});
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,null);
+  }finally{await db.query('ROLLBACK');db.release();}
+});
+test.after(async()=>pool.end());
