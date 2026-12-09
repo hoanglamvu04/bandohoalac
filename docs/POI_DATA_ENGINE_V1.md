@@ -1,0 +1,22 @@
+# HOLA-P1-311 — POI Data Engine V1
+
+Purpose: improve named public POI discovery (markets, supermarkets, schools, health, public services, transport, eateries) in the nine configured product zones using open data with provenance. No Google Maps scraping, fabricated points, fake confidence, housing ads or copied contact data.
+
+## Operation
+
+1. Admin /admin/place-imports → Kiểm toán 9 vùng. Read-only count of public non-housing POIs and staged candidates by zone/source/category/status. The zone names are approximate product coverage, not legal boundaries or proof of completeness. CLI: npm run poi:coverage:audit --prefix backend.
+2. Quét OSM starts four sequential bounded Overpass queries for named allowlisted public POIs; one-hour shared cooldown, per-request timeout, no auto-retry. All requests must succeed before transactional staging. Node/way/relation IDs and minimal ODbL metadata preserved; way/relation center is approximate, not a verified entrance. No imported phone/website or numerical confidence. Quotas/availability depend on the public Overpass service; use a separately approved regional extract/provider for higher volume.
+3. Existing Quét hàng chờ / Overture CLI stays available. Source filter OVERTURE/OSM/ALL, status, search and paging (100 rows). Review OSM source links. Overture high-confidence bulk approval still processes only Overture. Import approval serializes and rechecks nearby published candidates; no automatic merging or overwriting public locations.
+4. OSM remains staging-only and cannot be published individually or automatically. Separate approval of ODbL database distribution, attribution and applicable share-alike/access obligations required before public integration. Do not treat scan candidates as verified businesses or create admin copies to evade licensing.
+5. Admin /admin/ingestion: OSM_PLACES scheduled source defaults OFF, weekly, minimum daily. Manual single-source scan permitted; run-all skips disabled OSM. Enable only after provider capacity review. The scheduler refreshes staging, not public places; absence from a scan never closes/deletes a place. Existing Overture source policy is retained.
+
+## Licensing
+
+- OSM: © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+- Public Overpass resource guidance: https://dev.overpass-api.de/overpass-doc/en/preface/commons.html
+- Overture: check the applicable release/source terms; existing configured policy is not evidence of universal rights.
+- Public OSM rollout is a separate task: fulfil applicable obligations across maps (including alternate basemaps), API, data exports and detail pages. No licence compliance certification is implied.
+
+## Acceptance
+
+Migration 420 is a replay-safe constraint expansion and disabled source registration. Test PG16/PostGIS and build/browser/security; check backup/restore and migration plan on staging before approved production migration. Confirm actual results for Chợ Hòa Lạc/T-Mart independently; if missing use independently verified Admin/CTV/community contributions. No data, VPS, seed or production scan is changed by this PR. Cross-source pending candidate linkage, source drift review, authoritative boundaries, category-specific sampling, additional source connectors and actual coverage measurement remain follow-up.

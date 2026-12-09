@@ -12,6 +12,7 @@ import {
   deleteAdminIntegration,
   getAdminIntegrations,
   saveAdminIntegration,
+  setAdminBraveSearchEnabled,
   testAdminIntegration
 } from '../../services/integrationSecretsApi.js';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -34,10 +35,12 @@ function secretLabel(provider) {
 function secretPlaceholder(item) {
   if (item.configured) return 'Dán secret mới để thay thế cấu hình hiện tại';
   if (item.provider === 'HALO_HOLA') return 'Dán shared secret dùng chung với HALO HOLA';
+  if (item.provider === 'BRAVE_SEARCH') return 'Dán Brave Search API key';
   return 'Dán Foursquare Service API Key';
 }
 
 function savedMessage(item) {
+  if (item.provider === 'BRAVE_SEARCH') return 'Đã kiểm tra, lưu mã hóa và bật Brave Search. Tìm nguồn dùng key mới ngay.';
   return item.provider === 'HALO_HOLA'
     ? 'Đã lưu shared secret. HALO HOLA có thể đồng bộ bài ảnh ngay.'
     : 'Đã kiểm tra và lưu API key. Photo Scanner dùng key mới ngay.';
@@ -118,6 +121,18 @@ export default function IntegrationSecretsPanel() {
     }
   }
 
+  async function toggleBrave(item) {
+    if (busy) return;
+    if (item.enabled && !window.confirm('Tạm dừng tìm nguồn Brave Search? Key vẫn được lưu mã hóa.')) return;
+    setBusy('toggle-' + item.provider);
+    try {
+      const data=await setAdminBraveSearchEnabled(!item.enabled);
+      setItems(current=>current.map(entry=>entry.provider===item.provider?data.item:entry));
+      showToast(data.item.enabled?'Đã bật tìm nguồn Brave Search.':'Đã tạm dừng Brave Search.','success');
+    } catch(error) { showToast(error.message,'error'); }
+    finally { setBusy(''); }
+  }
+
   async function removeProvider(item) {
     if (!window.confirm('Xóa secret ' + item.label + ' đã lưu trong Admin?')) return;
     setBusy('delete-' + item.provider);
@@ -172,6 +187,9 @@ export default function IntegrationSecretsPanel() {
           const testing = busy === 'test-' + item.provider;
           const saving = busy === 'save-' + item.provider;
           const deleting = busy === 'delete-' + item.provider;
+          const brave = item.provider === 'BRAVE_SEARCH';
+          const paused = brave && item.configured && !item.enabled;
+          const toggling = busy === 'toggle-' + item.provider;
           const testState = result || (
             item.lastTestStatus
               ? {
@@ -187,11 +205,12 @@ export default function IntegrationSecretsPanel() {
               <div className="integration-provider-head">
                 <div className="integration-provider-logo"><PlugZap size={20} /></div>
                 <div>
-                  <span className={item.configured ? 'integration-state connected' : 'integration-state'}>
-                    {item.configured ? 'ĐÃ KẾT NỐI' : 'CHƯA CẤU HÌNH'}
+                  <span className={item.configured && !paused ? 'integration-state connected' : 'integration-state'}>
+                    {paused ? 'ĐÃ TẠM DỪNG' : item.configured ? 'ĐÃ KẾT NỐI' : 'CHƯA CẤU HÌNH'}
                   </span>
                   <h3>{item.label}</h3>
                   <p>{item.description}</p>
+                  {brave && <small>Mỗi lần kiểm tra/lưu sẽ dùng một truy vấn API. <a href="https://api.search.brave.com/app/" target="_blank" rel="noopener noreferrer">Lấy API key</a> · Đặt hạn mức chi phí trước khi bật.</small>}
                 </div>
                 <div className="integration-provider-source">
                   <small>NGUỒN SECRET</small>
@@ -206,6 +225,8 @@ export default function IntegrationSecretsPanel() {
                   <input
                     type="password"
                     autoComplete="new-password"
+                    maxLength={brave?512:undefined}
+                    disabled={Boolean(busy)}
                     value={draft}
                     onChange={(event) => setDrafts((current) => ({
                       ...current,
@@ -218,7 +239,7 @@ export default function IntegrationSecretsPanel() {
                   type="button"
                   className="integration-test-button"
                   onClick={() => testProvider(item)}
-                  disabled={testing || saving || deleting || (!draft && !item.configured)}
+                  disabled={Boolean(busy) || (!draft && (!item.configured || paused))}
                 >
                   <PlugZap size={15} /> {testing ? 'Đang kiểm tra…' : 'Kiểm tra'}
                 </button>
@@ -226,9 +247,9 @@ export default function IntegrationSecretsPanel() {
                   type="button"
                   className="integration-save-button"
                   onClick={() => saveProvider(item)}
-                  disabled={saving || testing || deleting || !draft.trim()}
+                  disabled={Boolean(busy) || !draft.trim()}
                 >
-                  <ShieldCheck size={15} /> {saving ? 'Đang lưu…' : 'Kiểm tra & lưu'}
+                  <ShieldCheck size={15} /> {saving ? 'Đang lưu…' : brave?'Kiểm tra, lưu & bật':'Kiểm tra & lưu'}
                 </button>
               </div>
 
@@ -255,12 +276,17 @@ export default function IntegrationSecretsPanel() {
                   <b>{formatDate(item.lastTestedAt)}</b>
                 </div>
 
+                {brave && item.configured && (
+                  <button type="button" className="integration-test-button" onClick={()=>toggleBrave(item)} disabled={Boolean(busy)}>
+                    {toggling?'Đang cập nhật…':item.enabled?'Tạm dừng':'Bật lại'}
+                  </button>
+                )}
                 {item.source === 'ADMIN_DB' && (
                   <button
                     type="button"
                     className="integration-delete-button"
                     onClick={() => removeProvider(item)}
-                    disabled={deleting || saving || testing}
+                    disabled={Boolean(busy)}
                   >
                     <Trash2 size={14} /> {deleting ? 'Đang xóa…' : 'Xóa secret Admin'}
                   </button>

@@ -133,6 +133,10 @@ import {
   approveHighConfidencePlaceImportsAdmin,
   approvePlaceImportAdmin,
   getPlaceImportStatsAdmin,
+  getPoiCoverageAdmin,
+  getPoiDiscoveryAdmin,
+  getPoiCandidateReviewAdmin,
+  searchPoiDiscoveryAdmin,
   listPlaceImportRunsAdmin,
   listPlaceImportsAdmin,
   rejectPlaceImportAdmin,
@@ -151,6 +155,7 @@ import {
   deleteIntegrationAdmin,
   listIntegrationsAdmin,
   saveIntegrationAdmin,
+  setBraveSearchEnabledAdmin,
   testIntegrationAdmin
 } from '../controllers/adminIntegrations.controller.js';
 import {
@@ -223,6 +228,14 @@ router.post('/places/:id/revisions/:revisionId/rollback', dataStaff, rollbackPla
 router.get('/place-imports', ctvStaff, requireCtvLevel(2), listPlaceImportsAdmin);
 router.get('/place-imports/runs', ctvStaff, requireCtvLevel(2), listPlaceImportRunsAdmin);
 router.get('/place-imports/stats', ctvStaff, requireCtvLevel(2), getPlaceImportStatsAdmin);
+router.get('/place-imports/coverage', adminOnly, getPoiCoverageAdmin);
+// Fixed global limiter bounds provider spend within this process; use a
+// provider-side quota as the cross-process hard spending limit.
+const poiDiscoveryLimiter=rateLimit({windowMs:60000,limit:4,standardHeaders:true,legacyHeaders:false,keyGenerator:()=> 'poi-discovery-global'});
+router.get('/place-imports/discovery',adminOnly,getPoiDiscoveryAdmin);
+router.post('/place-imports/discovery/search',adminOnly,poiDiscoveryLimiter,searchPoiDiscoveryAdmin);
+const poiCandidateReviewLimiter=rateLimit({windowMs:60000,limit:20,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'poi-review-'+req.user.id});
+router.get('/place-imports/:id/review',adminOnly,poiCandidateReviewLimiter,getPoiCandidateReviewAdmin);
 router.patch('/place-imports/:id', ctvStaff, requireCtvLevel(2), updatePlaceImportAdmin);
 router.post('/place-imports/:id/approve', ctvStaff, requireCtvLevel(2), approvePlaceImportAdmin);
 router.post('/place-imports/:id/reject', ctvStaff, requireCtvLevel(2), rejectPlaceImportAdmin);
@@ -300,8 +313,13 @@ router.post('/brand/assets', adminOnly, uploadSingleImage, uploadBrandAssetAdmin
 router.delete('/brand/assets/:id', adminOnly, deleteBrandAssetAdmin);
 
 router.get('/integrations', adminOnly, listIntegrationsAdmin);
-router.post('/integrations/:provider/test', adminOnly, testIntegrationAdmin);
-router.put('/integrations/:provider', adminOnly, saveIntegrationAdmin);
+// Share the same limiter for Brave paid test and save actions; other existing
+// integration providers keep their previous behavior. Provider-side quota
+// is still required as the hard cross-process spending limit.
+const braveSecretLimiter=rateLimit({windowMs:60000,limit:4,standardHeaders:true,legacyHeaders:false,keyGenerator:()=> 'brave-integration-global',skip:req=>String(req.params.provider||'').trim().toUpperCase()!=='BRAVE_SEARCH'});
+router.post('/integrations/:provider/test', adminOnly, braveSecretLimiter, testIntegrationAdmin);
+router.put('/integrations/:provider', adminOnly, braveSecretLimiter, saveIntegrationAdmin);
+router.patch('/integrations/brave-search/status', adminOnly, setBraveSearchEnabledAdmin);
 router.delete('/integrations/:provider', adminOnly, deleteIntegrationAdmin);
 
 // Embedding grants are separate from private server-to-server Developer API keys.

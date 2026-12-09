@@ -1,0 +1,5 @@
+# HOLA-P1-311.06–07 — Coordinate and candidate evidence
+
+Admin place import row → Đối chiếu tọa độ & nguồn. On-demand private read-only report (Admin/2FA route, rate-limited). Source-reported coordinates, approximate product zone, missing address, approximate OSM center and latest observed name/address/coordinate drift where normalized payload is available. Distance is to source observation, not independent validation. Compare bounded nearby public POIs and pending candidates within 250 m with accent-insensitive name/category/distance signals; 40 nearest from each set, up to 12 reported. No private contacts or raw payload returned. No AI confidence, proof of identity, automatic linking, merge, public coordinate edits or verification badges. Multiple sources may have the same upstream data.
+
+This is an internal review aid. Missing coordinates are still skipped by feed ingestion, not guessed. External geocoder and editable verified-coordinate review workflow, persisted source drift history, actual field verification and public distribution rights remain future acceptance.

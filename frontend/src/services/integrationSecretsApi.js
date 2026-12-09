@@ -31,3 +31,7 @@ export function saveAdminIntegration(provider, secret) {
 export function deleteAdminIntegration(provider) {
   return unwrap(client.delete('/admin/integrations/' + encodeURIComponent(provider)));
 }
+
+export function setAdminBraveSearchEnabled(enabled) {
+  return unwrap(client.patch('/admin/integrations/brave-search/status', {enabled}));
+}

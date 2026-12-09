@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Database,
@@ -16,6 +16,7 @@ import {
   approveAdminPlaceImport,
   getAdminPlaceImportRuns,
   getAdminPlaceImports,
+  getAdminPoiCoverage,
   getCategories,
   rejectAdminPlaceImport,
   startAdminOverturePlaceScan,
@@ -24,8 +25,11 @@ import {
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import '../../admin-place-imports.css';
+import PoiDiscoveryPanel from './PoiDiscoveryPanel.jsx';
+import PoiCandidateReview from './PoiCandidateReview.jsx';
 
 const STATUSES = ['ALL', 'NEW', 'REVIEW', 'DUPLICATE', 'APPROVED', 'REJECTED'];
+const PAGE_SIZE = 100;
 
 function percent(value) {
   if (value === null || value === undefined) return '—';
@@ -66,6 +70,12 @@ export default function AdminPlaceImports() {
   const [stats, setStats] = useState(null);
   const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState('NEW');
+  const [source, setSource] = useState('OVERTURE');
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [coverage, setCoverage] = useState(null);
+  const [coverageBusy, setCoverageBusy] = useState(false);
+  const loadSequence = useRef(0);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -82,20 +92,26 @@ export default function AdminPlaceImports() {
   const canScan = user?.role === 'ADMIN';
 
   function load() {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     return getAdminPlaceImports({
-      status,
+      status, source,
       q: query.trim() || undefined,
-      limit: 200
+      limit: PAGE_SIZE + 1, offset: page * PAGE_SIZE
     })
       .then((data) => {
-        setItems(Array.isArray(data?.items) ? data.items : []);
+        if(sequence !== loadSequence.current) return;
+        const next = Array.isArray(data?.items) ? data.items : [];
+        setItems(next.slice(0,PAGE_SIZE));
+        setHasMore(next.length > PAGE_SIZE);
         setStats(data?.stats || null);
       })
       .catch((error) => {
+        if(sequence !== loadSequence.current) return;
+        setItems([]);setHasMore(false);setStats(null);
         showToast(error.message, 'error');
       })
-      .finally(() => setLoading(false));
+      .finally(() => {if(sequence === loadSequence.current) setLoading(false);});
   }
 
   useEffect(() => {
@@ -133,12 +149,13 @@ export default function AdminPlaceImports() {
     }, 2500);
 
     return () => window.clearInterval(timer);
-  }, [hasActiveRun]);
+  }, [hasActiveRun, source, status, query, page]);
 
   useEffect(() => {
+    setItems([]);setHasMore(false);setLoading(true);
     const timer = window.setTimeout(load, query.trim() ? 250 : 0);
-    return () => window.clearTimeout(timer);
-  }, [status, query]);
+    return () => {window.clearTimeout(timer);loadSequence.current++;};
+  }, [status, query, source, page]);
 
   async function remap(item, mappedCategorySlug) {
     setBusyId(item.id);
@@ -189,6 +206,34 @@ export default function AdminPlaceImports() {
     ].slice(0, 8));
   }
 
+  async function loadCoverage() {
+    if(coverageBusy || !canScan)return;
+    setCoverageBusy(true);
+    try{setCoverage(await getAdminPoiCoverage());}
+    catch(error){setCoverage(null);showToast(error.message,'error');}
+    finally{setCoverageBusy(false);}
+  }
+
+  async function startLicensedFeedScan() {
+    if(!canScan||scanBusy||foundationBusy||hasActiveRun)return;
+    if(!window.confirm('Nhập danh mục nguồn đã được cấp quyền vào hàng chờ? Không tự công khai.'))return;
+    setScanBusy(true);
+    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING'});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
+    catch(error){showToast(error.message,'error');await loadRuns();}finally{setScanBusy(false);}
+  }
+
+  async function startOsmScan() {
+    if(!canScan || scanBusy || foundationBusy || hasActiveRun)return;
+    if(!window.confirm('Quét POI OpenStreetMap vào hàng chờ riêng ODbL? Không tự công khai địa điểm.'))return;
+    setScanBusy(true);
+    try{
+      const data=await startAdminOverturePlaceScan({source:'OSM',mode:'STAGING'});
+      prependRun(data);setSource('OSM');setStatus('REVIEW');setPage(0);
+      showToast('Đã bắt đầu quét OSM vào hàng chờ.','success');
+    }catch(error){showToast(error.message,'error');await loadRuns();}
+    finally{setScanBusy(false);}
+  }
+
   async function startScan() {
     if (!canScan || scanBusy || foundationBusy || hasActiveRun) return;
 
@@ -231,7 +276,7 @@ export default function AdminPlaceImports() {
   }
 
   async function approveHighConfidence() {
-    if (!window.confirm('Duyệt tối đa 200 địa điểm độ tin cậy từ 80%, đã map danh mục và không bị trùng?')) {
+    if (!window.confirm('Duyệt tối đa 200 địa điểm Overture từ 80%, đã map danh mục và không bị trùng trên toàn vùng? Không duyệt OSM hoặc danh mục nguồn.')) {
       return;
     }
 
@@ -259,7 +304,7 @@ export default function AdminPlaceImports() {
     ['Trùng', stats?.duplicates || 0],
     ['Đã duyệt', stats?.approved || 0]
   ];
-  const lastRun = runs[0] || null;
+  const lastRun = runs.find(run => run.source === 'OVERTURE') || null;
 
   return (
     <main className="admin-page admin-place-imports page-container">
@@ -267,7 +312,7 @@ export default function AdminPlaceImports() {
         <div>
           <span className="eyebrow">DATA IMPORT</span>
           <h2>Nhập địa điểm hàng loạt</h2>
-          <p>Overture Places → kiểm tra trùng → map danh mục → duyệt vào Hola Maps.</p>
+          <p>Overture và OpenStreetMap → kiểm tra trùng → phân loại → kiểm duyệt.</p>
         </div>
 
         <div className="admin-import-heading-actions">
@@ -281,7 +326,7 @@ export default function AdminPlaceImports() {
             disabled={bulkBusy || !stats?.readyHighConfidence}
           >
             <ShieldCheck size={17} />
-            {bulkBusy ? 'Đang duyệt...' : 'Duyệt nhóm ≥ 80%'}
+            {bulkBusy ? 'Đang duyệt...' : 'Duyệt Overture ≥ 80%'}
           </button>
         </div>
       </div>
@@ -310,6 +355,38 @@ export default function AdminPlaceImports() {
           {hasActiveRun ? 'Đang quét…' : scanBusy ? 'Đang khởi tạo…' : 'Quét hàng chờ'}
         </button>
       </section>
+
+      <section className="admin-import-runbook admin-import-scan-card">
+        <MapPin size={22}/>
+        <div>
+          <b>Quét OpenStreetMap — chợ, siêu thị, trường học, dịch vụ</b>
+          <span>Quét POI có tên trong 4 vùng nhỏ tuần tự. Không nhập tin nhà trọ, số liên hệ hoặc tự công khai.</span>
+          <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a> · Xuất bản đang khóa đến khi rà soát điều kiện phân phối dữ liệu.</small>
+        </div>
+        <button type="button" className="admin-import-scan-button" onClick={startOsmScan}
+          disabled={!canScan||scanBusy||foundationBusy||hasActiveRun}><RefreshCw size={17}/>{scanBusy?'Đang khởi tạo…':'Quét OSM'}</button>
+      </section>
+
+      {canScan && <section className="admin-import-panel admin-poi-coverage">
+        <div className="admin-import-history-head">
+          <div><b>Độ phủ địa điểm theo vùng phục vụ</b><span>Đếm dữ liệu thực trong kho HOLA; không phải tổng số địa điểm thực tế.</span></div>
+          <button type="button" className="secondary-action" disabled={coverageBusy} onClick={loadCoverage}>{coverageBusy?'Đang kiểm toán…':'Kiểm toán 9 vùng'}</button>
+        </div>
+        {coverage && <>
+          <p className="admin-poi-summary">{coverage.totals.published.toLocaleString('vi-VN')} POI công khai · {coverage.totals.pending.toLocaleString('vi-VN')} chờ duyệt · {coverage.totals.duplicates.toLocaleString('vi-VN')} nghi trùng</p>
+          <div className="admin-poi-table-wrap"><table className="admin-poi-table"><thead><tr><th>Vùng</th><th>Công khai</th><th>Chờ duyệt</th><th>Trùng</th><th>Nhóm chưa có POI</th></tr></thead>
+            <tbody>{coverage.zones.map(zone=><tr key={zone.id}><th scope="row">{zone.name}</th><td>{zone.published}</td><td>{zone.pending}</td><td>{zone.duplicates}</td><td>{zone.zeroPriorityCategories.map(slug=>categoryMap.get(slug)||slug).join(', ')||'—'}</td></tr>)}</tbody>
+          </table></div>
+          <small>{coverage.warning} · {formatRunTime(coverage.generatedAt)}</small>
+        </>}
+      </section>}
+
+      {canScan && <section className="admin-import-runbook admin-import-scan-card">
+        <Database size={22}/>
+        <div><b>Nhập danh mục địa điểm được cấp quyền</b><span>Tự đọc danh mục JSON hoặc trang web HTTPS đã được đăng ký và cấp quyền: tên, địa chỉ, nhóm cửa hàng, tọa độ được nguồn cung cấp. Không lấy số liên hệ hoặc tự xuất bản.</span><small>Có thể bật lịch chạy tại Trung tâm Auto Ingestion sau khi cấu hình nguồn.</small></div>
+        <button type="button" className="admin-import-scan-button" disabled={scanBusy||foundationBusy||hasActiveRun} onClick={startLicensedFeedScan}><RefreshCw size={17}/>Nhập danh mục nguồn</button>
+      </section>}
+      {canScan && <PoiDiscoveryPanel />}
 
       <section className="admin-import-runbook admin-import-scan-card foundation-scan-card">
         <Landmark size={22} />
@@ -341,7 +418,7 @@ export default function AdminPlaceImports() {
           </article>
         ))}
         <article className="ready">
-          <small>Sẵn sàng duyệt ≥80%</small>
+          <small>Overture đủ điều kiện ≥80%</small>
           <b>{stats?.readyHighConfidence || 0}</b>
         </article>
       </section>
@@ -350,7 +427,7 @@ export default function AdminPlaceImports() {
         <div className="admin-import-history-head">
           <div>
             <b>Lịch sử quét</b>
-            <span>Theo dõi các lần tải và nhập Overture gần nhất.</span>
+            <span>Theo dõi các lần quét Overture và OpenStreetMap gần nhất.</span>
           </div>
           {hasActiveRun && <small className="running">TỰ ĐỘNG CẬP NHẬT</small>}
         </div>
@@ -366,7 +443,7 @@ export default function AdminPlaceImports() {
                   <span>
                     <b>{runStatusLabel(run.status)}</b>
                     <small>
-                      #{run.id} · {formatRunTime(run.createdAt)}
+                      #{run.id} · {run.source} · {formatRunTime(run.createdAt)}
                       {run.scanMode === 'FOUNDATION' ? ' · POI nền' : ''}
                     </small>
                   </span>
@@ -387,7 +464,7 @@ export default function AdminPlaceImports() {
                       ? <span>
                           {run.scanMode === 'FOUNDATION'
                             ? 'POI nền hoàn tất · đã tự public ' + published + ' điểm đủ chuẩn'
-                            : 'Hoàn tất với confidence ≥ ' + percent(run.minConfidence)}
+                            : run.source==='LICENSED_FEED'?'Đã đưa vào hàng chờ nguồn được cấp quyền':run.source==='OSM'?'Đã đưa vào hàng chờ ODbL, không có confidence số':'Hoàn tất với confidence ≥ ' + percent(run.minConfidence)}
                         </span>
                       : <span>Đang xử lý dữ liệu nền…</span>}
                 </div>
@@ -403,18 +480,21 @@ export default function AdminPlaceImports() {
             <Search size={17} />
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {setQuery(event.target.value);setPage(0);}}
               placeholder="Tìm tên, địa chỉ, category..."
             />
           </div>
 
+          <label className="admin-poi-source">Nguồn dữ liệu <select aria-label="Nguồn dữ liệu" value={source} onChange={event=>{const next=event.target.value;setSource(next);setStatus(next==='OSM'||next==='LICENSED_FEED'?'REVIEW':next==='OVERTURE'?'NEW':'ALL');setPage(0);}}>
+            <option value="ALL">Tất cả nguồn</option><option value="OVERTURE">Overture</option><option value="OSM">OpenStreetMap</option><option value="LICENSED_FEED">Danh mục được cấp quyền</option>
+          </select></label>
           <div className="admin-import-tabs">
             {STATUSES.map((value) => (
               <button
                 type="button"
                 className={status === value ? 'active' : ''}
                 key={value}
-                onClick={() => setStatus(value)}
+                onClick={() => {setStatus(value);setPage(0);}}
               >
                 {value}
               </button>
@@ -428,7 +508,7 @@ export default function AdminPlaceImports() {
           <div className="empty-state">
             <Database size={26} />
             <b>Chưa có địa điểm trong nhóm này</b>
-            <span>Chạy importer Overture hoặc đổi bộ lọc.</span>
+            <span>Quét Overture / OpenStreetMap hoặc đổi bộ lọc.</span>
           </div>
         )}
 
@@ -438,7 +518,7 @@ export default function AdminPlaceImports() {
             const canApprove = item.importStatus !== 'DUPLICATE' &&
               item.importStatus !== 'APPROVED' &&
               item.importStatus !== 'REJECTED' &&
-              Boolean(item.mappedCategorySlug);
+              Boolean(item.mappedCategorySlug) && item.source==='OVERTURE';
 
             return (
               <article className={'admin-import-row status-' + item.importStatus.toLowerCase()} key={item.id}>
@@ -447,7 +527,7 @@ export default function AdminPlaceImports() {
                     <span className="admin-import-pin"><MapPin size={18} /></span>
                     <div>
                       <small>
-                        {item.source} · {item.basicCategory || item.taxonomyPrimary || 'chưa phân loại'}
+                        {item.source==='LICENSED_FEED'?(item.sourceName||'Danh mục nguồn'):item.source} · {item.basicCategory || item.taxonomyPrimary || 'chưa phân loại'}
                       </small>
                       <b>{item.name}</b>
                       <span>{item.address || 'Chưa có địa chỉ'}</span>
@@ -463,6 +543,8 @@ export default function AdminPlaceImports() {
                       <strong>{item.operatingStatus || 'unknown'}</strong>
                       trạng thái nguồn
                     </span>
+                    {item.source==='OSM'&&/^(node|way|relation)\/\d+$/.test(item.externalId)&&<a href={'https://www.openstreetmap.org/'+item.externalId} target="_blank" rel="noreferrer">Đối chiếu nguồn OSM <ExternalLink size={12}/></a>}
+                    {item.source==='LICENSED_FEED'&&typeof item.sourceUrl==='string'&&item.sourceUrl.startsWith('https://')&&<a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Đối chiếu danh mục gốc <ExternalLink size={12}/></a>}
                     {item.phone && <span><strong>{item.phone}</strong> điện thoại</span>}
                     {item.website && (
                       <a href={item.website} target="_blank" rel="noreferrer">
@@ -470,6 +552,7 @@ export default function AdminPlaceImports() {
                       </a>
                     )}
                   </div>
+                  {canScan && item.mappedCategorySlug !== 'bat-dong-san' && <PoiCandidateReview key={item.id+':'+(item.updatedAt||'')} itemId={item.id} />}
                 </div>
 
                 <div className="admin-import-category">
@@ -477,7 +560,7 @@ export default function AdminPlaceImports() {
                     Danh mục Hola Maps
                     <select
                       value={item.mappedCategorySlug || ''}
-                      disabled={busy || item.importStatus === 'APPROVED'}
+                      disabled={busy || item.importStatus === 'APPROVED' || item.importStatus === 'REJECTED'}
                       onChange={(event) => remap(item, event.target.value)}
                     >
                       <option value="">Chưa map</option>
@@ -515,7 +598,7 @@ export default function AdminPlaceImports() {
                     disabled={!canApprove || busy}
                     onClick={() => approve(item)}
                   >
-                    <Check size={15} /> Duyệt
+                    <Check size={15} /> {item.source==='OSM'?'Chờ ODbL':item.source==='LICENSED_FEED'?'Chờ quyền xuất bản':'Duyệt'}
                   </button>
                   <button
                     type="button"
@@ -529,6 +612,11 @@ export default function AdminPlaceImports() {
               </article>
             );
           })}
+        </div>
+        <div className="admin-poi-pagination">
+          <button type="button" className="secondary-action" disabled={loading||page===0} onClick={()=>setPage(p=>Math.max(0,p-1))}>Trang trước</button>
+          <span>Trang {page+1}</span>
+          <button type="button" className="secondary-action" disabled={loading||!hasMore} onClick={()=>setPage(p=>p+1)}>Trang sau</button>
         </div>
       </section>
     </main>

@@ -3,11 +3,13 @@ import { access, readFile, unlink } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pool } from '../database/pool.js';
+import { pool, withTransaction } from '../database/pool.js';
 import { env } from '../config/env.js';
 import { SERVICE_AREA_BOUNDS } from '../config/mapCoverage.js';
 import { AppError } from '../utils/AppError.js';
-import { stageOvertureFeatures } from './placeImport.service.js';
+import { stageOvertureFeatures, stageOsmElements, stageLicensedPoiFeed } from './placeImport.service.js';
+import {fetchOsmElements} from './osmPoi.service.js';
+import {approvedPoiFeedConfig,collectLicensedPoiFeeds} from './licensedPoiFeed.service.js';
 import { publishFoundationPois } from './foundationPoi.service.js';
 
 const SOURCE = 'OVERTURE';
@@ -57,10 +59,10 @@ async function expireStaleRuns() {
      SET status = 'FAILED',
          finished_at = NOW(),
          error_message = COALESCE(error_message, 'Scan was interrupted before completion.')
-     WHERE source = $1
+     WHERE source IN ('OVERTURE','OSM','LICENSED_FEED')
        AND status IN ('QUEUED','RUNNING')
-       AND COALESCE(started_at, created_at) < NOW() - ($2::text || ' hours')::interval`,
-    [SOURCE, String(STALE_AFTER_HOURS)]
+       AND COALESCE(started_at, created_at) < NOW() - ($1::text || ' hours')::interval`,
+    [String(STALE_AFTER_HOURS)]
   );
 }
 
@@ -70,10 +72,10 @@ export async function listPlaceImportRuns({ limit = 12 } = {}) {
   const { rows } = await pool.query(
     `SELECT *
      FROM place_import_runs
-     WHERE source = $1
+     WHERE source IN ('OVERTURE','OSM','LICENSED_FEED')
      ORDER BY created_at DESC
-     LIMIT $2`,
-    [SOURCE, safeLimit]
+     LIMIT $1`,
+    [safeLimit]
   );
   return rows.map(mapRun);
 }
@@ -322,4 +324,64 @@ export async function startOverturePlaceScan({
     ...mapRun(row),
     scanMode
   };
+}
+
+
+async function executeOsmRun(runId) {
+  try{
+    await updateRun(runId,{status:'RUNNING',startedAtNow:true,logExcerpt:'MODE: STAGING | OSM | ODbL-1.0'});
+    const elements=await fetchOsmElements();
+    const stats=await withTransaction(client=>stageOsmElements(elements,{client}));
+    await updateRun(runId,{...stats,status:'SUCCESS',finishedAtNow:true});
+  }catch(error){
+    const msg=String(error?.message||'');
+    const safe=/^OSM (HTTP \d+|response invalid or too large|invalid JSON|incomplete response|candidate limit exceeded|empty scan; verify source before retrying)$/.test(msg)?msg:'OSM scan failed; check network or database.';
+    await updateRun(runId,{status:'FAILED',errorMessage:safe,finishedAtNow:true});
+  }
+}
+
+export async function startOsmPlaceScan({startedBy=null}={}) {
+  await expireStaleRuns();
+  const row=await withTransaction(async client=>{
+    await client.query('SELECT pg_advisory_xact_lock(864321,1)');
+    const {rows}=await client.query(`SELECT id FROM place_import_runs WHERE source='OSM'
+      AND (status IN ('QUEUED','RUNNING') OR created_at>NOW()-INTERVAL '1 hour') LIMIT 1`);
+    if(rows.length)throw new AppError('OSM đang chạy hoặc đã quét trong 1 giờ qua.',409);
+    const created=await client.query(`INSERT INTO place_import_runs(source,status,bbox,min_confidence,started_by,log_excerpt)
+      VALUES ('OSM','QUEUED',$1,0,$2,'MODE: STAGING | OSM | ODbL-1.0') RETURNING *`,
+      [SERVICE_AREA_BOUNDS.join(','),startedBy||null]);
+    return created.rows[0];
+  });
+  setImmediate(()=>executeOsmRun(row.id).catch(()=>console.error('[Hola Maps] OSM run update failed')));
+  return mapRun(row);
+}
+
+
+async function executeLicensedPoiFeedRun(runId,config){
+ try{
+  await updateRun(runId,{status:'RUNNING',startedAtNow:true,logExcerpt:'MODE: STAGING | LICENSED_FEED'});
+  const batch=await collectLicensedPoiFeeds(config);
+  const stats=await withTransaction(client=>stageLicensedPoiFeed(batch,{client}));
+  await updateRun(runId,{...stats,status:'SUCCESS',finishedAtNow:true});
+ }catch(error){
+  // No directory paths, record data or source secrets in scan history.
+  const msg=error instanceof AppError?error.message:'Nhập danh mục nguồn thất bại; kiểm tra dịch vụ dữ liệu.';
+  await updateRun(runId,{status:'FAILED',errorMessage:msg,finishedAtNow:true});
+ }
+}
+export async function startLicensedPoiFeedScan({startedBy=null}={}){
+ const config=approvedPoiFeedConfig();
+ if(!config.feeds.length)throw new AppError('Chưa cấu hình danh mục POI được cấp quyền.',503);
+ await expireStaleRuns();
+ const row=await withTransaction(async client=>{
+  await client.query('SELECT pg_advisory_xact_lock(864321,3)');
+  const {rows}=await client.query(`SELECT id FROM place_import_runs WHERE source='LICENSED_FEED'
+   AND (status IN ('QUEUED','RUNNING') OR created_at>NOW()-INTERVAL '1 hour') LIMIT 1`);
+  if(rows.length)throw new AppError('Danh mục nguồn đang chạy hoặc đã nhập trong 1 giờ qua.',409);
+  const created=await client.query(`INSERT INTO place_import_runs(source,status,bbox,min_confidence,started_by,log_excerpt)
+   VALUES ('LICENSED_FEED','QUEUED',$1,0,$2,'MODE: STAGING | LICENSED_FEED') RETURNING *`,[SERVICE_AREA_BOUNDS.join(','),startedBy||null]);
+  return created.rows[0];
+ });
+ setImmediate(()=>executeLicensedPoiFeedRun(row.id,config).catch(()=>console.error('[Hola Maps] Licensed POI feed run update failed')));
+ return mapRun(row);
 }

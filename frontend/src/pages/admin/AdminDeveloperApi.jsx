@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Activity,
   BookOpen,
@@ -54,7 +55,10 @@ function formatDate(value) {
 
 export default function AdminDeveloperApi() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState('overview');
+  const [searchParams,setSearchParams]=useSearchParams();
+  const requestedTab=searchParams.get('tab');
+  const tab=TABS.some(([id])=>id===requestedTab)?requestedTab:'overview';
+  function setTab(id){setSearchParams(current=>{const next=new URLSearchParams(current);next.set('tab',id);return next;},{replace:true});}
   const [overview, setOverview] = useState(null);
   const [clients, setClients] = useState([]);
   const [keys, setKeys] = useState([]);

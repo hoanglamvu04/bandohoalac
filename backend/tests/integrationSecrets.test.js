@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {pool} from '../src/database/pool.js';
 import {
   decryptIntegrationSecret,
   encryptIntegrationSecret,
   maskIntegrationSecret,
   normalizeIntegrationProvider,
-  testIntegrationSecret
+  testIntegrationSecret,
+  saveIntegrationSecret,
+  resolveIntegrationSecret,
+  setBraveSearchEnabled,
+  deleteIntegrationSecret
 } from '../src/services/integrationSecrets.service.js';
 
 test('integration secret encryption round-trips without exposing plaintext', () => {
@@ -58,3 +63,82 @@ test('HALO HOLA integration validation requires a strong shared secret', async (
   assert.equal(strong.ok, true);
   assert.match(strong.message, /HALO HOLA/i);
 });
+
+
+test('Brave test validates fixed endpoint, never returns key or provider response',async()=>{
+  const secret='qa-brave-token-123456';
+  const result=await testIntegrationSecret('BRAVE_SEARCH',{secret,fetchImpl:async(url,options)=>{
+    assert.equal(new URL(url).origin,'https://api.search.brave.com');
+    assert.equal(new URL(url).pathname,'/res/v1/web/search');
+    assert.equal(options.headers['X-Subscription-Token'],secret);
+    assert.equal(options.redirect,'error');
+    return new Response(JSON.stringify({private:secret}));
+  }});
+  assert.equal(result.ok,true);assert.equal(result.source,'DRAFT');
+  assert.ok(!JSON.stringify(result).includes(secret));
+  const fail=await testIntegrationSecret('BRAVE_SEARCH',{secret,fetchImpl:async()=>new Response(secret,{status:429})});
+  assert.equal(fail.ok,false);assert.equal(fail.statusCode,429);assert.ok(!JSON.stringify(fail).includes(secret));
+  await assert.rejects(testIntegrationSecret('BRAVE_SEARCH',{secret:'abc\ninvalid-key',fetchImpl:()=>assert.fail()}),/không hợp lệ/);
+});
+
+test('Admin key lifecycle is encrypted, masked, no env fallback, dynamic pause/resume and deletion',async()=>{
+ const secret='qa-brave-token-123456';
+ let row=null,calls=0;
+ const client={query:async(sql,args)=>{
+  if(sql.includes('INSERT INTO integration_secrets')){
+   assert.equal(args[0],'BRAVE_SEARCH');assert.ok(!JSON.stringify(args).includes(secret));
+   row={provider:args[0],ciphertext:args[1],iv:args[2],auth_tag:args[3],last4:args[4],status:'ACTIVE',last_test_status:'SUCCESS'};
+   return {rows:[row]};
+  }
+  if(sql.includes('SET status=$2')){
+   if(!row)return {rows:[]};
+   row={...row,status:args[1]};return {rows:[row]};
+  }
+  if(sql.includes('DELETE FROM integration_secrets')){row=null;return {rows:[]};}
+  if(sql.includes('SELECT provider, ciphertext'))return {rows:row?[row]:[]};
+  assert.fail(sql);
+ }};
+ const fetchImpl=async()=>{calls++;return new Response('{}');};
+ const before=await resolveIntegrationSecret('BRAVE_SEARCH',{client});assert.equal(before.secret,null);
+ const saved=await saveIntegrationSecret('BRAVE_SEARCH',secret,null,{client,fetchImpl});
+ assert.equal(saved.enabled,true);assert.equal(saved.configured,true);assert.equal(saved.source,'ADMIN_DB');
+ assert.equal(saved.masked,'••••••••3456');assert.ok(!JSON.stringify(saved).includes(secret));assert.ok(!JSON.stringify(saved).includes(row.ciphertext));
+ assert.equal(decryptIntegrationSecret(row,'BRAVE_SEARCH'),secret);assert.throws(()=>decryptIntegrationSecret(row,'FOURSQUARE'));
+ assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client})).secret,secret);
+ const old=row.ciphertext;
+ const paused=await setBraveSearchEnabled(false,null,{client});
+ assert.equal(paused.enabled,false);assert.equal(paused.configured,true);assert.equal(paused.status,'DISABLED');
+ assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client,allowEnvFallback:true})).secret,null);
+ const resumed=await setBraveSearchEnabled(true,null,{client});
+ assert.equal(resumed.enabled,true);assert.equal(row.ciphertext,old);
+ assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client})).secret,secret);
+ assert.equal(calls,1);
+ const deleted=await deleteIntegrationSecret('BRAVE_SEARCH',{client});
+ assert.equal(deleted.enabled,false);assert.equal(deleted.configured,false);assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client})).secret,null);
+ await assert.rejects(setBraveSearchEnabled('false',null,{client}),/không hợp lệ/);
+ await assert.rejects(setBraveSearchEnabled(true,null,{client}),/Chưa lưu/);
+});
+
+
+test('PG Admin Brave key survives new reads and disable/delete block discovery',async t=>{
+  if(process.env.NODE_ENV!=='test'||!process.env.DATABASE_URL||!['localhost','127.0.0.1','postgres'].includes(new URL(process.env.DATABASE_URL).hostname)){t.skip('requires isolated migrated test database');return;}
+  const db=await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query("DELETE FROM integration_secrets WHERE provider='BRAVE_SEARCH'");
+    const secret='qa-brave-integration-rollback-only';
+    const saved=await saveIntegrationSecret('BRAVE_SEARCH',secret,null,{client:db,fetchImpl:async()=>new Response('{}')});
+    assert.equal(saved.enabled,true);
+    const {rows:[row]}=await db.query("SELECT ciphertext,iv,auth_tag,status FROM integration_secrets WHERE provider='BRAVE_SEARCH'");
+    assert.notEqual(row.ciphertext,secret);
+    assert.equal(decryptIntegrationSecret(row,'BRAVE_SEARCH'),secret);
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,secret);
+    await setBraveSearchEnabled(false,null,{client:db});
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,null);
+    await setBraveSearchEnabled(true,null,{client:db});
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,secret);
+    await deleteIntegrationSecret('BRAVE_SEARCH',{client:db});
+    assert.equal((await resolveIntegrationSecret('BRAVE_SEARCH',{client:db})).secret,null);
+  }finally{await db.query('ROLLBACK');db.release();}
+});
+test.after(async()=>pool.end());

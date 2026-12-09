@@ -3,6 +3,7 @@ import {
   deleteIntegrationSecret,
   listIntegrationProviders,
   saveIntegrationSecret,
+  setBraveSearchEnabled,
   testIntegrationSecret
 } from '../services/integrationSecrets.service.js';
 import { auditContextFromRequest, writeAuditLog } from '../services/audit.service.js';
@@ -19,10 +20,12 @@ async function audit(req, action, provider, metadata = {}) {
 }
 
 export const listIntegrationsAdmin = asyncHandler(async (_req, res) => {
+  res.set('Cache-Control','no-store');
   res.json({ items: await listIntegrationProviders() });
 });
 
 export const testIntegrationAdmin = asyncHandler(async (req, res) => {
+  res.set('Cache-Control','no-store');
   const result = await testIntegrationSecret(req.params.provider, {
     secret: req.body?.secret
   });
@@ -38,6 +41,7 @@ export const testIntegrationAdmin = asyncHandler(async (req, res) => {
 });
 
 export const saveIntegrationAdmin = asyncHandler(async (req, res) => {
+  res.set('Cache-Control','no-store');
   const item = await saveIntegrationSecret(
     req.params.provider,
     req.body?.secret,
@@ -47,7 +51,6 @@ export const saveIntegrationAdmin = asyncHandler(async (req, res) => {
   await audit(req, 'INTEGRATION_SECRET_SAVED', item.provider, {
     configured: item.configured,
     source: item.source,
-    masked: item.masked,
     lastTestStatus: item.lastTestStatus
   });
 
@@ -55,6 +58,7 @@ export const saveIntegrationAdmin = asyncHandler(async (req, res) => {
 });
 
 export const deleteIntegrationAdmin = asyncHandler(async (req, res) => {
+  res.set('Cache-Control','no-store');
   const item = await deleteIntegrationSecret(req.params.provider);
 
   await audit(req, 'INTEGRATION_SECRET_DELETED', item.provider, {
@@ -63,4 +67,11 @@ export const deleteIntegrationAdmin = asyncHandler(async (req, res) => {
   });
 
   res.json({ ok: true, item });
+});
+
+export const setBraveSearchEnabledAdmin=asyncHandler(async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  const item=await setBraveSearchEnabled(req.body?.enabled,req.user.id);
+  await audit(req,'INTEGRATION_SECRET_STATUS_CHANGED',item.provider,{enabled:item.enabled});
+  res.json({ok:true,item});
 });

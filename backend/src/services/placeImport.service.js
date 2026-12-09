@@ -4,7 +4,9 @@ import {
   isInsideServiceCoverage
 } from '../config/mapCoverage.js';
 import { AppError } from '../utils/AppError.js';
-import { generateUniqueSlug } from './place.service.js';
+import { generateUniqueSlug, invalidatePlaceBoundsCache } from './place.service.js';
+import { normalizeOsmElement, OSM_MAX_ELEMENTS } from './osmPoi.service.js';
+import { MAX_FEED_ROWS } from './licensedPoiFeed.service.js';
 
 const SOURCE_OVERTURE = 'OVERTURE';
 
@@ -512,11 +514,61 @@ export async function stageOvertureFeatures(features, {
   return stats;
 }
 
+// Separate OSM candidate records. Retain reviewer edits/terminal status on
+// refresh; only keep a minimal, explicitly licensed source payload.
+export async function stageOsmElements(elements, {client=pool}={}) {
+  if(!Array.isArray(elements)||elements.length>OSM_MAX_ELEMENTS)throw new AppError('OSM candidate limit exceeded.',400);
+  const stats={received:elements.length,staged:0,new:0,review:0,duplicates:0,skipped:0},seen=new Set();
+  for(const element of elements){
+    const r=normalizeOsmElement(element);
+    if(!r||seen.has(r.externalId)){stats.skipped++;continue;}
+    seen.add(r.externalId);
+    const duplicate=await findDuplicate(r,client);
+    const {rows}=await client.query(`INSERT INTO imported_places
+      (source,external_id,name,basic_category,mapped_category_slug,address,location,confidence,raw_payload,duplicate_of_place_id,import_status,last_seen_at,updated_at)
+      VALUES ('OSM',$1,$2,$3,$4,$5,ST_SetSRID(ST_MakePoint($6,$7),4326),NULL,$8,$9,$10,NOW(),NOW())
+      ON CONFLICT(source,external_id) DO UPDATE SET last_seen_at=NOW(),updated_at=NOW(),raw_payload=EXCLUDED.raw_payload,
+      duplicate_of_place_id=CASE WHEN imported_places.import_status IN ('APPROVED','REJECTED','DUPLICATE') THEN imported_places.duplicate_of_place_id ELSE EXCLUDED.duplicate_of_place_id END,
+      import_status=CASE WHEN imported_places.import_status IN ('APPROVED','REJECTED','DUPLICATE') THEN imported_places.import_status ELSE EXCLUDED.import_status END
+      RETURNING import_status`,[r.externalId,r.name,r.basicCategory,r.mappedCategorySlug,r.address,r.lng,r.lat,JSON.stringify(r.rawPayload),duplicate?.id||null,duplicate?'DUPLICATE':'REVIEW']);
+    stats.staged++;
+    if(rows[0]?.import_status==='REVIEW')stats.review++;
+    if(rows[0]?.import_status==='DUPLICATE')stats.duplicates++;
+  }
+  return stats;
+}
+
+// The feed adapter has already normalized and validated all records.
+// No publication, contact updates, arbitrary URL fetching or invented confidence.
+export async function stageLicensedPoiFeed({records,received,skipped},{client=pool}={}){
+  if(!Array.isArray(records)||records.length>MAX_FEED_ROWS||!Number.isInteger(received)||received>MAX_FEED_ROWS||received<records.length||!Number.isInteger(skipped)||skipped!==received-records.length)throw new AppError('Invalid licensed feed batch.',400);
+  const stats={received,staged:0,new:0,review:0,duplicates:0,skipped};
+  for(const r of records){
+    if(r.source!=='LICENSED_FEED'||!isInsideServiceCoverage(r.lng,r.lat)||r.mappedCategorySlug==='bat-dong-san'||!r.rawPayload?.permissionRef)throw new AppError('Invalid licensed feed record.',400);
+    const duplicate=await findDuplicate(r,client);
+    const {rows}=await client.query(`INSERT INTO imported_places
+      (source,external_id,name,basic_category,mapped_category_slug,address,location,confidence,raw_payload,duplicate_of_place_id,import_status,last_seen_at,updated_at)
+      VALUES ('LICENSED_FEED',$1,$2,$3,$4,$5,ST_SetSRID(ST_MakePoint($6,$7),4326),NULL,$8,$9,$10,NOW(),NOW())
+      ON CONFLICT(source,external_id) DO UPDATE SET last_seen_at=NOW(),updated_at=NOW(),raw_payload=EXCLUDED.raw_payload,
+      duplicate_of_place_id=CASE WHEN imported_places.import_status IN ('APPROVED','REJECTED','DUPLICATE') THEN imported_places.duplicate_of_place_id ELSE EXCLUDED.duplicate_of_place_id END,
+      import_status=CASE WHEN imported_places.import_status IN ('APPROVED','REJECTED','DUPLICATE') THEN imported_places.import_status ELSE EXCLUDED.import_status END
+      RETURNING import_status`,[r.externalId,r.name,r.basicCategory,r.mappedCategorySlug,r.address,r.lng,r.lat,JSON.stringify(r.rawPayload),duplicate?.id||null,duplicate?'DUPLICATE':'REVIEW']);
+    stats.staged++;if(rows[0]?.import_status==='REVIEW')stats.review++;if(rows[0]?.import_status==='DUPLICATE')stats.duplicates++;
+  }
+  return stats;
+}
+
+function validateImportSource(source) {
+  if(!['ALL','OVERTURE','OSM','LICENSED_FEED'].includes(source))throw new AppError('Invalid import source.',400);
+  return source;
+}
+
 function mapImportedRow(row) {
   return {
     id: String(row.id),
     source: row.source,
     externalId: row.external_id,
+    ...(row.source==='LICENSED_FEED'?{sourceName:row.raw_payload?.sourceName||null,sourceUrl:row.raw_payload?.sourceUrl||null}:{}),
     name: row.name,
     basicCategory: row.basic_category,
     taxonomyPrimary: row.taxonomy_primary,
@@ -541,16 +593,21 @@ function mapImportedRow(row) {
 
 export async function listImportedPlaces({
   q,
+  source = 'OVERTURE',
   status = 'ALL',
   minConfidence,
   limit = 100,
   offset = 0
 } = {}) {
   const conditions = [
-    "ip.source = 'OVERTURE'",
+    "ip.source IN ('OVERTURE','OSM','LICENSED_FEED')",
     'ST_Intersects(ip.location, ST_SetSRID(ST_GeomFromGeoJSON($1), 4326))'
   ];
   const params = [SERVICE_AREA_GEOJSON_STRING];
+  if(validateImportSource(source)!=='ALL'){
+    params.push(source);
+    conditions.push('ip.source = $'+params.length);
+  }
 
   if (status && status !== 'ALL') {
     params.push(status);
@@ -596,7 +653,7 @@ export async function listImportedPlaces({
          ELSE 5
        END,
        ip.confidence DESC NULLS LAST,
-       ip.updated_at DESC
+       ip.updated_at DESC, ip.id DESC
      LIMIT ${limitRef} OFFSET ${offsetRef}`,
     params
   );
@@ -604,7 +661,8 @@ export async function listImportedPlaces({
   return rows.map(mapImportedRow);
 }
 
-export async function getImportedPlacesStats() {
+export async function getImportedPlacesStats({source='OVERTURE'}={}) {
+  validateImportSource(source);
   const { rows } = await pool.query(
     `SELECT
        COUNT(*)::int AS total,
@@ -614,14 +672,15 @@ export async function getImportedPlacesStats() {
        COUNT(*) FILTER (WHERE import_status = 'APPROVED')::int AS approved_count,
        COUNT(*) FILTER (WHERE import_status = 'REJECTED')::int AS rejected_count,
        COUNT(*) FILTER (
-         WHERE import_status = 'NEW'
+         WHERE source = 'OVERTURE' AND import_status = 'NEW'
            AND mapped_category_slug IS NOT NULL
            AND confidence >= 0.8
        )::int AS ready_high_confidence
      FROM imported_places
-     WHERE source = 'OVERTURE'
+     WHERE source IN ('OVERTURE','OSM','LICENSED_FEED')
+       AND ($2='ALL' OR source=$2)
        AND ST_Intersects(location, ST_SetSRID(ST_GeomFromGeoJSON($1), 4326))`,
-    [SERVICE_AREA_GEOJSON_STRING]
+    [SERVICE_AREA_GEOJSON_STRING,source]
   );
 
   const row = rows[0] || {};
@@ -666,7 +725,8 @@ export async function updateImportedPlace(id, fields = {}) {
      SET ${clauses.join(', ')},
          updated_at = NOW()
      WHERE id = ${idRef}
-       AND source = 'OVERTURE'
+       AND source IN ('OVERTURE','OSM','LICENSED_FEED')
+       AND import_status NOT IN ('APPROVED','REJECTED')
      RETURNING id`,
     params
   );
@@ -677,7 +737,7 @@ export async function updateImportedPlace(id, fields = {}) {
     `UPDATE imported_places
      SET import_status = CASE
        WHEN import_status IN ('APPROVED','REJECTED','DUPLICATE') THEN import_status
-       WHEN mapped_category_slug IS NULL THEN 'REVIEW'
+       WHEN source IN ('OSM','LICENSED_FEED') OR mapped_category_slug IS NULL THEN 'REVIEW'
        ELSE 'NEW'
      END,
      updated_at = NOW()
@@ -692,20 +752,27 @@ export async function updateImportedPlace(id, fields = {}) {
   return mapImportedRow(rows[0]);
 }
 
-async function approveImportedPlaceInTransaction(id, reviewerId, client) {
+export async function approveImportedPlaceInTransaction(id, reviewerId, client) {
+  // Serialize importer approvals across candidates; recheck public POIs in the same transaction.
+  await client.query('SELECT pg_advisory_xact_lock(864321,2)');
   const { rows } = await client.query(
     `SELECT
        ip.*,
        ST_X(ip.location) AS lng,
        ST_Y(ip.location) AS lat
      FROM imported_places ip
-     WHERE ip.id = $1 AND ip.source = 'OVERTURE'
+     WHERE ip.id = $1 AND ip.source IN ('OVERTURE','OSM','LICENSED_FEED')
      FOR UPDATE`,
     [Number(id)]
   );
 
   const item = rows[0];
   if (!item) throw new AppError('Imported place not found.', 404);
+
+  if(item.source==='OSM')throw new AppError('OSM chỉ được lưu hàng chờ; cần hoàn tất rà soát phân phối dữ liệu ODbL trước khi công khai.',403);
+  if(item.source==='LICENSED_FEED')throw new AppError('Danh mục nguồn chỉ được lưu hàng chờ; cần phê duyệt quyền xuất bản riêng.',403);
+  if(item.import_status==='REJECTED')throw new AppError('Rejected import cannot be approved.',409);
+  if(!isInsideServiceCoverage(Number(item.lng),Number(item.lat)))throw new AppError('Outside service coverage.',400);
 
   if (item.import_status === 'APPROVED' && item.approved_place_id) {
     return {
@@ -743,6 +810,8 @@ async function approveImportedPlaceInTransaction(id, reviewerId, client) {
   let placeId = existingExternal.rows[0]?.id || null;
 
   if (!placeId) {
+    const duplicate=await findNearbyDuplicate({name:item.name,phone:item.phone,website:item.website,lng:Number(item.lng),lat:Number(item.lat)},client);
+    if(duplicate)throw new AppError('This imported place now matches an existing Hola Maps place.',409);
     const slug = await generateUniqueSlug(item.name, client);
     const inserted = await client.query(
       `INSERT INTO places (
@@ -793,9 +862,11 @@ async function approveImportedPlaceInTransaction(id, reviewerId, client) {
 }
 
 export async function approveImportedPlace(id, reviewerId) {
-  return withTransaction((client) =>
+  const result=await withTransaction((client) =>
     approveImportedPlaceInTransaction(id, reviewerId, client)
   );
+  invalidatePlaceBoundsCache();
+  return result;
 }
 
 export async function rejectImportedPlace(id, reviewerId) {
@@ -806,7 +877,7 @@ export async function rejectImportedPlace(id, reviewerId) {
          reviewed_at = NOW(),
          updated_at = NOW()
      WHERE id = $1
-       AND source = 'OVERTURE'
+       AND source IN ('OVERTURE','OSM','LICENSED_FEED')
        AND import_status <> 'APPROVED'
      RETURNING id`,
     [Number(id), reviewerId || null]

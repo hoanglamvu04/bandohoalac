@@ -1,4 +1,8 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { AppError } from '../utils/AppError.js';
+import { getPoiCoverageAudit } from '../services/poiCoverage.service.js';
+import { getPoiCandidateReview } from '../services/poiCandidateReview.service.js';
+import { getPoiDiscoveryPlan, searchPoiTask } from '../services/poiDiscovery.service.js';
 import {
   approveHighConfidenceImportedPlaces,
   approveImportedPlace,
@@ -13,26 +17,27 @@ import {
 } from '../services/audit.service.js';
 import {
   listPlaceImportRuns,
-  startOverturePlaceScan
+  startOverturePlaceScan, startOsmPlaceScan, startLicensedPoiFeedScan
 } from '../services/placeImportRun.service.js';
 
 export const listPlaceImportsAdmin = asyncHandler(async (req, res) => {
   const [items, stats] = await Promise.all([
     listImportedPlaces({
       q: req.query.q,
+      source: req.query.source || 'OVERTURE',
       status: req.query.status || 'ALL',
       minConfidence: req.query.minConfidence,
       limit: req.query.limit,
       offset: req.query.offset
     }),
-    getImportedPlacesStats()
+    getImportedPlacesStats({source:req.query.source||'OVERTURE'})
   ]);
 
   res.json({ items, stats });
 });
 
-export const getPlaceImportStatsAdmin = asyncHandler(async (_req, res) => {
-  res.json(await getImportedPlacesStats());
+export const getPlaceImportStatsAdmin = asyncHandler(async (req, res) => {
+  res.json(await getImportedPlacesStats({source:req.query.source||'OVERTURE'}));
 });
 
 export const updatePlaceImportAdmin = asyncHandler(async (req, res) => {
@@ -116,10 +121,11 @@ export const listPlaceImportRunsAdmin = asyncHandler(async (req, res) => {
 
 export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
   const requestedMode = String(req.body?.mode || 'STAGING').trim().toUpperCase();
-  const run = await startOverturePlaceScan({
-    startedBy: req.user.id,
-    minConfidence: req.body?.minConfidence ?? (requestedMode === 'FOUNDATION' ? 0.72 : 0.55),
-    mode: requestedMode
+  const source=String(req.body?.source||'OVERTURE').toUpperCase();
+  if(!['OSM','OVERTURE','LICENSED_FEED'].includes(source)||(source!=='OVERTURE'&&requestedMode!=='STAGING'))throw new AppError('Unsupported import source or mode.',400);
+  const run=source==='LICENSED_FEED'?await startLicensedPoiFeedScan({startedBy:req.user.id}):source==='OSM'?await startOsmPlaceScan({startedBy:req.user.id}):await startOverturePlaceScan({
+    startedBy:req.user.id,
+    minConfidence:req.body?.minConfidence??(requestedMode==='FOUNDATION'?0.72:0.55),mode:requestedMode
   });
 
   await writeAuditLog({
@@ -140,3 +146,13 @@ export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
 
   res.status(202).json({ run });
 });
+
+export const getPoiCoverageAdmin=asyncHandler(async(_req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiCoverageAudit());});
+
+export const getPoiDiscoveryAdmin=asyncHandler(async(_req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiDiscoveryPlan());});
+export const searchPoiDiscoveryAdmin=asyncHandler(async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  res.json(await searchPoiTask(req.body?.taskId));
+});
+
+export const getPoiCandidateReviewAdmin=asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiCandidateReview(req.params.id));});

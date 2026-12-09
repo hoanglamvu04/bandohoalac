@@ -1,11 +1,12 @@
 import { pool } from '../database/pool.js';
 import { AppError } from '../utils/AppError.js';
-import { startOverturePlaceScan } from './placeImportRun.service.js';
+import { startOverturePlaceScan, startOsmPlaceScan, startLicensedPoiFeedScan, listPlaceImportRuns } from './placeImportRun.service.js';
+import { licensedPoiFeedStatus } from './licensedPoiFeed.service.js';
 import { approveHighConfidenceImportedPlaces } from './placeImport.service.js';
 import { approvePhotoCandidate, startPhotoScan } from './photoScanner.service.js';
 
 const ACTIVE_JOB_STATUSES = ['QUEUED', 'DISPATCHED', 'RUNNING'];
-const SCHEDULED_KEYS = ['OVERTURE_PLACES', 'PHOTO_SCAN', 'FRESHNESS_SWEEP'];
+const SCHEDULED_KEYS = ['OVERTURE_PLACES','PHOTO_SCAN','FRESHNESS_SWEEP','OSM_PLACES','LICENSED_POI_FEEDS'];
 
 function mapSource(row) {
   if (!row) return null;
@@ -425,6 +426,13 @@ export async function listIngestionSources() {
 
 export async function updateIngestionSource(sourceKey, fields = {}, updatedBy = null) {
   const current = await getSourceByKey(sourceKey);
+  if(['OSM_PLACES','LICENSED_POI_FEEDS'].includes(current.source_key)){
+    if(current.source_key==='LICENSED_POI_FEEDS'&&fields.enabled===true&&!licensedPoiFeedStatus().configured)throw new AppError('Chưa cấu hình nguồn POI được cấp quyền.',400);
+    if(fields.autoPublishThreshold!==undefined&&fields.autoPublishThreshold!==null)throw new AppError('This staging source never auto-publishes.',400);
+    if(fields.confidenceFloor!==undefined&&fields.confidenceFloor!==null)throw new AppError('This staging source has no numerical confidence.',400);
+    if(fields.scheduleMinutes!==undefined&&(!Number.isInteger(fields.scheduleMinutes)||fields.scheduleMinutes<1440))throw new AppError('Staging source schedule must be at least one day.',400);
+    if(fields.config!==undefined)throw new AppError('This source uses fixed scan scope and staging policy.',400);
+  }
   const nextConfig = fields.config === undefined
     ? current.config
     : { ...(current.config || {}), ...(fields.config || {}) };
@@ -535,6 +543,12 @@ export async function dispatchIngestionSource(sourceKey, {
         underlyingRunId: run.id,
         startedAtNow: true
       });
+    } else if(source.source_key==='OSM_PLACES'){
+      const run=await startOsmPlaceScan({startedBy:requestedBy});
+      await updateJob(job.id,{status:'DISPATCHED',underlyingKind:'PLACE_IMPORT',underlyingRunId:run.id,startedAtNow:true});
+    } else if(source.source_key==='LICENSED_POI_FEEDS'){
+      const run=await startLicensedPoiFeedScan({startedBy:requestedBy});
+      await updateJob(job.id,{status:'DISPATCHED',underlyingKind:'PLACE_IMPORT',underlyingRunId:run.id,startedAtNow:true});
     } else if (source.source_key === 'PHOTO_SCAN') {
       const run = await startPhotoScan({
         startedBy: requestedBy,
@@ -637,6 +651,7 @@ function underlyingStats(kind, row) {
 }
 
 export async function reconcileIngestionJobs() {
+  await listPlaceImportRuns({limit:1});
   const { rows: jobs } = await pool.query(
     `SELECT ij.*, ds.source_key, ds.name AS source_name,
             ds.auto_publish_threshold, ds.schedule_minutes, ds.config
@@ -689,7 +704,7 @@ export async function reconcileIngestionJobs() {
 
     if (run.status === 'SUCCESS' && job.source_key === 'OVERTURE_PLACES') {
       const threshold = Number(job.auto_publish_threshold);
-      if (Number.isFinite(threshold)) {
+      if (job.auto_publish_threshold!==null && Number.isFinite(threshold)) {
         stats.autoPublish = await approveHighConfidenceImportedPlaces({
           reviewerId: null,
           minConfidence: threshold,
@@ -751,6 +766,7 @@ export async function dispatchDueIngestionSources() {
 export async function dispatchAllIngestionSources({ requestedBy = null } = {}) {
   const results = [];
   for (const sourceKey of SCHEDULED_KEYS) {
+    if(['OSM_PLACES','LICENSED_POI_FEEDS'].includes(sourceKey)&&!(await getSourceByKey(sourceKey)).enabled)continue;
     results.push(await dispatchIngestionSource(sourceKey, {
       requestedBy,
       triggerType: 'MANUAL'
@@ -807,7 +823,7 @@ export async function getIngestionOverview() {
          COUNT(*) FILTER (WHERE import_status = 'DUPLICATE')::int AS duplicate_count,
          COUNT(*) FILTER (WHERE import_status = 'APPROVED')::int AS approved_count
        FROM imported_places
-       WHERE source = 'OVERTURE'`
+       WHERE source IN ('OVERTURE','OSM','LICENSED_FEED')`
     ),
     pool.query(
       `SELECT
