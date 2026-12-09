@@ -33,7 +33,7 @@ export default function PoiDiscoveryPanel(){
    <button className="secondary-action" type="button" disabled={loading||Boolean(busy)} onClick={load}><RefreshCw size={15}/>{loading?'Đang lập kế hoạch…':'Lập kế hoạch tìm nguồn'}</button>
   </div>
   <p><Link to="/admin/developer-api?tab=integrations">Cấu hình API key Brave Search trong Admin</Link> · Lưu, bật/tắt và kiểm tra kết nối; không cần chỉnh .env.</p>
-  {error&&<p role="alert">{error}</p>
+  {error&&<p role="alert">{error}</p>}
   {plan&&<>
    <p className="admin-poi-summary">{plan.tasks.length} truy vấn theo {plan.zones.length} vùng · {plan.provider.enabled?'Đã bật tìm kiếm web':'Brave Search chưa cấu hình hoặc đang tạm dừng — mở Nguồn ngoài để bật'}</p>
    <div className="admin-poi-discovery-filters">

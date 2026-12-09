@@ -530,3 +530,6 @@
 
 ## 09/12/2026 GMT+7 — P1-311.03a acceptance regressions
 - BRAVE_SEARCH Admin storage code committed at 2e69a03, PR #170. Prior website and candidate review heads ca20ecf/52de33e backend migrate/test, frontend build, safety/handoff and Security PASS; overall E2E failed. Add isolated PostgreSQL rollback test and browser mocked test for shortcut, password field, test/save, mask, pause/resume and remove. Newest tests not yet confirmed; no live key/provider request or deploy. Configure key in Admin after merge, not .env.
+
+## 09/12/2026 GMT+7 — P1-311.03a build fix
+- CI run 48249992742 at 2e69a03 failed frontend build: missing closing JSX expression brace in PoiDiscoveryPanel.jsx line 36. Corrected brace on PR #170; new-head CI pending, no claim of successful rebuild. Main unchanged; Admin Brave key configuration replaces .env after approved deploy.
