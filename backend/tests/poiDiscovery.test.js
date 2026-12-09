@@ -13,15 +13,17 @@ test('fixed 9-zone discovery plan prioritizes gaps; excludes housing and arbitra
  assert.throws(()=>discoveryTask('arbitrary private search'));
 });
 test('provider is off by default; only fixed endpoint and ephemeral sanitized links',async()=>{
- assert.equal(discoveryProviderStatus({}).enabled,false);
- await assert.rejects(searchPoiTask('hoa-lac:sieu-thi:0',{env:{},fetchImpl:()=>assert.fail('disabled')}),/Chưa cấu hình/);
- const env={HOLA_POI_WEB_SEARCH_ENABLED:'true',BRAVE_SEARCH_API_KEY:'test-key'};
- const result=await searchPoiTask('hoa-lac:sieu-thi:0',{env,fetchImpl:async(url,options)=>{
+ const disabled=async()=>({secret:null,source:null});
+ assert.equal((await discoveryProviderStatus({resolveSecret:disabled})).enabled,false);
+ await assert.rejects(searchPoiTask('hoa-lac:sieu-thi:0',{resolveSecret:disabled,fetchImpl:()=>assert.fail('disabled')}),/Chưa cấu hình/);
+ const resolveSecret=async(provider,options)=>{assert.equal(provider,'BRAVE_SEARCH');assert.equal(options.allowEnvFallback,false);return {secret:'test-key',source:'ADMIN_DB'};};
+ const status=await discoveryProviderStatus({resolveSecret});assert.equal(status.enabled,true);assert.equal(status.source,'ADMIN_DB');assert.ok(!JSON.stringify(status).includes('test-key'));
+ const result=await searchPoiTask('hoa-lac:sieu-thi:0',{resolveSecret,fetchImpl:async(url,options)=>{
   const parsed=new URL(url);
   assert.equal(parsed.origin,'https://api.search.brave.com');assert.equal(parsed.pathname,'/res/v1/web/search');assert.equal(parsed.searchParams.get('q'),'chợ "Hòa Lạc" Hà Nội');assert.equal(options.redirect,'error');assert.equal(options.headers['X-Subscription-Token'],'test-key');
   return new Response(JSON.stringify({web:{results:[{url:'https://example.org/store?secret=x#hash',title:'Do not retain',description:'private'}, {url:'https://example.org/store'},{url:'javascript:alert(1)'},{url:'https://user:pass@example.org/store'}]}}));
  }});
  assert.deepEqual(result.links,[{url:'https://example.org/store',domain:'example.org'}]);assert.equal(result.ephemeral,true);assert.ok(!JSON.stringify(result).includes('test-key'));assert.ok(!JSON.stringify(result).includes('private'));
- await assert.rejects(searchPoiTask('hoa-lac:sieu-thi:0',{env,fetchImpl:async()=>new Response('',{status:429})}),/HTTP 429/);
- await assert.rejects(searchPoiTask('hoa-lac:sieu-thi:0',{env,fetchImpl:async()=>new Response('{}',{headers:{'content-length':'2000000'}})}),/quá lớn/);
+ await assert.rejects(searchPoiTask('hoa-lac:sieu-thi:0',{resolveSecret,fetchImpl:async()=>new Response('',{status:429})}),/HTTP 429/);
+ await assert.rejects(searchPoiTask('hoa-lac:sieu-thi:0',{resolveSecret,fetchImpl:async()=>new Response('{}',{headers:{'content-length':'2000000'}})}),/quá lớn/);
 });

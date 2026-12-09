@@ -2,6 +2,7 @@ import {SERVICE_AREA_ZONES} from '../config/mapCoverage.js';
 import {AppError} from '../utils/AppError.js';
 import {getPoiCoverageAudit} from './poiCoverage.service.js';
 import {licensedPoiFeedStatus} from './licensedPoiFeed.service.js';
+import {resolveIntegrationSecret} from './integrationSecrets.service.js';
 
 // Only fixed, non-housing public-business terms, no personal search strings.
 export const DISCOVERY_CATEGORIES=Object.freeze([
@@ -56,23 +57,25 @@ async function boundedJson(response){
  catch(error){await reader.cancel().catch(()=>{});throw error;}finally{reader.releaseLock();}
  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new AppError('Phản hồi tìm kiếm không hợp lệ.',502);}
 }
-export function discoveryProviderStatus(env=process.env){
- return {provider:'Brave Search',enabled:env.HOLA_POI_WEB_SEARCH_ENABLED==='true'&&Boolean(env.BRAVE_SEARCH_API_KEY?.trim()),
+export async function discoveryProviderStatus({resolveSecret=resolveIntegrationSecret}={}){
+ const resolved=await resolveSecret('BRAVE_SEARCH',{allowEnvFallback:false});
+ return {provider:'Brave Search',enabled:Boolean(resolved?.secret),source:resolved?.source||null,
   mode:'EPHEMERAL_LINKS_ONLY',maxResults:10};
 }
 export async function getPoiDiscoveryPlan(client){
  const report=await getPoiCoverageAudit(client);
  return {generatedAt:report.generatedAt,zones:SERVICE_AREA_ZONES.map(({id,name})=>({id,name})),
- categories:DISCOVERY_CATEGORIES.map(({slug,label})=>({slug,label})),tasks:buildDiscoveryTasks(report),provider:discoveryProviderStatus(),licensedFeeds:licensedPoiFeedStatus(),
+ categories:DISCOVERY_CATEGORIES.map(({slug,label})=>({slug,label})),tasks:buildDiscoveryTasks(report),provider:await discoveryProviderStatus(),licensedFeeds:licensedPoiFeedStatus(),
  warning:'Nhóm trống trong HOLA là tín hiệu ưu tiên khảo sát, không chứng minh địa phương không có địa điểm.'};
 }
-export async function searchPoiTask(id,{fetchImpl=globalThis.fetch,env=process.env}={}){
+export async function searchPoiTask(id,{fetchImpl=globalThis.fetch,resolveSecret=resolveIntegrationSecret}={}){
  const task=discoveryTask(id);
- if(!discoveryProviderStatus(env).enabled)throw new AppError('Chưa cấu hình dịch vụ tìm kiếm được cấp quyền.',503);
+ const resolved=await resolveSecret('BRAVE_SEARCH',{allowEnvFallback:false});
+ if(!resolved?.secret)throw new AppError('Chưa cấu hình hoặc đã tạm tắt Brave Search trong Admin.',503);
  const url=new URL(ENDPOINT);
  url.search=new URLSearchParams({q:task.query,count:'10',country:'ALL',search_lang:'vi',safesearch:'strict',text_decorations:'false',result_filter:'web'}).toString();
  let response;
- try{response=await fetchImpl(url.href,{method:'GET',redirect:'error',headers:{'Accept':'application/json','X-Subscription-Token':env.BRAVE_SEARCH_API_KEY.trim()},signal:AbortSignal.timeout(15000)});}
+ try{response=await fetchImpl(url.href,{method:'GET',redirect:'error',headers:{'Accept':'application/json','X-Subscription-Token':resolved.secret},signal:AbortSignal.timeout(15000)});}
  catch{throw new AppError('Không kết nối được dịch vụ tìm kiếm.',502);}
  let data;try{data=await boundedJson(response);}catch(error){if(error instanceof AppError)throw error;throw new AppError('Không đọc được phản hồi tìm kiếm.',502);}
  const seen=new Set(),links=[];

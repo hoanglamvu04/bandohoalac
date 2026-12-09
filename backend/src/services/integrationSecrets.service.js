@@ -19,6 +19,14 @@ const PROVIDERS = Object.freeze({
     description: 'Bổ sung ảnh storefront, exterior và ảnh địa điểm cho Photo Scanner.',
     envFallback: () => env.foursquareApiKey || ''
   },
+  BRAVE_SEARCH: {
+    key: 'BRAVE_SEARCH',
+    label: 'Brave Search API',
+    description: 'Tìm nguồn địa điểm địa phương theo từ khóa và khu vực; kết quả chỉ để đối chiếu.',
+    // P1-311 has not shipped. Use Admin storage exclusively: a disabled or
+    // deleted key must never silently reactivate a legacy environment key.
+    envFallback: () => ''
+  },
   HALO_HOLA: {
     key: 'HALO_HOLA',
     label: 'HALO HOLA',
@@ -116,7 +124,8 @@ export function decryptIntegrationSecret(payload, provider = 'FOURSQUARE') {
 
 function publicProvider(provider, row, fallbackSecret = '') {
   const config = PROVIDERS[provider];
-  const hasDbSecret = Boolean(row?.ciphertext && row?.status === 'ACTIVE');
+  const isBrave = provider === 'BRAVE_SEARCH';
+  const hasDbSecret = Boolean(row?.ciphertext && (row?.status === 'ACTIVE' || (isBrave && row?.status === 'DISABLED')));
   const hasFallback = Boolean(fallbackSecret);
   const configured = hasDbSecret || hasFallback;
   const source = hasDbSecret ? 'ADMIN_DB' : (hasFallback ? 'ENV_LEGACY' : null);
@@ -129,6 +138,7 @@ function publicProvider(provider, row, fallbackSecret = '') {
     label: config.label,
     description: config.description,
     configured,
+    ...(isBrave ? { enabled: hasDbSecret && row.status === 'ACTIVE' } : {}),
     source,
     masked,
     status: hasDbSecret ? row.status : (hasFallback ? 'ACTIVE' : 'NOT_CONFIGURED'),
@@ -153,9 +163,9 @@ async function getDbSecretRow(provider, client = pool) {
   return rows[0] || null;
 }
 
-export async function resolveIntegrationSecret(provider, { allowEnvFallback = true } = {}) {
+export async function resolveIntegrationSecret(provider, { allowEnvFallback = true, client = pool } = {}) {
   const key = normalizeProvider(provider);
-  const row = await getDbSecretRow(key);
+  const row = await getDbSecretRow(key, client);
 
   if (row?.status === 'ACTIVE') {
     try {
@@ -166,7 +176,7 @@ export async function resolveIntegrationSecret(provider, { allowEnvFallback = tr
     }
   }
 
-  if (allowEnvFallback) {
+  if (allowEnvFallback && key !== 'BRAVE_SEARCH') {
     const fallback = String(PROVIDERS[key].envFallback?.() || '').trim();
     if (fallback) return { secret: fallback, source: 'ENV_LEGACY', provider: key };
   }
@@ -260,6 +270,36 @@ async function testFoursquare(secret) {
   }
 }
 
+function validateBraveSecret(value) {
+  // Reject whitespace/control characters and oversized input before sending a header.
+  if (typeof value !== 'string' || !/^[\x21-\x7e]{8,512}$/.test(value)) {
+    throw new AppError('API key Brave không hợp lệ.', 400);
+  }
+}
+
+async function testBraveSearch(secret, fetchImpl = globalThis.fetch) {
+  validateBraveSecret(secret);
+  const url = new URL('https://api.search.brave.com/res/v1/web/search');
+  url.search = new URLSearchParams({q:'cafe Hòa Lạc Hà Nội',count:'1',search_lang:'vi',safesearch:'strict'}).toString();
+  const started = Date.now();
+  try {
+    const response = await fetchImpl(url.href, {
+      method:'GET', redirect:'error', signal:AbortSignal.timeout(10000),
+      headers:{Accept:'application/json','X-Subscription-Token':secret}
+    });
+    // A test uses one real provider request; discard its response, never log
+    // the body, token, or an upstream error containing credentials.
+    await response.body?.cancel().catch(()=>{});
+    const message = response.ok ? 'Kết nối Brave Search thành công.'
+      : [401,403].includes(response.status) ? 'API key Brave không hợp lệ hoặc chưa được cấp quyền.'
+      : response.status===429 ? 'Brave Search đã vượt hạn mức; kiểm tra gói API.'
+      : 'Brave Search trả về HTTP '+response.status+'.';
+    return {ok:response.ok,statusCode:response.status,latencyMs:Date.now()-started,message};
+  } catch {
+    return {ok:false,statusCode:null,latencyMs:null,message:'Không kết nối được Brave Search hoặc đã quá thời gian chờ.'};
+  }
+}
+
 function testHaloHola(secret) {
   const value = String(secret || '').trim();
   if (value.length < 24) {
@@ -278,13 +318,14 @@ function testHaloHola(secret) {
   };
 }
 
-export async function testIntegrationSecret(provider, { secret } = {}) {
+export async function testIntegrationSecret(provider, { secret, fetchImpl = globalThis.fetch, client = pool } = {}) {
   const key = normalizeProvider(provider);
+  if (key === 'BRAVE_SEARCH' && secret !== undefined && secret !== null && typeof secret !== 'string') throw new AppError('API key Brave không hợp lệ.',400);
   let value = String(secret || '').trim();
   let source = value ? 'DRAFT' : null;
 
   if (!value) {
-    const resolved = await resolveIntegrationSecret(key);
+    const resolved = await resolveIntegrationSecret(key, { client });
     value = resolved.secret || '';
     source = resolved.source;
   }
@@ -303,6 +344,8 @@ export async function testIntegrationSecret(provider, { secret } = {}) {
   let result;
   if (key === 'FOURSQUARE') {
     result = await testFoursquare(value);
+  } else if (key === 'BRAVE_SEARCH') {
+    result = await testBraveSearch(value, fetchImpl);
   } else if (key === 'HALO_HOLA') {
     result = testHaloHola(value);
   } else {
@@ -310,7 +353,7 @@ export async function testIntegrationSecret(provider, { secret } = {}) {
   }
 
   if (source === 'ADMIN_DB') {
-    await pool.query(
+    await client.query(
       `UPDATE integration_secrets
        SET last_test_status = $2,
            last_test_message = $3,
@@ -328,15 +371,16 @@ export async function testIntegrationSecret(provider, { secret } = {}) {
   };
 }
 
-export async function saveIntegrationSecret(provider, secret, userId) {
+export async function saveIntegrationSecret(provider, secret, userId, { client = pool, fetchImpl = globalThis.fetch } = {}) {
   const key = normalizeProvider(provider);
   const value = String(secret || '').trim();
+  if (key === 'BRAVE_SEARCH') { if (typeof secret !== 'string') throw new AppError('API key Brave không hợp lệ.',400); validateBraveSecret(value); }
   const minLength = key === 'HALO_HOLA' ? 24 : 8;
   if (value.length < minLength) {
     throw new AppError('Secret quá ngắn hoặc không hợp lệ.', 400);
   }
 
-  const test = await testIntegrationSecret(key, { secret: value });
+  const test = await testIntegrationSecret(key, { secret: value, fetchImpl, client });
   if (!test.ok) {
     throw new AppError(test.message || 'Không xác minh được secret.', 400, {
       provider: key,
@@ -350,7 +394,7 @@ export async function saveIntegrationSecret(provider, secret, userId) {
 
   const encrypted = encryptIntegrationSecret(value, key);
   const last4 = value.slice(-4);
-  const { rows } = await pool.query(
+  const { rows } = await client.query(
     `INSERT INTO integration_secrets (
        provider, ciphertext, iv, auth_tag, last4, status,
        last_test_status, last_test_message, last_tested_at,
@@ -385,9 +429,23 @@ export async function saveIntegrationSecret(provider, secret, userId) {
   return publicProvider(key, rows[0], '');
 }
 
-export async function deleteIntegrationSecret(provider) {
+export async function deleteIntegrationSecret(provider, { client = pool } = {}) {
   const key = normalizeProvider(provider);
-  await pool.query('DELETE FROM integration_secrets WHERE provider = $1', [key]);
+  await client.query('DELETE FROM integration_secrets WHERE provider = $1', [key]);
   const fallback = String(PROVIDERS[key].envFallback?.() || '').trim();
   return publicProvider(key, null, fallback);
+}
+
+
+// Only Brave exposes a pause/resume operation. Never turn a legacy key on
+// and never require the full key again just to resume a saved provider.
+export async function setBraveSearchEnabled(enabled, userId, { client = pool } = {}) {
+  if (typeof enabled !== 'boolean') throw new AppError('Trạng thái bật/tắt không hợp lệ.',400);
+  const key = 'BRAVE_SEARCH';
+  const {rows} = await client.query(`UPDATE integration_secrets SET status=$2,updated_by=$3,updated_at=NOW()
+    WHERE provider=$1 AND ciphertext<>''
+    RETURNING provider,ciphertext,last4,status,last_test_status,last_test_message,last_tested_at,updated_at`,
+    [key,enabled?'ACTIVE':'DISABLED',userId||null]);
+  if (!rows[0]) throw new AppError('Chưa lưu API key Brave Search.',404);
+  return publicProvider(key,rows[0],'');
 }

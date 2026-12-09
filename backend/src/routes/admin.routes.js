@@ -155,6 +155,7 @@ import {
   deleteIntegrationAdmin,
   listIntegrationsAdmin,
   saveIntegrationAdmin,
+  setBraveSearchEnabledAdmin,
   testIntegrationAdmin
 } from '../controllers/adminIntegrations.controller.js';
 import {
@@ -312,8 +313,13 @@ router.post('/brand/assets', adminOnly, uploadSingleImage, uploadBrandAssetAdmin
 router.delete('/brand/assets/:id', adminOnly, deleteBrandAssetAdmin);
 
 router.get('/integrations', adminOnly, listIntegrationsAdmin);
-router.post('/integrations/:provider/test', adminOnly, testIntegrationAdmin);
-router.put('/integrations/:provider', adminOnly, saveIntegrationAdmin);
+// Share the same limiter for Brave paid test and save actions; other existing
+// integration providers keep their previous behavior. Provider-side quota
+// is still required as the hard cross-process spending limit.
+const braveSecretLimiter=rateLimit({windowMs:60000,limit:4,standardHeaders:true,legacyHeaders:false,keyGenerator:()=> 'brave-integration-global',skip:req=>String(req.params.provider||'').trim().toUpperCase()!=='BRAVE_SEARCH'});
+router.post('/integrations/:provider/test', adminOnly, braveSecretLimiter, testIntegrationAdmin);
+router.put('/integrations/:provider', adminOnly, braveSecretLimiter, saveIntegrationAdmin);
+router.patch('/integrations/brave-search/status', adminOnly, setBraveSearchEnabledAdmin);
 router.delete('/integrations/:provider', adminOnly, deleteIntegrationAdmin);
 
 // Embedding grants are separate from private server-to-server Developer API keys.

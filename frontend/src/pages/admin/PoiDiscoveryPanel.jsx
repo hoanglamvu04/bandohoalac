@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ExternalLink,Search,RefreshCw} from 'lucide-react';
+import {Link} from 'react-router-dom';
 import {getAdminPoiDiscovery,searchAdminPoiDiscovery} from '../../services/api.js';
 
 const PRIORITY={GAP:'Chưa có POI công khai',REVIEW_PENDING:'Có dữ liệu chờ duyệt',ENRICH:'Bổ sung độ phủ'};
@@ -31,9 +32,10 @@ export default function PoiDiscoveryPanel(){
    <div><b>Tìm nguồn địa điểm theo khu vực</b><span>Ưu tiên cửa hàng, chợ, dịch vụ và tiện ích còn thiếu trong kho HOLA.</span></div>
    <button className="secondary-action" type="button" disabled={loading||Boolean(busy)} onClick={load}><RefreshCw size={15}/>{loading?'Đang lập kế hoạch…':'Lập kế hoạch tìm nguồn'}</button>
   </div>
-  {error&&<p role="alert">{error}</p>}
+  <p><Link to="/admin/developer-api?tab=integrations">Cấu hình API key Brave Search trong Admin</Link> · Lưu, bật/tắt và kiểm tra kết nối; không cần chỉnh .env.</p>
+  {error&&<p role="alert">{error}</p>
   {plan&&<>
-   <p className="admin-poi-summary">{plan.tasks.length} truy vấn theo {plan.zones.length} vùng · {plan.provider.enabled?'Đã bật tìm kiếm web':'Chưa bật API tìm kiếm web — cấu hình BRAVE_SEARCH_API_KEY trên VPS'}</p>
+   <p className="admin-poi-summary">{plan.tasks.length} truy vấn theo {plan.zones.length} vùng · {plan.provider.enabled?'Đã bật tìm kiếm web':'Brave Search chưa cấu hình hoặc đang tạm dừng — mở Nguồn ngoài để bật'}</p>
    <div className="admin-poi-discovery-filters">
     <label>Khu vực<select value={zone} disabled={Boolean(busy)} onChange={e=>{setZone(e.target.value);reset();}}><option value="ALL">Tất cả</option>{plan.zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label>
     <label>Nhóm địa điểm<select value={category} disabled={Boolean(busy)} onChange={e=>{setCategory(e.target.value);reset();}}><option value="ALL">Tất cả</option>{plan.categories.map(c=><option key={c.slug} value={c.slug}>{c.label}</option>)}</select></label>
