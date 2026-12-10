@@ -98,6 +98,32 @@ function addressOf(value){
  if(!value||typeof value!=='object'||Array.isArray(value))return null;
  return [value.streetAddress,value.addressLocality,value.addressRegion,value.postalCode].map(v=>text(v,150)).filter(Boolean).join(', ').slice(0,300)||null;
 }
+const DAY_CODES={Monday:'Mo',Tuesday:'Tu',Wednesday:'We',Thursday:'Th',Friday:'Fr',Saturday:'Sa',Sunday:'Su'};
+const HOUR=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+export function normalizeReportedHours(value){
+ if(!Array.isArray(value))return [];
+ const result=[],seen=new Set();
+ for(const entry of value.slice(0,28)){
+  if(!entry||!['Mo','Tu','We','Th','Fr','Sa','Su'].includes(entry.day)||typeof entry.opens!=='string'||typeof entry.closes!=='string'||
+    !HOUR.test(entry.opens)||!HOUR.test(entry.closes)||entry.opens===entry.closes)continue;
+  const key=entry.day+' '+entry.opens+'-'+entry.closes;
+  if(!seen.has(key)){seen.add(key);result.push({day:entry.day,opens:entry.opens,closes:entry.closes});}
+ }
+ return result.slice(0,14);
+}
+function extractReportedHours(value){
+ const rows=Array.isArray(value)?value:value?[value]:[],out=[];
+ for(const row of rows.slice(0,14)){
+  // Ignore seasonal/special periods and do not infer holidays or 24/7.
+  if(!row||typeof row!=='object'||row.validFrom||row.validThrough||row.description)continue;
+  const days=Array.isArray(row.dayOfWeek)?row.dayOfWeek:[row.dayOfWeek];
+  for(const value of days.slice(0,7)){
+   const day=Object.hasOwn(DAY_CODES,schemaType(value))?DAY_CODES[schemaType(value)]:null;
+   if(day)out.push({day,opens:row.opens,closes:row.closes});
+  }
+ }
+ return normalizeReportedHours(out);
+}
 function extractJsonLdEntities(html){
  if(typeof html!=='string'||Buffer.byteLength(html)>MAX_HTML_BYTES)throw bad();
  // Linear bounded traversal of script blocks. Ignore executable JS, arbitrary
@@ -127,12 +153,15 @@ function extractJsonLdEntities(html){
     const name=text(node.name,200);
     if(mapped&&name){
      entities.push({entityId:text(node['@id'],1000),name,categorySlug:mapped,address:addressOf(node.address),
-      lat:number(node.geo?.latitude),lng:number(node.geo?.longitude)});
+      lat:number(node.geo?.latitude),lng:number(node.geo?.longitude),openingHours:extractReportedHours(node.openingHoursSpecification)});
      if(entities.length>MAX_ENTITIES)throw bad();
     }
    }
    if(node['@graph'])queue.push(node['@graph']);
    if(node.mainEntity)queue.push(node.mainEntity);
+   // Traverse only explicit listing wrappers, never arbitrary nested objects.
+   if(types.includes('ItemList')&&node.itemListElement)queue.push(node.itemListElement);
+   if(types.includes('ListItem')&&node.item)queue.push(node.item);
   }
  }
  return entities;
@@ -146,7 +175,7 @@ export function extractApprovedWebsiteRecords(html,page){
   const key=entity.entityId||(entities.length===1?'SINGLE_PAGE_ENTITY':'');
   if(!key||seen.has(key))continue;seen.add(key);
   rows.push({id:digest(sourceUrl+'\n'+key),name:entity.name,categorySlug:entity.categorySlug,address:entity.address,
-   lat:entity.lat,lng:entity.lng,sourceUrl,coordinateEvidence:'SCHEMA_ORG_REPORTED'});
+   lat:entity.lat,lng:entity.lng,sourceUrl,coordinateEvidence:'SCHEMA_ORG_REPORTED',openingHours:entity.openingHours});
  }
  return rows;
 }

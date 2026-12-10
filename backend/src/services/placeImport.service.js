@@ -584,7 +584,7 @@ function mapImportedRow(row) {
     id: String(row.id),
     source: row.source,
     externalId: row.external_id,
-    ...(row.source==='LICENSED_FEED'?{sourceName:row.raw_payload?.sourceName||null,sourceUrl:row.raw_payload?.sourceUrl||null}:{}),
+    ...(row.source==='LICENSED_FEED'?{sourceName:row.raw_payload?.sourceName||null,sourceUrl:row.raw_payload?.sourceUrl||null,sourceOpeningHours:Array.isArray(row.raw_payload?.sourceOpeningHours)?row.raw_payload.sourceOpeningHours.slice(0,14):[]}:{}),
     name: row.name,
     basicCategory: row.basic_category,
     taxonomyPrimary: row.taxonomy_primary,

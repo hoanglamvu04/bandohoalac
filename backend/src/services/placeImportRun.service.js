@@ -29,6 +29,17 @@ function normalizeScanMode(value) {
   return SCAN_MODES.has(mode) ? mode : 'STAGING';
 }
 
+const DIAGNOSTIC_KEYS=['invalid','unsupportedCategory','missingCoordinates','outsideCoverage','duplicateId'];
+function safeFeedDiagnostics(value){
+ if(!value||typeof value!=='object')return null;
+ return Object.fromEntries(DIAGNOSTIC_KEYS.map(key=>[key,Math.min(5000,Math.max(0,Math.trunc(Number(value[key])||0)))]));
+}
+function feedDiagnosticLog(scope,diagnostics){
+ return 'MODE: STAGING | LICENSED_FEED | FEED_SCOPE: '+(scope||'ALL')+' | FEED_DIAGNOSTICS: '+JSON.stringify(safeFeedDiagnostics(diagnostics));
+}
+function readFeedDiagnostics(log){
+ try{return safeFeedDiagnostics(JSON.parse(log?.split(' | FEED_DIAGNOSTICS: ')[1]||'null'));}catch{return null;}
+}
 function mapRun(row) {
   if (!row) return null;
   const logExcerpt = row.log_excerpt || null;
@@ -36,7 +47,7 @@ function mapRun(row) {
     id: String(row.id),
     source: row.source,
     ...(row.source==='OSM'?{provider:logExcerpt?.includes('OSM_PROVIDER: PRIVATE_COFFEE')?'PRIVATE_COFFEE':'FOSSGIS'}:{}),
-    ...(row.source==='LICENSED_FEED'?{feedScope:logExcerpt?.match(/FEED_SCOPE: ([a-z0-9-]{1,40}|ALL)/)?.[1]||'ALL'}:{}),
+    ...(row.source==='LICENSED_FEED'?{feedScope:logExcerpt?.match(/FEED_SCOPE: ([a-z0-9-]{1,40}|ALL)/)?.[1]||'ALL',feedDiagnostics:readFeedDiagnostics(logExcerpt)}:{}),
     status: row.status,
     bbox: row.bbox,
     minConfidence: Number(row.min_confidence),
@@ -397,11 +408,12 @@ async function executeLicensedPoiFeedRun(runId,sourceId){
   const config=await getEffectivePoiFeedConfig({sourceId});
   const batch=await collectLicensedPoiFeeds(config);
   const stats=await withTransaction(client=>stageLicensedPoiFeed(batch,{client}));
-  await updateRun(runId,{...stats,status:'SUCCESS',finishedAtNow:true});
+  await updateRun(runId,{...stats,status:'SUCCESS',finishedAtNow:true,logExcerpt:feedDiagnosticLog(sourceId,batch.diagnostics)});
  }catch(error){
   // No directory paths, record data or source secrets in scan history.
   const msg=error instanceof AppError?error.message:'Nhập danh mục nguồn thất bại; kiểm tra dịch vụ dữ liệu.';
-  await updateRun(runId,{status:'FAILED',errorMessage:msg,finishedAtNow:true});
+  const diagnostics=safeFeedDiagnostics(error?.details?.feedDiagnostics);
+  await updateRun(runId,{status:'FAILED',errorMessage:msg,finishedAtNow:true,...(diagnostics?{received:error.details.received,skipped:error.details.skipped,logExcerpt:feedDiagnosticLog(sourceId,diagnostics)}:{})});
  }
 }
 export async function startLicensedPoiFeedScan({startedBy=null,sourceId=null}={}){
