@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {stageOsmElements,approveImportedPlaceInTransaction} from '../src/services/placeImport.service.js';
-import {normalizeOsmElement,buildOsmQuery,osmQueryTiles,fetchOsmElements,OSM_ENDPOINT} from '../src/services/osmPoi.service.js';
+import {normalizeOsmElement,buildOsmQuery,osmQueryTiles,fetchOsmElements,OSM_ENDPOINT,OSM_PROVIDERS,resolveOsmEndpoint} from '../src/services/osmPoi.service.js';
 import {getPoiCoverageAudit} from '../src/services/poiCoverage.service.js';
 import {osmScanBlock,getOsmScanBlock} from '../src/services/placeImportRun.service.js';
 import {pool} from '../src/database/pool.js';
@@ -92,5 +92,20 @@ test('OSM cooldown query uses database clock and never mutates run history',asyn
   return {rows:[{status:'FAILED',error_message:'OSM HTTP 502',seconds_since_end:'301',seconds_since_start:'305'}]};
  }});
  assert.equal(result,null);
+});
+test('OSM provider is explicitly chosen from a fixed allowlist with no cross-provider retry',async()=>{
+ assert.equal(resolveOsmEndpoint('PRIVATE_COFFEE'),OSM_PROVIDERS.PRIVATE_COFFEE);
+ for(const provider of ['https://127.0.0.1','__proto__','constructor',null])assert.throws(()=>resolveOsmEndpoint(provider));
+ let calls=0;
+ const result=await fetchOsmElements({provider:'PRIVATE_COFFEE',pause:async()=>{},fetchImpl:async(url)=>{
+  calls++;assert.equal(url,'https://overpass.private.coffee/api/interpreter');
+  return new Response(JSON.stringify({elements:[poi()]}));
+ }});
+ assert.equal(calls,4);assert.equal(result.length,1);
+ calls=0;
+ await assert.rejects(fetchOsmElements({provider:'PRIVATE_COFFEE',pause:async()=>{},fetchImpl:async url=>{
+  calls++;assert.equal(url,OSM_PROVIDERS.PRIVATE_COFFEE);return new Response('',{status:429});
+ }}),/429/);assert.equal(calls,1);
+ await assert.rejects(fetchOsmElements({provider:'https://127.0.0.1',fetchImpl:()=>assert.fail('arbitrary endpoint')}),/Invalid OSM provider/);
 });
 test.after(async()=>pool.end());

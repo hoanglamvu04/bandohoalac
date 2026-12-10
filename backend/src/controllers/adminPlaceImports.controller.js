@@ -106,7 +106,9 @@ export const approveHighConfidencePlaceImportsAdmin = asyncHandler(async (req, r
     metadata: {
       threshold: result.threshold,
       approvedCount: result.approvedCount,
-      failedCount: result.failedCount
+      failedCount: result.failedCount,
+      skippedCount: result.skippedCount,
+      duplicateCount: result.duplicateCount
     },
     ...auditContextFromRequest(req)
   });
@@ -123,7 +125,7 @@ export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
   const requestedMode = String(req.body?.mode || 'STAGING').trim().toUpperCase();
   const source=String(req.body?.source||'OVERTURE').toUpperCase();
   if(!['OSM','OVERTURE','LICENSED_FEED'].includes(source)||(source!=='OVERTURE'&&requestedMode!=='STAGING'))throw new AppError('Unsupported import source or mode.',400);
-  const run=source==='LICENSED_FEED'?await startLicensedPoiFeedScan({startedBy:req.user.id}):source==='OSM'?await startOsmPlaceScan({startedBy:req.user.id}):await startOverturePlaceScan({
+  const run=source==='LICENSED_FEED'?await startLicensedPoiFeedScan({startedBy:req.user.id}):source==='OSM'?await startOsmPlaceScan({startedBy:req.user.id,provider:req.body?.provider??'FOSSGIS'}):await startOverturePlaceScan({
     startedBy:req.user.id,
     minConfidence:req.body?.minConfidence??(requestedMode==='FOUNDATION'?0.72:0.55),mode:requestedMode
   });
@@ -137,6 +139,7 @@ export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
     entityId: run.id,
     metadata: {
       source: run.source,
+      ...(run.provider?{provider:run.provider}:{}),
       bbox: run.bbox,
       minConfidence: run.minConfidence,
       mode: run.scanMode

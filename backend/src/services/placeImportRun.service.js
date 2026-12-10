@@ -8,7 +8,7 @@ import { env } from '../config/env.js';
 import { SERVICE_AREA_BOUNDS } from '../config/mapCoverage.js';
 import { AppError } from '../utils/AppError.js';
 import { stageOvertureFeatures, stageOsmElements, stageLicensedPoiFeed } from './placeImport.service.js';
-import {fetchOsmElements} from './osmPoi.service.js';
+import {fetchOsmElements,resolveOsmEndpoint} from './osmPoi.service.js';
 import {approvedPoiFeedConfig,collectLicensedPoiFeeds} from './licensedPoiFeed.service.js';
 import { publishFoundationPois } from './foundationPoi.service.js';
 
@@ -34,6 +34,7 @@ function mapRun(row) {
   return {
     id: String(row.id),
     source: row.source,
+    ...(row.source==='OSM'?{provider:logExcerpt?.includes('OSM_PROVIDER: PRIVATE_COFFEE')?'PRIVATE_COFFEE':'FOSSGIS'}:{}),
     status: row.status,
     bbox: row.bbox,
     minConfidence: Number(row.min_confidence),
@@ -327,10 +328,10 @@ export async function startOverturePlaceScan({
 }
 
 
-async function executeOsmRun(runId) {
+async function executeOsmRun(runId,provider) {
   try{
-    await updateRun(runId,{status:'RUNNING',startedAtNow:true,logExcerpt:'MODE: STAGING | OSM | ODbL-1.0'});
-    const elements=await fetchOsmElements();
+    await updateRun(runId,{status:'RUNNING',startedAtNow:true,logExcerpt:'MODE: STAGING | OSM | ODbL-1.0 | OSM_PROVIDER: '+provider});
+    const elements=await fetchOsmElements({provider});
     const stats=await withTransaction(client=>stageOsmElements(elements,{client}));
     await updateRun(runId,{...stats,status:'SUCCESS',finishedAtNow:true});
   }catch(error){
@@ -368,7 +369,8 @@ export async function getOsmScanBlock(client) {
   return osmScanBlock(rows);
 }
 
-export async function startOsmPlaceScan({startedBy=null}={}) {
+export async function startOsmPlaceScan({startedBy=null,provider='FOSSGIS'}={}) {
+  try{resolveOsmEndpoint(provider);}catch{throw new AppError('Máy chủ OSM không nằm trong danh sách được hỗ trợ.',400);}
   await expireStaleRuns();
   const row=await withTransaction(async client=>{
     await client.query('SELECT pg_advisory_xact_lock(864321,1)');
@@ -376,11 +378,11 @@ export async function startOsmPlaceScan({startedBy=null}={}) {
     if(blocked?.active)throw new AppError('OSM đang có một lần quét chạy. Xem lịch sử quét.',409);
     if(blocked)throw new AppError('OSM đang nghỉ giữa các lần quét. Có thể thử lại sau '+Math.ceil(blocked.retryAfterSeconds/60)+' phút.',409,{retryAfterSeconds:blocked.retryAfterSeconds});
     const created=await client.query(`INSERT INTO place_import_runs(source,status,bbox,min_confidence,started_by,log_excerpt)
-      VALUES ('OSM','QUEUED',$1,0,$2,'MODE: STAGING | OSM | ODbL-1.0') RETURNING *`,
-      [SERVICE_AREA_BOUNDS.join(','),startedBy||null]);
+      VALUES ('OSM','QUEUED',$1,0,$2,$3) RETURNING *`,
+      [SERVICE_AREA_BOUNDS.join(','),startedBy||null,'MODE: STAGING | OSM | ODbL-1.0 | OSM_PROVIDER: '+provider]);
     return created.rows[0];
   });
-  setImmediate(()=>executeOsmRun(row.id).catch(()=>console.error('[Hola Maps] OSM run update failed')));
+  setImmediate(()=>executeOsmRun(row.id,provider).catch(()=>console.error('[Hola Maps] OSM run update failed')));
   return mapRun(row);
 }
 

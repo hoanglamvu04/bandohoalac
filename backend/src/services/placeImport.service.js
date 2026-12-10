@@ -1,6 +1,6 @@
 import { pool, withTransaction } from '../database/pool.js';
 import {
-  SERVICE_AREA_GEOJSON_STRING,
+  SERVICE_AREA_ZONES,
   isInsideServiceCoverage
 } from '../config/mapCoverage.js';
 import { AppError } from '../utils/AppError.js';
@@ -9,6 +9,21 @@ import { normalizeOsmElement, OSM_MAX_ELEMENTS } from './osmPoi.service.js';
 import { MAX_FEED_ROWS } from './licensedPoiFeed.service.js';
 
 const SOURCE_OVERTURE = 'OVERTURE';
+// Shared list/count/bulk coverage. Overlapping product circles are not a
+// valid MultiPolygon union; use geography distance as in JS coverage.
+const IMPORT_ZONES_JSON=JSON.stringify(SERVICE_AREA_ZONES.map(z=>({lng:z.center[0],lat:z.center[1],radius:z.radiusMeters})));
+const IMPORT_COVERAGE_SQL=`EXISTS (
+ SELECT 1 FROM jsonb_to_recordset($1::jsonb) AS z(lng float8,lat float8,radius float8)
+ WHERE ST_DWithin(ip.location::geography,
+   ST_SetSRID(ST_MakePoint(z.lng,z.lat),4326)::geography,z.radius,false)
+)`;
+const BULK_ELIGIBLE_SQL=`ip.source='OVERTURE'
+ AND ip.import_status='NEW'
+ AND ip.duplicate_of_place_id IS NULL
+ AND ip.mapped_category_slug IS NOT NULL
+ AND ip.mapped_category_slug<>'bat-dong-san'
+ AND COALESCE(ip.operating_status,'') NOT IN ('temporarily_closed','permanently_closed')
+ AND EXISTS (SELECT 1 FROM categories c WHERE c.slug=ip.mapped_category_slug)`;
 
 const CATEGORY_RULES = [
   {
@@ -601,9 +616,9 @@ export async function listImportedPlaces({
 } = {}) {
   const conditions = [
     "ip.source IN ('OVERTURE','OSM','LICENSED_FEED')",
-    'ST_Intersects(ip.location, ST_SetSRID(ST_GeomFromGeoJSON($1), 4326))'
+    IMPORT_COVERAGE_SQL
   ];
-  const params = [SERVICE_AREA_GEOJSON_STRING];
+  const params = [IMPORT_ZONES_JSON];
   if(validateImportSource(source)!=='ALL'){
     params.push(source);
     conditions.push('ip.source = $'+params.length);
@@ -661,9 +676,9 @@ export async function listImportedPlaces({
   return rows.map(mapImportedRow);
 }
 
-export async function getImportedPlacesStats({source='OVERTURE'}={}) {
+export async function getImportedPlacesStats({source='OVERTURE'}={},client=pool) {
   validateImportSource(source);
-  const { rows } = await pool.query(
+  const { rows } = await client.query(
     `SELECT
        COUNT(*)::int AS total,
        COUNT(*) FILTER (WHERE import_status = 'NEW')::int AS new_count,
@@ -672,15 +687,14 @@ export async function getImportedPlacesStats({source='OVERTURE'}={}) {
        COUNT(*) FILTER (WHERE import_status = 'APPROVED')::int AS approved_count,
        COUNT(*) FILTER (WHERE import_status = 'REJECTED')::int AS rejected_count,
        COUNT(*) FILTER (
-         WHERE source = 'OVERTURE' AND import_status = 'NEW'
-           AND mapped_category_slug IS NOT NULL
-           AND confidence >= 0.8
+         WHERE ${BULK_ELIGIBLE_SQL}
+           AND ip.confidence >= 0.8
        )::int AS ready_high_confidence
-     FROM imported_places
-     WHERE source IN ('OVERTURE','OSM','LICENSED_FEED')
-       AND ($2='ALL' OR source=$2)
-       AND ST_Intersects(location, ST_SetSRID(ST_GeomFromGeoJSON($1), 4326))`,
-    [SERVICE_AREA_GEOJSON_STRING,source]
+     FROM imported_places ip
+     WHERE ip.source IN ('OVERTURE','OSM','LICENSED_FEED')
+       AND ($2='ALL' OR ip.source=$2)
+       AND ${IMPORT_COVERAGE_SQL}`,
+    [IMPORT_ZONES_JSON,source]
   );
 
   const row = rows[0] || {};
@@ -752,7 +766,7 @@ export async function updateImportedPlace(id, fields = {}) {
   return mapImportedRow(rows[0]);
 }
 
-export async function approveImportedPlaceInTransaction(id, reviewerId, client) {
+export async function approveImportedPlaceInTransaction(id, reviewerId, client, {bulk=false,minConfidence=0.8}={}) {
   // Serialize importer approvals across candidates; recheck public POIs in the same transaction.
   await client.query('SELECT pg_advisory_xact_lock(864321,2)');
   const { rows } = await client.query(
@@ -772,7 +786,7 @@ export async function approveImportedPlaceInTransaction(id, reviewerId, client) 
   if(item.source==='OSM')throw new AppError('OSM chỉ được lưu hàng chờ; cần hoàn tất rà soát phân phối dữ liệu ODbL trước khi công khai.',403);
   if(item.source==='LICENSED_FEED')throw new AppError('Danh mục nguồn chỉ được lưu hàng chờ; cần phê duyệt quyền xuất bản riêng.',403);
   if(item.import_status==='REJECTED')throw new AppError('Rejected import cannot be approved.',409);
-  if(!isInsideServiceCoverage(Number(item.lng),Number(item.lat)))throw new AppError('Outside service coverage.',400);
+  if(!isInsideServiceCoverage(Number(item.lng),Number(item.lat)))throw new AppError('Outside service coverage.',400,{reasonCode:'OUTSIDE_COVERAGE'});
 
   if (item.import_status === 'APPROVED' && item.approved_place_id) {
     return {
@@ -783,11 +797,16 @@ export async function approveImportedPlaceInTransaction(id, reviewerId, client) 
   }
 
   if (item.import_status === 'DUPLICATE' || item.duplicate_of_place_id) {
-    throw new AppError('This imported place matches an existing Hola Maps place.', 409);
+    throw new AppError('This imported place matches an existing Hola Maps place.', 409,{reasonCode:'DUPLICATE'});
   }
 
+  if(bulk && (item.import_status!=='NEW'||item.confidence===null||!Number.isFinite(Number(item.confidence))||
+    Number(item.confidence)<minConfidence||item.mapped_category_slug==='bat-dong-san'||
+    ['temporarily_closed','permanently_closed'].includes(item.operating_status))){
+    throw new AppError('Hồ sơ không còn đủ điều kiện duyệt nhóm.',409,{reasonCode:'NO_LONGER_ELIGIBLE'});
+  }
   if (!item.mapped_category_slug) {
-    throw new AppError('Map this place to a Hola Maps category before approving it.', 400);
+    throw new AppError('Map this place to a Hola Maps category before approving it.', 400,{reasonCode:'MISSING_CATEGORY'});
   }
 
   const categoryResult = await client.query(
@@ -796,7 +815,7 @@ export async function approveImportedPlaceInTransaction(id, reviewerId, client) 
   );
   const categoryId = categoryResult.rows[0]?.id;
   if (!categoryId) {
-    throw new AppError('Mapped Hola Maps category does not exist.', 400);
+    throw new AppError('Mapped Hola Maps category does not exist.', 400,{reasonCode:'MISSING_CATEGORY'});
   }
 
   const existingExternal = await client.query(
@@ -811,7 +830,13 @@ export async function approveImportedPlaceInTransaction(id, reviewerId, client) 
 
   if (!placeId) {
     const duplicate=await findNearbyDuplicate({name:item.name,phone:item.phone,website:item.website,lng:Number(item.lng),lat:Number(item.lat)},client);
-    if(duplicate)throw new AppError('This imported place now matches an existing Hola Maps place.',409);
+    if(duplicate){
+      if(!bulk)throw new AppError('This imported place now matches an existing Hola Maps place.',409,{reasonCode:'DUPLICATE'});
+      // Classify late duplicates in staging only; no public merge or edit.
+      await client.query(`UPDATE imported_places SET import_status='DUPLICATE',
+        duplicate_of_place_id=$2,updated_at=NOW() WHERE id=$1`,[item.id,duplicate.id]);
+      return {importedPlaceId:String(item.id),skipped:true,reasonCode:'DUPLICATE'};
+    }
     const slug = await generateUniqueSlug(item.name, client);
     const inserted = await client.query(
       `INSERT INTO places (
@@ -861,9 +886,9 @@ export async function approveImportedPlaceInTransaction(id, reviewerId, client) 
   };
 }
 
-export async function approveImportedPlace(id, reviewerId) {
+export async function approveImportedPlace(id, reviewerId, options) {
   const result=await withTransaction((client) =>
-    approveImportedPlaceInTransaction(id, reviewerId, client)
+    approveImportedPlaceInTransaction(id, reviewerId, client, options)
   );
   invalidatePlaceBoundsCache();
   return result;
@@ -887,44 +912,58 @@ export async function rejectImportedPlace(id, reviewerId) {
   return { id: String(rows[0].id), importStatus: 'REJECTED' };
 }
 
+export async function selectHighConfidenceImportIds({minConfidence=0.8,limit=200}={},client=pool){
+  const safeLimit=Math.min(Math.max(Math.trunc(Number(limit)||200),1),200);
+  const threshold=Math.min(Math.max(Number(minConfidence)||0.8,0),1);
+  const {rows}=await client.query(`SELECT ip.id FROM imported_places ip
+    WHERE ${IMPORT_COVERAGE_SQL} AND ${BULK_ELIGIBLE_SQL}
+      AND ip.confidence >= $2
+    ORDER BY ip.confidence DESC NULLS LAST, ip.id ASC LIMIT $3`,
+    [IMPORT_ZONES_JSON,threshold,safeLimit]);
+  return {rows,threshold};
+}
+
+const BULK_REASON_LABELS={
+  DUPLICATE:'Nghi trùng địa điểm đã có',
+  OUTSIDE_COVERAGE:'Ngoài vùng phục vụ',
+  MISSING_CATEGORY:'Thiếu danh mục hợp lệ',
+  NO_LONGER_ELIGIBLE:'Hồ sơ không còn đủ điều kiện',
+  ALREADY_APPROVED:'Đã được duyệt trước đó',
+  DATABASE_ERROR:'Lỗi xử lý database',
+  APPROVAL_ERROR:'Không thể duyệt hồ sơ'
+};
+function bulkFailure(error){
+  const raw=error?.details?.reasonCode;
+  const reasonCode=Object.hasOwn(BULK_REASON_LABELS,raw)?raw:
+    typeof error?.code==='string'&&/^[0-9A-Z]{5}$/.test(error.code)?'DATABASE_ERROR':'APPROVAL_ERROR';
+  const databaseCode=reasonCode==='DATABASE_ERROR'?error.code:null;
+  return {reasonCode,error:BULK_REASON_LABELS[reasonCode]+(databaseCode?' ('+databaseCode+')':''),...(databaseCode?{databaseCode}:{})};
+}
 export async function approveHighConfidenceImportedPlaces({
-  reviewerId,
-  minConfidence = 0.8,
-  limit = 200
-} = {}) {
-  const safeLimit = Math.min(Math.max(Number(limit) || 200, 1), 200);
-  const threshold = Math.min(Math.max(Number(minConfidence) || 0.8, 0), 1);
-
-  const { rows } = await pool.query(
-    `SELECT id
-     FROM imported_places
-     WHERE source = 'OVERTURE'
-       AND import_status = 'NEW'
-       AND duplicate_of_place_id IS NULL
-       AND mapped_category_slug IS NOT NULL
-       AND confidence >= $1
-     ORDER BY confidence DESC NULLS LAST, id ASC
-     LIMIT $2`,
-    [threshold, safeLimit]
-  );
-
-  const approved = [];
-  const failed = [];
-
-  for (const row of rows) {
-    try {
-      approved.push(await approveImportedPlace(row.id, reviewerId));
-    } catch (error) {
-      failed.push({ id: String(row.id), error: error.message });
+  reviewerId,minConfidence=0.8,limit=200
+}={}, {client=pool,approveOne=approveImportedPlace}={}){
+  const {rows,threshold}=await selectHighConfidenceImportIds({minConfidence,limit},client);
+  const approved=[],failed=[],skipped=[];
+  for(const row of rows){
+    try{
+      const result=await approveOne(row.id,reviewerId,{bulk:true,minConfidence:threshold});
+      if(result.skipped||result.alreadyApproved){
+        const reasonCode=result.reasonCode==='DUPLICATE'?'DUPLICATE':'ALREADY_APPROVED';
+        skipped.push({id:String(row.id),reasonCode,error:BULK_REASON_LABELS[reasonCode]});
+      }else approved.push(result);
+    }catch(error){
+      failed.push({id:String(row.id),...bulkFailure(error)});
     }
   }
-
-  return {
-    threshold,
-    requested: rows.length,
-    approvedCount: approved.length,
-    failedCount: failed.length,
-    approved,
-    failed
-  };
+  const reasonCounts=new Map();
+  for(const item of [...skipped,...failed]){
+    const key=item.reasonCode+':'+(item.databaseCode||'');
+    const existing=reasonCounts.get(key);
+    if(existing)existing.count++;
+    else reasonCounts.set(key,{reasonCode:item.reasonCode,message:item.error,count:1});
+  }
+  return {threshold,requested:rows.length,approvedCount:approved.length,
+    failedCount:failed.length,skippedCount:skipped.length,
+    duplicateCount:skipped.filter(x=>x.reasonCode==='DUPLICATE').length,
+    approved,failed,skipped,reasons:[...reasonCounts.values()]};
 }
