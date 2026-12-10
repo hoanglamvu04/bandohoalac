@@ -1854,9 +1854,11 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   useEffect(() => {
     function foregroundPin(event) {
       const detail = event.detail;
-      if (!isMobileMapViewport() || !Number.isFinite(detail?.lat) ||
+      const mobile=isMobileMapViewport();
+      if ((!mobile&&detail?.featureKind!=='basemap-poi') || !Number.isFinite(detail?.lat) ||
           !Number.isFinite(detail?.lng) || routeDestination || tripPlannerOpen) return;
-      setLeftOpen(false);
+      if(mobile)setLeftOpen(false);
+      if(detail.featureKind==='basemap-poi')setSelectedStatusFeature(null);
       if (selectedId != null) {
         setSelectedId(null);
         syncDiscoveryParams({ place: null });

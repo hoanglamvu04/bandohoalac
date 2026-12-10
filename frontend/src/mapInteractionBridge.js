@@ -1,5 +1,6 @@
 import * as maplibre from 'maplibre-gl';
 import { isInsideServiceCoverage } from './mapConfig.js';
+import {isLocalBasemapPoi,resolveBasemapPoi} from './lib/basemapPoiSelection.js';
 
 const PATCH_KEY = '__holaInteractionBridgePatchedV4';
 const MAP_KEY = '__HOLA_MAP_INSTANCE__';
@@ -104,6 +105,8 @@ function collectNamedFeatures(map, point) {
   const seen = new Set();
   const add = (features, nearby) => {
     (features || []).forEach((feature, index) => {
+      // POI symbols have a dedicated small hit target, not the broad locality heuristic.
+      if (isLocalBasemapPoi(feature)) return;
       const name = cleanFeatureName(feature);
       if (!name) return;
       const key = [feature?.source || '', feature?.sourceLayer || '', feature?.layer?.id || '', feature?.id || '', name].join('|');
@@ -185,6 +188,7 @@ function resolveNearestLocality(map, point) {
   const candidates = [];
 
   features.forEach((feature, index) => {
+    if (isLocalBasemapPoi(feature)) return;
     const name = cleanFeatureName(feature);
     if (!name || !isLocalityFeature(feature, name)) return;
 
@@ -254,7 +258,11 @@ function dispatchPin(map, payload) {
     }
   }
 
-  const resolved = point ? resolvePinnedMapFeature(map, point) : null;
+  // Existing HOLA marker/cluster hit testing above wins. Use the actual
+  // rendered POI coordinate, not the pixel clicked beside its label.
+  const poi=payload.type==='click'&&point?resolveBasemapPoi(map,point):null;
+  const resolved=poi&&isInsideServiceCoverage(poi.lng,poi.lat)?poi:
+    point?resolvePinnedMapFeature(map,point):null;
 
   window.dispatchEvent(new CustomEvent('hola-map-pin', {
     detail: {

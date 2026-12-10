@@ -23,7 +23,8 @@ export default function MapPinOverlay() {
         lng,
         title: detail.title || 'Điểm đã ghim',
         subtitle: detail.subtitle || 'Tọa độ trên Hola Maps',
-        source: detail.source || 'map'
+        source: detail.source || 'map',
+        basemapPoi:detail.featureKind==='basemap-poi'
       });
     };
 
@@ -88,12 +89,13 @@ export default function MapPinOverlay() {
   if (!pin) return null;
 
   return (
-    <aside className="hm-pin-card" aria-label="Điểm đã ghim">
+    <aside className="hm-pin-card" aria-label={pin.basemapPoi ? "Địa điểm bản đồ nền" : "Điểm đã ghim"}>
       <div className="hm-pin-card-head">
         <span className="hm-pin-card-icon"><MapPin size={18} /></span>
         <div>
           <strong>{pin.title}</strong>
           <small>{pin.subtitle}</small>
+          {pin.basemapPoi&&<small>© OpenStreetMap contributors · Protomaps</small>}
         </div>
         <button type="button" onClick={() => setPin(null)} aria-label="Bỏ ghim"><X size={16} /></button>
       </div>
@@ -107,7 +109,7 @@ export default function MapPinOverlay() {
         <button type="button" onClick={copyCoordinates}><Clipboard size={15} /> Sao chép</button>
         <button type="button" onClick={openDirections}><Navigation size={15} /> Chỉ đường</button>
         <Link to={'/contribute?lat=' + encodeURIComponent(pin.lat) + '&lng=' + encodeURIComponent(pin.lng)}>
-          <Plus size={15} /> Thêm địa điểm
+          <Plus size={15} /> {pin.basemapPoi ? "Đóng góp" : "Thêm địa điểm"}
         </Link>
       </div>
     </aside>
