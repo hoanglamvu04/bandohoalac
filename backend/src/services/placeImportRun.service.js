@@ -9,7 +9,8 @@ import { SERVICE_AREA_BOUNDS } from '../config/mapCoverage.js';
 import { AppError } from '../utils/AppError.js';
 import { stageOvertureFeatures, stageOsmElements, stageLicensedPoiFeed } from './placeImport.service.js';
 import {fetchOsmElements,resolveOsmEndpoint} from './osmPoi.service.js';
-import {approvedPoiFeedConfig,collectLicensedPoiFeeds} from './licensedPoiFeed.service.js';
+import {collectLicensedPoiFeeds} from './licensedPoiFeed.service.js';
+import {getEffectivePoiFeedConfig} from './poiSourceRegistry.service.js';
 import { publishFoundationPois } from './foundationPoi.service.js';
 
 const SOURCE = 'OVERTURE';
@@ -35,6 +36,7 @@ function mapRun(row) {
     id: String(row.id),
     source: row.source,
     ...(row.source==='OSM'?{provider:logExcerpt?.includes('OSM_PROVIDER: PRIVATE_COFFEE')?'PRIVATE_COFFEE':'FOSSGIS'}:{}),
+    ...(row.source==='LICENSED_FEED'?{feedScope:logExcerpt?.match(/FEED_SCOPE: ([a-z0-9-]{1,40}|ALL)/)?.[1]||'ALL'}:{}),
     status: row.status,
     bbox: row.bbox,
     minConfidence: Number(row.min_confidence),
@@ -387,9 +389,12 @@ export async function startOsmPlaceScan({startedBy=null,provider='FOSSGIS'}={}) 
 }
 
 
-async function executeLicensedPoiFeedRun(runId,config){
+async function executeLicensedPoiFeedRun(runId,sourceId){
  try{
-  await updateRun(runId,{status:'RUNNING',startedAtNow:true,logExcerpt:'MODE: STAGING | LICENSED_FEED'});
+  await updateRun(runId,{status:'RUNNING',startedAtNow:true,logExcerpt:'MODE: STAGING | LICENSED_FEED | FEED_SCOPE: '+(sourceId||'ALL')});
+  // Re-read current authorization before starting network/file IO. Pausing
+  // does not cancel a request already in flight.
+  const config=await getEffectivePoiFeedConfig({sourceId});
   const batch=await collectLicensedPoiFeeds(config);
   const stats=await withTransaction(client=>stageLicensedPoiFeed(batch,{client}));
   await updateRun(runId,{...stats,status:'SUCCESS',finishedAtNow:true});
@@ -399,8 +404,8 @@ async function executeLicensedPoiFeedRun(runId,config){
   await updateRun(runId,{status:'FAILED',errorMessage:msg,finishedAtNow:true});
  }
 }
-export async function startLicensedPoiFeedScan({startedBy=null}={}){
- const config=approvedPoiFeedConfig();
+export async function startLicensedPoiFeedScan({startedBy=null,sourceId=null}={}){
+ const config=await getEffectivePoiFeedConfig({sourceId});
  if(!config.feeds.length)throw new AppError('Chưa cấu hình danh mục POI được cấp quyền.',503);
  await expireStaleRuns();
  const row=await withTransaction(async client=>{
@@ -409,9 +414,9 @@ export async function startLicensedPoiFeedScan({startedBy=null}={}){
    AND (status IN ('QUEUED','RUNNING') OR created_at>NOW()-INTERVAL '1 hour') LIMIT 1`);
   if(rows.length)throw new AppError('Danh mục nguồn đang chạy hoặc đã nhập trong 1 giờ qua.',409);
   const created=await client.query(`INSERT INTO place_import_runs(source,status,bbox,min_confidence,started_by,log_excerpt)
-   VALUES ('LICENSED_FEED','QUEUED',$1,0,$2,'MODE: STAGING | LICENSED_FEED') RETURNING *`,[SERVICE_AREA_BOUNDS.join(','),startedBy||null]);
+   VALUES ('LICENSED_FEED','QUEUED',$1,0,$2,$3) RETURNING *`,[SERVICE_AREA_BOUNDS.join(','),startedBy||null,'MODE: STAGING | LICENSED_FEED | FEED_SCOPE: '+(sourceId||'ALL')]);
   return created.rows[0];
  });
- setImmediate(()=>executeLicensedPoiFeedRun(row.id,config).catch(()=>console.error('[Hola Maps] Licensed POI feed run update failed')));
+ setImmediate(()=>executeLicensedPoiFeedRun(row.id,sourceId).catch(()=>console.error('[Hola Maps] Licensed POI feed run update failed')));
  return mapRun(row);
 }

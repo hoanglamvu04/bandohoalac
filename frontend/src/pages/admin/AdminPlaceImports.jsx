@@ -26,6 +26,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import '../../admin-place-imports.css';
 import PoiDiscoveryPanel from './PoiDiscoveryPanel.jsx';
+import PoiSourceRegistry from './PoiSourceRegistry.jsx';
 import PoiCandidateReview from './PoiCandidateReview.jsx';
 
 const STATUSES = ['ALL', 'NEW', 'REVIEW', 'DUPLICATE', 'APPROVED', 'REJECTED'];
@@ -223,11 +224,11 @@ export default function AdminPlaceImports() {
     finally{setCoverageBusy(false);}
   }
 
-  async function startLicensedFeedScan() {
+  async function startLicensedFeedScan(sourceId=null) {
     if(!canScan||scanBusy||foundationBusy||hasActiveRun)return;
     if(!window.confirm('Nhập danh mục nguồn đã được cấp quyền vào hàng chờ? Không tự công khai.'))return;
     setScanBusy(true);
-    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING'});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setQuality('ALL');setQualityZone('ALL');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
+    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING',...(sourceId?{sourceId}:{})});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setQuality('ALL');setQualityZone('ALL');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
     catch(error){showToast(error.message,'error');await loadRuns();}finally{setScanBusy(false);}
   }
 
@@ -422,8 +423,9 @@ export default function AdminPlaceImports() {
       {canScan && <section className="admin-import-runbook admin-import-scan-card">
         <Database size={22}/>
         <div><b>Nhập danh mục địa điểm được cấp quyền</b><span>Tự đọc danh mục JSON hoặc trang web HTTPS đã được đăng ký và cấp quyền: tên, địa chỉ, nhóm cửa hàng, tọa độ được nguồn cung cấp. Không lấy số liên hệ hoặc tự xuất bản.</span><small>Có thể bật lịch chạy tại Trung tâm Auto Ingestion sau khi cấu hình nguồn.</small></div>
-        <button type="button" className="admin-import-scan-button" disabled={scanBusy||foundationBusy||hasActiveRun} onClick={startLicensedFeedScan}><RefreshCw size={17}/>Nhập danh mục nguồn</button>
+        <button type="button" className="admin-import-scan-button" disabled={scanBusy||foundationBusy||hasActiveRun} onClick={()=>startLicensedFeedScan()}><RefreshCw size={17}/>Nhập danh mục nguồn</button>
       </section>}
+      {canScan && <PoiSourceRegistry onScan={startLicensedFeedScan} scanBusy={scanBusy||foundationBusy||hasActiveRun}/>}
       {canScan && <PoiDiscoveryPanel />}
 
       <section className="admin-import-runbook admin-import-scan-card foundation-scan-card">
