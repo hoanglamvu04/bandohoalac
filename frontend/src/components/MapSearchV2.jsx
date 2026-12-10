@@ -17,7 +17,8 @@ import {
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { getHousingListings, getNearbyPlaces, getPlaces } from '../services/api.js';
 import { getBestBrowserLocation } from '../utils/geolocation.js';
-import { focusHolaMapPoint } from '../mapInteractionBridge.js';
+import { focusHolaMapPoint, getHolaMapInstance } from '../mapInteractionBridge.js';
+import {isBasemapTextQuery,searchVisibleBasemapPois} from '../lib/basemapPoiSelection.js';
 import { trackXHubEvent } from '../lib/xhubAnalytics.js';
 
 function fold(value) {
@@ -115,7 +116,7 @@ async function nearbySearch(query, location) {
   };
 }
 
-export default function MapSearchV2() {
+export default function MapSearchV2({allowBasemap=true}) {
   const [params, setParams] = useSearchParams();
   const { pathname } = useLocation();
   const [headerSlot, setHeaderSlot] = useState(null);
@@ -131,6 +132,7 @@ export default function MapSearchV2() {
   }, [pathname]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
+  const [baseResults,setBaseResults]=useState([]);
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -145,9 +147,12 @@ export default function MapSearchV2() {
   const topResults = useMemo(() => results.slice(0, 8), [results]);
   const verticalIntent = useMemo(() => inferVerticalIntent(query), [query]);
   const activeVertical = params.get('vertical') || '';
+  const categoryFilter=params.get('category')||'all';
+  const canSearchBasemap=allowBasemap&&pathname==='/map'&&!activeVertical&&categoryFilter==='all'&&!params.get('rating')&&params.get('open')!=='1'&&verticalIntent!=='housing'&&!requiresUserLocation(query)&&isBasemapTextQuery(query);
 
   useEffect(() => {
     if (params.get('q')) return;
+    setBaseResults([]);
     setQuery('');
     setResults([]);
     setMeta(null);
@@ -158,6 +163,7 @@ export default function MapSearchV2() {
   useEffect(() => {
     const needle = query.trim();
     const requestId = ++requestRef.current;
+    setBaseResults([]);
     if (needle.length < 2) {
       setResults([]);
       setMeta(null);
@@ -189,12 +195,15 @@ export default function MapSearchV2() {
         }
 
         if (controller.signal.aborted || requestId !== requestRef.current) return;
-        setResults(Array.isArray(data?.items) ? data.items : []);
+        const items=Array.isArray(data?.items)?data.items:[];
+        setResults(items);
+        setBaseResults(canSearchBasemap?searchVisibleBasemapPois(getHolaMapInstance(),needle,items):[]);
         setMeta(data?.meta || null);
         setOpen(true);
       } catch (searchError) {
         if (!controller.signal.aborted && searchError?.name !== 'AbortError' && requestId === requestRef.current) {
           setResults([]);
+          setBaseResults(canSearchBasemap?searchVisibleBasemapPois(getHolaMapInstance(),needle):[]);
           setMeta(null);
           setOpen(true);
           setError(searchError?.message || 'Không tìm kiếm được lúc này.');
@@ -208,9 +217,10 @@ export default function MapSearchV2() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, activeVertical]);
+  }, [query, activeVertical,canSearchBasemap]);
 
   function clearSearch() {
+    setBaseResults([]);
     requestRef.current += 1;
     setQuery('');
     setResults([]);
@@ -256,6 +266,11 @@ export default function MapSearchV2() {
     requestRef.current++;
     void trackXHubEvent('search_used');
     setOpen(false);
+
+    if(item.resultType==='basemap-poi'){
+      if(focusHolaMapPoint({lat:item.lat,lng:item.lng,zoom:16}))window.dispatchEvent(new CustomEvent('hola-map-pin',{detail:{lat:item.lat,lng:item.lng,title:item.name,subtitle:item.subtitle,featureKind:'basemap-poi',source:'basemap-search'}}));
+      return;
+    }
 
     if (isRoad(item) || isLandmark(item)) {
       focusHolaMapPoint({ lat: item.lat, lng: item.lng, zoom: isRoad(item) ? 16.4 : 16 });
@@ -366,7 +381,7 @@ export default function MapSearchV2() {
 
           {error && <div className="hm-search-v2-empty">{error}</div>}
 
-          {!error && !loading && topResults.length === 0 && (
+          {!error && !loading && topResults.length === 0 && baseResults.length===0 && (
             <div className="hm-search-v2-empty">
               <LocateFixed size={20} />
               <span>Chưa thấy kết quả trong phạm vi Hola Maps.</span>
@@ -386,6 +401,11 @@ export default function MapSearchV2() {
               </button>
             );
           })}
+          {canSearchBasemap&&<section className="hm-search-basemap" aria-label="Kết quả bản đồ nền">
+            <div className="hm-search-basemap-head"><div><b>Địa điểm trên bản đồ nền</b><small>Chỉ nhãn đang hiển thị trong vùng xem · chưa xác minh</small></div><button type="button" disabled={loading} onClick={()=>setBaseResults(searchVisibleBasemapPois(getHolaMapInstance(),query,results))}>Tìm lại vùng đang xem</button></div>
+            {baseResults.map(item=><button type="button" className="hm-search-v2-result" key={item.id} onClick={()=>chooseResult(item)}><span className="hm-search-v2-icon"><MapPin size={18}/></span><span className="hm-search-v2-copy"><strong>{item.name}</strong><small>OpenStreetMap · Protomaps · Chưa xác minh</small></span></button>)}
+            {!loading&&!baseResults.length&&<small className="hm-search-basemap-empty">Chưa có nhãn phù hợp. Di chuyển hoặc phóng to bản đồ rồi tìm lại.</small>}
+          </section>}
         </div>
       )}
     </div>

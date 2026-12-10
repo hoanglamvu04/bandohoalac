@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   anchorCandidates,
   foldSearchText,
+  inferCategory,
+  splitProximityQuery,
   selectBestAnchorMatch
 } from '../src/services/smartPlaceSearch.service.js';
 
@@ -89,4 +91,26 @@ test('road anchors are valid search anchors with coordinates', () => {
 test('search folding handles Vietnamese street names consistently', () => {
   assert.equal(foldSearchText('Đường Tỉnh 420'), 'duong tinh 420');
   assert.equal(foldSearchText('ĐT.420'), 'dt 420');
+});
+
+
+test('local service intents use full phrases, longest match and unaccented queries',()=>{
+ const queries=[['quán cơm','an-uong'],['tra sua','cafe'],['chợ','sieu-thi'],['cho thuê','bat-dong-san'],['cửa hàng sửa xe','dich-vu'],['nhà văn hóa','co-quan'],['sân cầu lông','the-thao'],['nhà thuốc','y-te'],['banh mi','an-uong']];
+ for(const [query,category] of queries)assert.equal(inferCategory(query),category,query);
+ assert.equal(inferCategory('đặt lịch'),null);
+ assert.equal(inferCategory('đất'),'bat-dong-san');
+ assert.equal(inferCategory('bán đất'),'bat-dong-san');
+ assert.deepEqual(splitProximityQuery('quán cơm xung quanh Đại học FPT'),{intent:'quán cơm',anchor:'Đại học FPT'});
+ assert.deepEqual(splitProximityQuery('quan com gan FPT'),{intent:'quan com',anchor:'FPT'});
+ assert.equal(splitProximityQuery('Chợ Hòa Lạc'),null);
+});
+test('explicit shop names do not expand university aliases, and invalid anchors fall back safely',()=>{
+ const explicit=anchorCandidates('FPT Shop')[0];assert.equal(explicit.query,'FPT Shop');assert.equal(explicit.preferredCategory,null);
+ const candidate=anchorCandidates('ĐHQG Hòa Lạc')[0];assert.equal(candidate.preferredCategory,'truong-hoc');
+ const shop={name:'FPT Shop',categorySlug:'sieu-thi',lat:21.01,lng:105.52};
+ const cafe={name:'Cafe Đại học Quốc gia Hà Nội',categorySlug:'cafe',lat:21.02,lng:105.52};
+ assert.equal(selectBestAnchorMatch([shop,cafe],candidate),null);
+ assert.equal(selectBestAnchorMatch([{name:'Đại học Quốc gia Hà Nội',categorySlug:'truong-hoc',lat:null,lng:105.52}],candidate),null);
+ assert.equal(selectBestAnchorMatch([{name:'Trường khác',categorySlug:'truong-hoc',lat:21.02,lng:105.52}],candidate),null);
+ assert.equal(selectBestAnchorMatch([shop],explicit),shop);
 });

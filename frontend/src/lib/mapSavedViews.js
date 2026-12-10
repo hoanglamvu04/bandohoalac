@@ -1,3 +1,5 @@
+import {isInsideServiceCoverage} from '../mapConfig.js';
+
 export const VIEW_KEY='hola_saved_map_views_v1';
 export function validateSavedView(value){
   if(!value||typeof value!=='object'||typeof value.id!=='string'||!value.id||value.id.length>80||
@@ -26,4 +28,22 @@ export function shareMapViewPath(view,search=''){
  // Share only an explicitly saved camera, not browser GPS, search text, selected contact, or tokens.
  out.set('mapView',[v.lng.toFixed(5),v.lat.toFixed(5),v.zoom.toFixed(1)].join(','));
  return '/map?'+out.toString();
+}
+
+
+// Share an explicit pin only, never GPS or search/filter/session data.
+// The receiver gets a generic coordinate pin, not an asserted POI identity.
+export function decodeSharedMapPin(value){
+ if(typeof value!=='string'||value.length>48||!/^\d{1,3}(?:\.\d{1,6})?,\d{1,3}(?:\.\d{1,6})?$/.test(value))return null;
+ const [lng,lat]=value.split(',').map(Number);
+ return isInsideServiceCoverage(lng,lat)?{lng,lat}:null;
+}
+export function shareMapPinPath(pin){
+ if(!pin||!Number.isFinite(pin.lng)||!Number.isFinite(pin.lat)||!isInsideServiceCoverage(pin.lng,pin.lat))return null;
+ const value=[pin.lng.toFixed(6),pin.lat.toFixed(6)].join(',');
+ if(!decodeSharedMapPin(value))return null;
+ const path=shareMapViewPath({id:'pin',name:'Điểm đã ghim',lng:pin.lng,lat:pin.lat,zoom:17.5,layers:[]});
+ if(!path)return null;
+ const params=new URLSearchParams(path.split('?')[1]);params.set('pin',value);
+ return '/map?'+params.toString();
 }

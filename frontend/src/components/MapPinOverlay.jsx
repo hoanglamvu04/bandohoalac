@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clipboard, MapPin, Navigation, Plus, X } from 'lucide-react';
+import { Clipboard, MapPin, Navigation, Plus, Share2, X } from 'lucide-react';
 import * as maplibre from 'maplibre-gl';
 import { Link } from 'react-router-dom';
 import { getHolaMapInstance } from '../mapInteractionBridge.js';
+import {shareMapPinPath} from '../lib/mapSavedViews.js';
 
 function formatCoordinate(value) {
   return Number(value).toFixed(6);
@@ -10,6 +11,7 @@ function formatCoordinate(value) {
 
 export default function MapPinOverlay() {
   const [pin, setPin] = useState(null);
+  const [shareState,setShareState]=useState(null);
   const markerRef = useRef(null);
 
   useEffect(() => {
@@ -18,6 +20,7 @@ export default function MapPinOverlay() {
       const lat = Number(detail.lat);
       const lng = Number(detail.lng);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      setShareState(null);
       setPin({
         lat,
         lng,
@@ -28,7 +31,7 @@ export default function MapPinOverlay() {
       });
     };
 
-    const clearPin = () => setPin(null);
+    const clearPin = () => {setPin(null);setShareState(null);};
     window.addEventListener('hola-map-pin', handlePin);
     window.addEventListener('hola-map-pin-clear', clearPin);
     return () => {
@@ -79,6 +82,14 @@ export default function MapPinOverlay() {
     }
   }
 
+  async function sharePin(){
+    const path=shareMapPinPath(pin);
+    if(!path)return;
+    const url=window.location.origin+path;
+    setShareState({url,copied:false});
+    try{await navigator.clipboard.writeText(url);setShareState(current=>current?.url===url?{url,copied:true}:current);}catch{/* manual copy field remains available */}
+  }
+
   function openDirections() {
     if (!pin) return;
     const url = 'https://www.google.com/maps/dir/?api=1&destination=' +
@@ -97,7 +108,7 @@ export default function MapPinOverlay() {
           <small>{pin.subtitle}</small>
           {pin.basemapPoi&&<small>© OpenStreetMap contributors · Protomaps</small>}
         </div>
-        <button type="button" onClick={() => setPin(null)} aria-label="Bỏ ghim"><X size={16} /></button>
+        <button type="button" onClick={() => {setPin(null);setShareState(null);}} aria-label="Bỏ ghim"><X size={16} /></button>
       </div>
 
       <div className="hm-pin-coordinates">
@@ -112,6 +123,7 @@ export default function MapPinOverlay() {
           <Plus size={15} /> {pin.basemapPoi ? "Đóng góp" : "Thêm địa điểm"}
         </Link>
       </div>
+      {shareMapPinPath(pin)&&<div className="hm-pin-share"><button type="button" onClick={sharePin}><Share2 size={15}/> Chia sẻ vị trí này</button>{shareState&&<div><label>Liên kết vị trí<input readOnly value={shareState.url} onFocus={e=>e.target.select()}/></label><small role="status">{shareState.copied?'Đã sao chép liên kết.':'Sao chép liên kết bên trên để gửi.'}</small></div>}</div>}
     </aside>
   );
 }

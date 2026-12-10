@@ -25,7 +25,7 @@ test('OSM fetch is fixed, sequential, bounded, rejects partial and oversized res
 });
 test('Coverage includes nine zones, no housing, separate public and review counts',async()=>{
  const report=await getPoiCoverageAudit({query:async(sql,args)=>{assert.match(sql,/ST_DWithin/);assert.match(sql,/LIMIT 1/);assert.match(sql,/bat-dong-san/);assert.equal(JSON.parse(args[0]).length,9);
- return {rows:[{zone:'hoa-lac',category:'sieu-thi',source:'ADMIN',state:'PUBLISHED',count:2},{zone:'hoa-lac',category:'sieu-thi',source:'OSM',state:'REVIEW',count:3}]};}});
+ return {rows:[{zone:'hoa-lac',category:'sieu-thi',source:'ADMIN',state:'PUBLISHED',count:2,missing_address:1,missing_hours:2},{zone:'hoa-lac',category:'sieu-thi',source:'OSM',state:'REVIEW',count:3,missing_address:2,missing_category:1,stale:1}]};}});
  assert.equal(report.zones.length,9);assert.equal(report.totals.published,2);assert.equal(report.totals.pending,3);assert.ok(!report.zones.find(z=>z.id==='hoa-lac').zeroPriorityCategories.includes('sieu-thi'));
 });
 test('OSM approval is blocked even with a reviewer and a mapped category',async()=>{
@@ -107,5 +107,16 @@ test('OSM provider is explicitly chosen from a fixed allowlist with no cross-pro
   calls++;assert.equal(url,OSM_PROVIDERS.PRIVATE_COFFEE);return new Response('',{status:429});
  }}),/429/);assert.equal(calls,1);
  await assert.rejects(fetchOsmElements({provider:'https://127.0.0.1',fetchImpl:()=>assert.fail('arbitrary endpoint')}),/Invalid OSM provider/);
+});
+test('quality audit separates pending and public gaps without summing overlapping issues',async()=>{
+ const report=await getPoiCoverageAudit({query:async(sql)=>{
+  assert.match(sql,/COUNT\(\*\) FILTER/);assert.match(sql,/INTERVAL '90 days'/);
+  return {rows:[{zone:'hoa-lac',category:'sieu-thi',source:'OVERTURE',state:'NEW',count:3,missing_address:2,missing_category:1,stale:2,closed:1},
+   {zone:'hoa-lac',category:'sieu-thi',source:'ADMIN',state:'PUBLISHED',count:2,missing_address:1,missing_hours:2},
+   {zone:'hoa-lac',category:'sieu-thi',source:'OVERTURE',state:'REJECTED',count:4,missing_address:4,stale:4}]};
+ }});
+ assert.equal(report.totals.pending,3);assert.equal(report.quality.pendingMissingAddress,2);assert.equal(report.quality.pendingStale,2);
+ assert.equal(report.quality.publishedMissingAddress,1);assert.equal(report.quality.publishedMissingHours,2);
+ assert.equal(report.qualityBySource.OVERTURE.pendingMissingCategory,1);
 });
 test.after(async()=>pool.end());

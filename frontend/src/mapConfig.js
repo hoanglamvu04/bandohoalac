@@ -1,4 +1,6 @@
-const env = import.meta.env;
+// Vite supplies import.meta.env in the browser; pure geometry helpers are
+// also imported by Node/Playwright tests without a Vite transform.
+const env = import.meta.env || {};
 
 export const DEFAULT_CENTER = [105.515, 21.025];
 export const DEFAULT_ZOOM = 12.8;
