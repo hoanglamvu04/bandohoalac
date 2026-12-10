@@ -305,6 +305,7 @@ export default function AdminPlaceImports() {
     ['Đã duyệt', stats?.approved || 0]
   ];
   const lastRun = runs.find(run => run.source === 'OVERTURE') || null;
+  const lastOsmRun = runs.find(run => run.source === 'OSM') || null;
 
   return (
     <main className="admin-page admin-place-imports page-container">
@@ -316,7 +317,7 @@ export default function AdminPlaceImports() {
         </div>
 
         <div className="admin-import-heading-actions">
-          <button type="button" className="secondary-action" onClick={load} disabled={loading}>
+          <button type="button" className="secondary-action" onClick={()=>{load();loadRuns();}} disabled={loading}>
             <RefreshCw size={16} /> Làm mới
           </button>
           <button
@@ -343,6 +344,7 @@ export default function AdminPlaceImports() {
               ? 'Lần gần nhất: ' + formatRunTime(lastRun.createdAt) + ' · ' + runStatusLabel(lastRun.status)
               : 'Chưa có lịch sử quét từ Admin.'}
           </small>
+          {lastRun?.status==='FAILED'&&<small role="status">{lastRun.errorMessage?.includes('ENOENT')?'Thiếu overturemaps CLI trên VPS. Cài tại /opt/overture-venv/bin/overturemaps, rồi quét lại.':lastRun.errorMessage||'Lần quét gần nhất thất bại.'}</small>}
         </div>
         <button
           type="button"
@@ -362,6 +364,8 @@ export default function AdminPlaceImports() {
           <b>Quét OpenStreetMap — chợ, siêu thị, trường học, dịch vụ</b>
           <span>Quét POI có tên trong 4 vùng nhỏ tuần tự. Không nhập tin nhà trọ, số liên hệ hoặc tự công khai.</span>
           <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a> · Xuất bản đang khóa đến khi rà soát điều kiện phân phối dữ liệu.</small>
+          {lastOsmRun&&<small>Lần gần nhất: {formatRunTime(lastOsmRun.createdAt)} · {runStatusLabel(lastOsmRun.status)}</small>}
+          {lastOsmRun?.status==='FAILED'&&<small role="status">{lastOsmRun.errorMessage==='OSM HTTP 502'?'Máy chủ Overpass trả HTTP 502. Có thể thử lại sau ít nhất 5 phút kể từ khi lỗi; tối đa 3 lần quét/giờ.':(lastOsmRun.errorMessage||'Lần quét thất bại.')+' · Nghỉ giữa các lần quét 1 giờ.'}</small>}
         </div>
         <button type="button" className="admin-import-scan-button" onClick={startOsmScan}
           disabled={!canScan||scanBusy||foundationBusy||hasActiveRun}><RefreshCw size={17}/>{scanBusy?'Đang khởi tạo…':'Quét OSM'}</button>

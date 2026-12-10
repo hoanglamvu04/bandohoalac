@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {stageOsmElements,approveImportedPlaceInTransaction} from '../src/services/placeImport.service.js';
 import {normalizeOsmElement,buildOsmQuery,osmQueryTiles,fetchOsmElements,OSM_ENDPOINT} from '../src/services/osmPoi.service.js';
 import {getPoiCoverageAudit} from '../src/services/poiCoverage.service.js';
+import {osmScanBlock,getOsmScanBlock} from '../src/services/placeImportRun.service.js';
 import {pool} from '../src/database/pool.js';
 const poi=(tags={},extra={})=>({type:'node',id:123456,lon:105.51716,lat:21.0268665,tags:{name:'QA market',amenity:'marketplace',...tags},...extra});
 test('OSM uses stable ID, real public tags and source attribution, no confidence or contacts',()=>{
@@ -53,5 +54,43 @@ test('PG OSM stages only, deduplicates and preserves review decisions',async t=>
   assert.equal((await getPoiCoverageAudit(db)).zones.length,9);
   assert.equal((await db.query("SELECT count(*)::int AS n FROM data_sources WHERE source_key='OSM_PLACES' AND enabled=false AND auto_publish_threshold IS NULL")).rows[0].n,1);
  }finally{await db.query('ROLLBACK');db.release();}
+});
+test('OSM retries only one gateway 502 across all tiles, with a delay',async()=>{
+ const delays=[];let calls=0;
+ const result=await fetchOsmElements({pause:async(ms)=>delays.push(ms),fetchImpl:async()=>{
+  calls++;return calls===1?new Response('',{status:502}):new Response(JSON.stringify({elements:[poi()]}));
+ }});
+ assert.equal(calls,5);assert.equal(result.length,1);assert.deepEqual(delays,[20000,1500,1500,1500]);
+ calls=0;
+ await assert.rejects(fetchOsmElements({pause:async()=>{},fetchImpl:async()=>{calls++;return new Response('',{status:502});}}),/502/);
+ assert.equal(calls,2);
+ for(const status of [429,503,504]){
+  calls=0;await assert.rejects(fetchOsmElements({pause:async()=>assert.fail('must not retry'),fetchImpl:async()=>{calls++;return new Response('',{status});}}),new RegExp(String(status)));
+  assert.equal(calls,1);
+ }
+ calls=0;
+ await assert.rejects(fetchOsmElements({pause:async()=>assert.fail('must respect provider backoff'),fetchImpl:async()=>{calls++;return new Response('',{status:502,headers:{'Retry-After':'60'}});}}),/Retry-After/);
+ assert.equal(calls,1);
+});
+test('OSM cooldown separates active, success, transient gateway failure and rate-limit responses',()=>{
+ const row=(status,age,error_message=null,start=age)=>({status,error_message,seconds_since_end:age,seconds_since_start:start});
+ assert.deepEqual(osmScanBlock([row('RUNNING',0)]),{active:true});
+ assert.equal(osmScanBlock([row('FAILED',301,'OSM HTTP 502')]),null);
+ assert.deepEqual(osmScanBlock([row('FAILED',180,'OSM HTTP 502')]),{active:false,retryAfterSeconds:120});
+ for(const error of ['OSM HTTP 429','OSM HTTP 504','OSM HTTP 503','OSM HTTP 502 (Retry-After)','OSM scan failed; check network or database.']){
+  assert.equal(osmScanBlock([row('FAILED',301,error)]).retryAfterSeconds,3299);
+ }
+ assert.equal(osmScanBlock([row('SUCCESS',301,null,500)]).retryAfterSeconds,3299);
+ assert.equal(osmScanBlock([row('FAILED',310,'OSM HTTP 502'),row('FAILED',650,'OSM HTTP 502'),row('FAILED',990,'OSM HTTP 502')]).retryAfterSeconds,2610);
+ assert.equal(osmScanBlock([]),null);
+});
+test('OSM cooldown query uses database clock and never mutates run history',async()=>{
+ const result=await getOsmScanBlock({query:async(sql)=>{
+  assert.match(sql,/FROM place_import_runs WHERE source='OSM'/);
+  assert.match(sql,/NOW\(\)-COALESCE\(finished_at,created_at\)/);
+  assert.doesNotMatch(sql,/UPDATE|DELETE|INSERT/);
+  return {rows:[{status:'FAILED',error_message:'OSM HTTP 502',seconds_since_end:'301',seconds_since_start:'305'}]};
+ }});
+ assert.equal(result,null);
 });
 test.after(async()=>pool.end());

@@ -62,7 +62,11 @@ export function buildOsmQuery(bounds){
  return '[out:json][timeout:25][maxsize:134217728];('+filters.join('')+');out center;';
 }
 async function readBoundedJson(response){
- if(!response.ok)throw Error('OSM HTTP '+response.status);
+ if(!response.ok){
+  const advised=response.headers.has('retry-after');
+  await response.body?.cancel().catch(()=>{});
+  throw Error('OSM HTTP '+response.status+(advised?' (Retry-After)':''));
+ }
  if(Number(response.headers.get('content-length')||0)>MAX_BYTES||!response.body)throw Error('OSM response invalid or too large');
  const reader=response.body.getReader(),chunks=[];let length=0;
  try{
@@ -73,14 +77,23 @@ async function readBoundedJson(response){
  if(data?.remark||!Array.isArray(data?.elements))throw Error('OSM incomplete response');
  return data.elements;
 }
-// Fixed endpoint, no parallel requests/retries, no staging on partial fetch.
+// Fixed endpoint, at most one delayed retry on a gateway 502 per entire
+// scan, never retry 429/503/504 or an explicit Retry-After. No partial staging.
 export async function fetchOsmElements({fetchImpl=globalThis.fetch,pause=sleep}={}){
  const seen=new Map(),tiles=osmQueryTiles();
+ let gatewayRetryUsed=false;
  for(let i=0;i<tiles.length;i++){
   if(i)await pause(1500);
-  const response=await fetchImpl(OSM_ENDPOINT,{method:'POST',redirect:'error',
+  const request=()=>fetchImpl(OSM_ENDPOINT,{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json','User-Agent':'HOLA-Maps-POI-Importer/1.0 (maps.dothihoalac.vn)'},
    body:new URLSearchParams({data:buildOsmQuery(tiles[i])}),signal:AbortSignal.timeout(45000)});
+  let response=await request();
+  if(response.status===502&&!response.headers.has('retry-after')&&!gatewayRetryUsed){
+   gatewayRetryUsed=true;
+   await response.body?.cancel().catch(()=>{});
+   await pause(20000);
+   response=await request();
+  }
   const rows=await readBoundedJson(response);
   if(rows.length>OSM_MAX_ELEMENTS)throw Error('OSM candidate limit exceeded');
   for(const row of rows){

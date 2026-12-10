@@ -335,18 +335,46 @@ async function executeOsmRun(runId) {
     await updateRun(runId,{...stats,status:'SUCCESS',finishedAtNow:true});
   }catch(error){
     const msg=String(error?.message||'');
-    const safe=/^OSM (HTTP \d+|response invalid or too large|invalid JSON|incomplete response|candidate limit exceeded|empty scan; verify source before retrying)$/.test(msg)?msg:'OSM scan failed; check network or database.';
+    const safe=/^OSM (HTTP \d+( \(Retry-After\))?|response invalid or too large|invalid JSON|incomplete response|candidate limit exceeded|empty scan; verify source before retrying)$/.test(msg)?msg:'OSM scan failed; check network or database.';
     await updateRun(runId,{status:'FAILED',errorMessage:safe,finishedAtNow:true});
   }
+}
+
+// The database clock governs the cooldown across all API workers. A failed
+// 502 without a provider backoff hint may be retried after 5 minutes; all
+// other completed scans keep a one-hour rest. Limit to 3 starts/hour even
+// during a transient gateway outage. Active jobs are never bypassed.
+export function osmScanBlock(rows) {
+  if(rows.some(row=>['QUEUED','RUNNING'].includes(row.status)))return {active:true};
+  let seconds=0;
+  for(const row of rows){
+    const age=Number(row.seconds_since_end);
+    if(!Number.isFinite(age))continue;
+    const cooldown=row.status==='FAILED'&&row.error_message==='OSM HTTP 502'?300:3600;
+    seconds=Math.max(seconds,cooldown-age);
+  }
+  const starts=rows.map(row=>Number(row.seconds_since_start)).filter(n=>Number.isFinite(n)&&n<3600).sort((a,b)=>a-b);
+  if(starts.length>=3)seconds=Math.max(seconds,3600-starts[2]);
+  return seconds>0?{active:false,retryAfterSeconds:Math.ceil(seconds)}:null;
+}
+
+export async function getOsmScanBlock(client) {
+  const {rows}=await client.query(`SELECT status,error_message,
+    EXTRACT(EPOCH FROM NOW()-COALESCE(finished_at,created_at)) AS seconds_since_end,
+    EXTRACT(EPOCH FROM NOW()-created_at) AS seconds_since_start
+    FROM place_import_runs WHERE source='OSM'
+    AND (status IN ('QUEUED','RUNNING') OR created_at>NOW()-INTERVAL '1 hour'
+      OR finished_at>NOW()-INTERVAL '1 hour')`);
+  return osmScanBlock(rows);
 }
 
 export async function startOsmPlaceScan({startedBy=null}={}) {
   await expireStaleRuns();
   const row=await withTransaction(async client=>{
     await client.query('SELECT pg_advisory_xact_lock(864321,1)');
-    const {rows}=await client.query(`SELECT id FROM place_import_runs WHERE source='OSM'
-      AND (status IN ('QUEUED','RUNNING') OR created_at>NOW()-INTERVAL '1 hour') LIMIT 1`);
-    if(rows.length)throw new AppError('OSM đang chạy hoặc đã quét trong 1 giờ qua.',409);
+    const blocked=await getOsmScanBlock(client);
+    if(blocked?.active)throw new AppError('OSM đang có một lần quét chạy. Xem lịch sử quét.',409);
+    if(blocked)throw new AppError('OSM đang nghỉ giữa các lần quét. Có thể thử lại sau '+Math.ceil(blocked.retryAfterSeconds/60)+' phút.',409,{retryAfterSeconds:blocked.retryAfterSeconds});
     const created=await client.query(`INSERT INTO place_import_runs(source,status,bbox,min_confidence,started_by,log_excerpt)
       VALUES ('OSM','QUEUED',$1,0,$2,'MODE: STAGING | OSM | ODbL-1.0') RETURNING *`,
       [SERVICE_AREA_BOUNDS.join(','),startedBy||null]);
