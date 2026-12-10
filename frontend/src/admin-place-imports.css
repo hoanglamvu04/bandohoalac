@@ -298,3 +298,5 @@
 .admin-poi-candidate-review{margin-top:10px;min-width:0}.admin-poi-review-details{display:grid;gap:7px;background:#f3f8f5;border:1px solid #d5e3d9;border-radius:9px;padding:10px;margin-top:8px;font-size:12px;overflow-wrap:anywhere}.admin-poi-review-flags{display:flex;gap:5px;flex-wrap:wrap}.admin-poi-review-flags small{background:#fff3da;border-radius:5px;padding:4px 6px;color:#80541d}.admin-poi-review-match{display:grid;gap:3px;border-top:1px solid #d7e3db;padding-top:7px}.admin-poi-review-match strong{font-size:13px}
 
 .admin-bulk-result{margin:14px 0;padding:16px;display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}.admin-bulk-result ul{margin:0;padding-left:22px}.admin-bulk-result li{margin:4px 0}.admin-bulk-result details summary{cursor:pointer;font-weight:650}
+
+.admin-osm-provider{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:650;margin-top:8px}.admin-osm-provider select{min-height:38px;max-width:100%;border:1px solid #cad8d3;background:#fff;border-radius:8px;padding:6px 9px;font:inherit}

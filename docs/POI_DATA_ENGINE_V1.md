@@ -29,3 +29,7 @@ Migration 420 is a replay-safe constraint expansion and disabled source registra
 
 ## Bulk approval consistency (HOLA-P1-311.01b)
 List, counter and bulk selection now share the fixed product-zone radius predicate; bulk eligibility also checks existing non-housing category, NEW status, no known duplicate and not closed. Recheck inside approval transaction. Newly discovered duplicates move to DUPLICATE staging only. Admin result shows selected/approved/skipped/failed and safe error codes, not raw DB messages. No migration or changes to existing public places are required.
+
+
+## Explicit alternate OSM provider (manual only)
+The Admin OSM card may select Private.coffee for a manual run after reviewing https://overpass.private.coffee/ (programmatic/commercial use permitted; optimize queries, avoid overuse, meaningful project User-Agent, POST, ODbL attribution, privacy notice). Existing FOSSGIS default and scheduler are unchanged. Only the two fixed HTTPS endpoints are accepted; no user-supplied URL, redirect, automatic endpoint switching, or cooldown bypass. Shared cooldown applies across providers. Availability is best effort, not guaranteed; for persistent failures/high-volume production use a licensed regional extract or dedicated provider. Do not use an alternative to circumvent throttling. No actual provider requests performed by the coding agent.

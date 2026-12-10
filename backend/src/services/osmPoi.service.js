@@ -2,6 +2,14 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {SERVICE_AREA_BOUNDS,isInsideServiceCoverage} from '../config/mapCoverage.js';
 
 export const OSM_ENDPOINT='https://overpass-api.de/api/interpreter';
+export const OSM_PROVIDERS=Object.freeze({
+ FOSSGIS:OSM_ENDPOINT,
+ PRIVATE_COFFEE:'https://overpass.private.coffee/api/interpreter'
+});
+export function resolveOsmEndpoint(provider='FOSSGIS'){
+ if(typeof provider!=='string'||!Object.hasOwn(OSM_PROVIDERS,provider))throw Error('Invalid OSM provider');
+ return OSM_PROVIDERS[provider];
+}
 export const OSM_LICENSE='https://www.openstreetmap.org/copyright';
 export const OSM_MAX_ELEMENTS=8000;
 const MAX_BYTES=12*1024*1024;
@@ -79,12 +87,13 @@ async function readBoundedJson(response){
 }
 // Fixed endpoint, at most one delayed retry on a gateway 502 per entire
 // scan, never retry 429/503/504 or an explicit Retry-After. No partial staging.
-export async function fetchOsmElements({fetchImpl=globalThis.fetch,pause=sleep}={}){
+export async function fetchOsmElements({fetchImpl=globalThis.fetch,pause=sleep,provider='FOSSGIS'}={}){
+ const endpoint=resolveOsmEndpoint(provider);
  const seen=new Map(),tiles=osmQueryTiles();
  let gatewayRetryUsed=false;
  for(let i=0;i<tiles.length;i++){
   if(i)await pause(1500);
-  const request=()=>fetchImpl(OSM_ENDPOINT,{method:'POST',redirect:'error',
+  const request=()=>fetchImpl(endpoint,{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json','User-Agent':'HOLA-Maps-POI-Importer/1.0 (maps.dothihoalac.vn)'},
    body:new URLSearchParams({data:buildOsmQuery(tiles[i])}),signal:AbortSignal.timeout(45000)});
   let response=await request();

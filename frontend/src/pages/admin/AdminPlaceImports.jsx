@@ -83,6 +83,7 @@ export default function AdminPlaceImports() {
   const [bulkResult, setBulkResult] = useState(null);
   const [runs, setRuns] = useState([]);
   const [scanBusy, setScanBusy] = useState(false);
+  const [osmProvider,setOsmProvider]=useState('FOSSGIS');
   const [foundationBusy, setFoundationBusy] = useState(false);
 
   const categoryMap = useMemo(
@@ -225,10 +226,10 @@ export default function AdminPlaceImports() {
 
   async function startOsmScan() {
     if(!canScan || scanBusy || foundationBusy || hasActiveRun)return;
-    if(!window.confirm('Quét POI OpenStreetMap vào hàng chờ riêng ODbL? Không tự công khai địa điểm.'))return;
+    if(!window.confirm('Quét POI OpenStreetMap qua '+(osmProvider==='PRIVATE_COFFEE'?'Private.coffee':'FOSSGIS')+' vào hàng chờ ODbL? Không tự công khai địa điểm.'))return;
     setScanBusy(true);
     try{
-      const data=await startAdminOverturePlaceScan({source:'OSM',mode:'STAGING'});
+      const data=await startAdminOverturePlaceScan({source:'OSM',mode:'STAGING',...(osmProvider==='PRIVATE_COFFEE'?{provider:osmProvider}:{})});
       prependRun(data);setSource('OSM');setStatus('REVIEW');setPage(0);
       showToast('Đã bắt đầu quét OSM vào hàng chờ.','success');
     }catch(error){showToast(error.message,'error');await loadRuns();}
@@ -380,7 +381,9 @@ export default function AdminPlaceImports() {
           <b>Quét OpenStreetMap — chợ, siêu thị, trường học, dịch vụ</b>
           <span>Quét POI có tên trong 4 vùng nhỏ tuần tự. Không nhập tin nhà trọ, số liên hệ hoặc tự công khai.</span>
           <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a> · Xuất bản đang khóa đến khi rà soát điều kiện phân phối dữ liệu.</small>
-          {lastOsmRun&&<small>Lần gần nhất: {formatRunTime(lastOsmRun.createdAt)} · {runStatusLabel(lastOsmRun.status)}</small>}
+          {lastOsmRun&&<small>Lần gần nhất: {formatRunTime(lastOsmRun.createdAt)} · {lastOsmRun.provider==='PRIVATE_COFFEE'?'Private.coffee':'FOSSGIS'} · {runStatusLabel(lastOsmRun.status)}</small>}
+          {canScan&&<label className="admin-osm-provider">Máy chủ quét OSM <select value={osmProvider} disabled={scanBusy||foundationBusy||hasActiveRun} onChange={e=>setOsmProvider(e.target.value)}><option value="FOSSGIS">FOSSGIS (overpass-api.de)</option><option value="PRIVATE_COFFEE">Private.coffee</option></select></label>}
+          {osmProvider==='PRIVATE_COFFEE'&&<small>Chọn máy chủ riêng cho lần quét này; không tự chuyển nguồn khi bị giới hạn. <a href="https://overpass.private.coffee/" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a></small>}
           {lastOsmRun?.status==='FAILED'&&<small role="status">{lastOsmRun.errorMessage==='OSM HTTP 502'?'Máy chủ Overpass trả HTTP 502. Có thể thử lại sau ít nhất 5 phút kể từ khi lỗi; tối đa 3 lần quét/giờ.':(lastOsmRun.errorMessage||'Lần quét thất bại.')+' · Nghỉ giữa các lần quét 1 giờ.'}</small>}
         </div>
         <button type="button" className="admin-import-scan-button" onClick={startOsmScan}
@@ -463,7 +466,7 @@ export default function AdminPlaceImports() {
                   <span>
                     <b>{runStatusLabel(run.status)}</b>
                     <small>
-                      #{run.id} · {run.source} · {formatRunTime(run.createdAt)}
+                      #{run.id} · {run.source}{run.source==='OSM'?' / '+(run.provider==='PRIVATE_COFFEE'?'Private.coffee':'FOSSGIS'):''} · {formatRunTime(run.createdAt)}
                       {run.scanMode === 'FOUNDATION' ? ' · POI nền' : ''}
                     </small>
                   </span>

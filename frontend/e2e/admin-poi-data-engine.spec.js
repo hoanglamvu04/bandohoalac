@@ -127,3 +127,24 @@ test('bulk approval exposes actionable error details instead of silent zero',asy
  await report.getByText('Chi tiết lỗi hồ sơ (1)').click();
  await expect(report).toContainText('#88');
 });
+
+
+test('Admin explicitly selects alternate OSM provider, never automatically changes endpoint',async({page})=>{
+ let scan=null;
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url());
+  if(url.pathname==='/api/auth/refresh')return route.fulfill({json:{token:'qa-admin',user:{id:22,name:'Admin QA',role:'ADMIN',security:{adminTwoFactorSetupRequired:false}}}});
+  if(url.pathname==='/api/admin/place-imports/scan'){
+   scan=route.request().postDataJSON();
+   return route.fulfill({status:202,json:{run:{id:'91',source:'OSM',provider:'PRIVATE_COFFEE',status:'QUEUED'}}});
+  }
+  return route.fulfill({json:{items:[],stats:{readyHighConfidence:0}}});
+ });
+ page.on('dialog',d=>d.accept());
+ await page.goto('/admin/place-imports');
+ const select=page.getByLabel('Máy chủ quét OSM');
+ await expect(select).toHaveValue('FOSSGIS');
+ await select.selectOption('PRIVATE_COFFEE');
+ await page.getByRole('button',{name:'Quét OSM',exact:true}).click();
+ await expect.poll(()=>scan).toEqual({source:'OSM',mode:'STAGING',provider:'PRIVATE_COFFEE'});
+});
