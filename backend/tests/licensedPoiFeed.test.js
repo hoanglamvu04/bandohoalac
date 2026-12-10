@@ -58,4 +58,12 @@ test('PG approved feed is idempotent, retains review state and cannot publish',a
   assert.equal((await db.query("SELECT count(*)::int AS n FROM data_sources WHERE source_key='LICENSED_POI_FEEDS' AND enabled=false AND auto_publish_threshold IS NULL")).rows[0].n,1);
  }finally{await db.query('ROLLBACK');db.release();}
 });
+test('feed skip diagnostics are bounded counts and all-invalid batch fails with reasons',async()=>{
+ const config=approvedPoiFeedConfig(env);
+ const rows=[poi,poi,{...poi,id:'missing',lat:null},{...poi,id:'outside',lat:0},{...poi,id:'housing',categorySlug:'bat-dong-san'},{id:'invalid'}];
+ const batch=await collectLicensedPoiFeeds(config,{read:async()=>rows});
+ assert.equal(batch.received,6);assert.equal(batch.skipped,5);
+ assert.deepEqual(batch.diagnostics,{invalid:1,unsupportedCategory:1,missingCoordinates:1,outsideCoverage:1,duplicateId:1});
+ await assert.rejects(collectLicensedPoiFeeds(config,{read:async()=>[{...poi,lat:null}]}),e=>e.details.received===1&&e.details.feedDiagnostics.missingCoordinates===1);
+});
 test.after(async()=>pool.end());

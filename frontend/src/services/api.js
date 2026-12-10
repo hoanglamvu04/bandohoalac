@@ -1041,3 +1041,8 @@ export const getMyEventProposals=id=>unwrap(client.get(ct('/places/'+encodeURICo
 export const submitCommunityEvent=(id,payload)=>unwrap(client.post(ct('/places/'+encodeURIComponent(id)+'/event-proposals'),payload));
 export const getCommunityEventQueue=()=>unwrap(client.get(ct('/admin/events')));
 export const reviewCommunityEvent=(id,payload)=>unwrap(client.patch(ct('/admin/events/'+encodeURIComponent(id)),payload));
+
+export function getAdminPoiSources(){return unwrap(client.get('/admin/place-imports/sources'));}
+export function createAdminPoiSource(payload){return unwrap(client.post('/admin/place-imports/sources',payload));}
+export function setAdminPoiSourceStatus(id,enabled){return unwrap(client.patch('/admin/place-imports/sources/'+encodeURIComponent(id)+'/status',{enabled}));}
+export function removeAdminPoiSource(id){return unwrap(client.delete('/admin/place-imports/sources/'+encodeURIComponent(id)));}

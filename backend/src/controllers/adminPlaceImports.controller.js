@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { getPoiCoverageAudit } from '../services/poiCoverage.service.js';
+import {getPoiSourceRegistry,changePoiSourceRegistry} from '../services/poiSourceRegistry.service.js';
 import { getPoiCandidateReview } from '../services/poiCandidateReview.service.js';
 import { getPoiDiscoveryPlan, searchPoiTask } from '../services/poiDiscovery.service.js';
 import {
@@ -127,7 +128,7 @@ export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
   const requestedMode = String(req.body?.mode || 'STAGING').trim().toUpperCase();
   const source=String(req.body?.source||'OVERTURE').toUpperCase();
   if(!['OSM','OVERTURE','LICENSED_FEED'].includes(source)||(source!=='OVERTURE'&&requestedMode!=='STAGING'))throw new AppError('Unsupported import source or mode.',400);
-  const run=source==='LICENSED_FEED'?await startLicensedPoiFeedScan({startedBy:req.user.id}):source==='OSM'?await startOsmPlaceScan({startedBy:req.user.id,provider:req.body?.provider??'FOSSGIS'}):await startOverturePlaceScan({
+  const run=source==='LICENSED_FEED'?await startLicensedPoiFeedScan({startedBy:req.user.id,sourceId:req.body?.sourceId??null}):source==='OSM'?await startOsmPlaceScan({startedBy:req.user.id,provider:req.body?.provider??'FOSSGIS'}):await startOverturePlaceScan({
     startedBy:req.user.id,
     minConfidence:req.body?.minConfidence??(requestedMode==='FOUNDATION'?0.72:0.55),mode:requestedMode
   });
@@ -142,6 +143,7 @@ export const startOverturePlaceScanAdmin = asyncHandler(async (req, res) => {
     metadata: {
       source: run.source,
       ...(run.provider?{provider:run.provider}:{}),
+      ...(run.feedScope?{feedScope:run.feedScope}:{}),
       bbox: run.bbox,
       minConfidence: run.minConfidence,
       mode: run.scanMode
@@ -161,3 +163,8 @@ export const searchPoiDiscoveryAdmin=asyncHandler(async(req,res)=>{
 });
 
 export const getPoiCandidateReviewAdmin=asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiCandidateReview(req.params.id));});
+
+export const getPoiSourcesAdmin=asyncHandler(async(_req,res)=>{res.set('Cache-Control','no-store');res.json(await getPoiSourceRegistry());});
+export const createPoiSourceAdmin=asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.status(201).json(await changePoiSourceRegistry('CREATE',req.body,{actorUserId:req.user.id}));});
+export const setPoiSourceStatusAdmin=asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json(await changePoiSourceRegistry('STATUS',{id:req.params.id,enabled:req.body?.enabled},{actorUserId:req.user.id}));});
+export const removePoiSourceAdmin=asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json(await changePoiSourceRegistry('REMOVE',{id:req.params.id},{actorUserId:req.user.id}));});

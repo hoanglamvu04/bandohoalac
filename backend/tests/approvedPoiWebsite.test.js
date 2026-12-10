@@ -38,3 +38,14 @@ test('website uses exact configured pages sequentially and existing feed normali
  assert.equal(batch.records[0].source,'LICENSED_FEED');assert.equal(batch.records[0].rawPayload.coordinateEvidence,'SCHEMA_ORG_REPORTED');assert.equal(batch.records[0].confidence,null);
  await assert.rejects(collectLicensedPoiFeeds(config,{readWebsite:feed=>collectApprovedWebsiteRows(feed,{pause:async()=>{},fetchHtml:async url=>{if(url!==page)throw Error('upstream failed');return html(entity);}})}),/upstream failed/);
 });
+
+
+test('typed ItemList branches extract stable POIs and structured weekly hours only',()=>{
+ const spec={dayOfWeek:['https://schema.org/Monday','Tuesday'],opens:'09:00',closes:'18:30'};
+ const list={'@type':'ItemList',itemListElement:[{'@type':'ListItem',item:{...entity,openingHoursSpecification:[spec,{...spec,validFrom:'2026-12-01'},{...spec,opens:'not a time'},{...spec,dayOfWeek:'Wednesday',opens:'00:00',closes:'00:00'}]}},{'@type':'ListItem',item:{...entity,'@id':'#branch2',name:'Chi nhánh QA'}},{'@type':'ListItem',item:{...entity,'@id':'#house','@type':'House'}}]};
+ const rows=extractApprovedWebsiteRecords(html(list),page);
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows[0].openingHours,[{day:'Mo',opens:'09:00',closes:'18:30'},{day:'Tu',opens:'09:00',closes:'18:30'}]);
+ assert.equal(rows[1].name,'Chi nhánh QA');
+ assert.equal(extractApprovedWebsiteRecords(html({arbitraryNestedData:entity}),page).length,0);
+});
