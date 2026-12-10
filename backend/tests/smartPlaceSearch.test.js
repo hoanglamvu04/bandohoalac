@@ -98,6 +98,8 @@ test('local service intents use full phrases, longest match and unaccented queri
  const queries=[['quán cơm','an-uong'],['tra sua','cafe'],['chợ','sieu-thi'],['cho thuê','bat-dong-san'],['cửa hàng sửa xe','dich-vu'],['nhà văn hóa','co-quan'],['sân cầu lông','the-thao'],['nhà thuốc','y-te'],['banh mi','an-uong']];
  for(const [query,category] of queries)assert.equal(inferCategory(query),category,query);
  assert.equal(inferCategory('đặt lịch'),null);
+ assert.equal(inferCategory('đất'),'bat-dong-san');
+ assert.equal(inferCategory('bán đất'),'bat-dong-san');
  assert.deepEqual(splitProximityQuery('quán cơm xung quanh Đại học FPT'),{intent:'quán cơm',anchor:'Đại học FPT'});
  assert.deepEqual(splitProximityQuery('quan com gan FPT'),{intent:'quan com',anchor:'FPT'});
  assert.equal(splitProximityQuery('Chợ Hòa Lạc'),null);

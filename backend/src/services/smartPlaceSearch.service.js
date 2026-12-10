@@ -18,7 +18,7 @@ const CATEGORY_ALIASES = [
   { slug: 'nhien-lieu-sac', aliases: ['tram sac', 'cay xang', 'tram xang', 'nhien lieu'] },
   { slug: 'the-thao', aliases: ['gym', 'the thao', 'san bong', 'fitness','san cau long','phong gym'] },
   { slug: 'dich-vu', aliases: ['dich vu', 'spa', 'salon', 'sua xe','cua hang sua xe','sua xe may','giat la','cat toc','cua hang vat lieu xay dung'] },
-  { slug: 'bat-dong-san', aliases: ['bat dong san', 'nha dat', 'dat', 'dat nen', 'du an', 'phong tro', 'nha tro', 'cho thue', 'phong cho thue'] }
+  { slug: 'bat-dong-san', aliases: ['bat dong san', 'nha dat', 'dat nen','dat ban','ban dat', 'du an', 'phong tro', 'nha tro', 'cho thue', 'phong cho thue'] }
 ];
 
 const LANDMARK_ALIASES = [
@@ -60,6 +60,8 @@ export function foldSearchText(value) {
 
 export function inferCategory(query) {
   const haystack = ' '+foldSearchText(query).replace(/-/g,' ')+' ';
+  // A standalone đất/dat is land; 'đặt lịch' must not become housing.
+  if(haystack===' dat ')return 'bat-dong-san';
   // Longest whole phrase wins: e.g. "cho thue" is housing, not a market;
   // "cua hang sua xe" is a service, not generic retail.
   let best=null;

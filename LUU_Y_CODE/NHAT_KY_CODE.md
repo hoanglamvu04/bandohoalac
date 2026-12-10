@@ -564,3 +564,6 @@
 
 ## 10/12/2026 GMT+7 — P1-304.08b — local natural-language query/anchor hardening
 - Extend explicit proximity category vocabulary (quán cơm, chợ, nhà văn hóa, trà sữa, services etc.), use longest whole phrase to avoid retail/housing substring collisions, parse earliest full proximity phrase. Canonical local anchor aliases exact rather than substring; reject null coordinates and unrelated/bank/cafe/shop results for educational anchors, preserving explicit shop name searches and valid map features. Unit regressions added. First PR head 423f90a FE build/safety/handoff and Security PASS; E2E startup failed Vite env import (fixed at 8432607; current build PASS, backend/E2E pending at observation). New head CI pending; no visibility, data, migration or VPS change. PR #172.
+
+## 10/12/2026 GMT+7 — P1-304.08b search alias follow-up
+- Remove ambiguous single `dat` substring/word alias from multiword intent phrases (preserve standalone đất/dat and bán đất/đất bán); regression covers đặt lịch. At previous head 8432607 CI 48537950521 backend migrate/test, build, safety, handoff PASS; Security 48537950619 PASS; E2E pending at observation. Latest head tests pending. PR #172; no production action.
