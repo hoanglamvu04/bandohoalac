@@ -1,4 +1,4 @@
-import { decodeSharedMapView } from '../lib/mapSavedViews.js';
+import { decodeSharedMapView,decodeSharedMapPin } from '../lib/mapSavedViews.js';
 import { SUBTYPES, FURNISHINGS, ROOM_LABEL } from '../lib/propertyDetails.js';
 import { AreaProfile,HousingAreaResults,RouteNearbyPlaces,LocalActivityFeed } from '../components/SpatialDiscovery.jsx';
 import { searchHousingArea } from '../services/api.js';
@@ -794,6 +794,8 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   const [viewport, setViewport] = useState(null);
   const [marketGrid,setMarketGrid]=useState(null);
   const sharedViewRef=useRef('');
+  const sharedPinRef=useRef('');
+  const sharedPinParam=searchParams.get('pin')||'';
   const sharedViewParam=searchParams.get('mapView')||'';
   useEffect(()=>{
     if(!sharedViewParam){sharedViewRef.current='';return;}
@@ -801,6 +803,15 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     const v=decodeSharedMapView(sharedViewParam),map=getHolaMapInstance();
     if(v&&map?.getContainer()?.isConnected){sharedViewRef.current=sharedViewParam;map.jumpTo({center:[v.lng,v.lat],zoom:v.zoom});}
   },[viewport,sharedViewParam,inEmbed]);
+  useEffect(()=>{
+    if(!sharedPinParam){sharedPinRef.current='';return;}
+    if(!viewport||inEmbed||sharedPinRef.current===sharedPinParam||searchParams.get('place')||searchParams.get('trip'))return;
+    const pin=decodeSharedMapPin(sharedPinParam),map=getHolaMapInstance();
+    if(!pin||!map?.getContainer()?.isConnected)return;
+    sharedPinRef.current=sharedPinParam;
+    map.jumpTo({center:[pin.lng,pin.lat],zoom:17.5});
+    window.dispatchEvent(new CustomEvent('hola-map-pin',{detail:{...pin,source:'shared-pin',title:'Điểm được chia sẻ',subtitle:'Tọa độ do người gửi chọn · Chưa xác minh'}}));
+  },[viewport,sharedPinParam,inEmbed,searchParams]);
   const [dataLoading, setDataLoading] = useState(false);
   const [leftOpen, setLeftOpen] = useState(() =>
     typeof window === 'undefined'

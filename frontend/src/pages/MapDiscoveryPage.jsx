@@ -26,7 +26,7 @@ export default function MapDiscoveryPage() {
   return (
     <div className={'map-discovery-v1 map-experience-v2' + (pathname === '/map' ? ' map-ui-v8' : '') + (routing ? ' hm-routing-active' : '')}>
       <MapPage routeDestination={routeDestination} setRouteDestination={setRouteDestination} />
-      <MapSearchV2 />
+      <MapSearchV2 allowBasemap={!routing} />
       {!routing && <MapPinOverlay />}
       <MapHaloFilterPortal />
       <MapMobileLocationButton />
