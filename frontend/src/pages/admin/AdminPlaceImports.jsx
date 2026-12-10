@@ -80,6 +80,7 @@ export default function AdminPlaceImports() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkResult, setBulkResult] = useState(null);
   const [runs, setRuns] = useState([]);
   const [scanBusy, setScanBusy] = useState(false);
   const [foundationBusy, setFoundationBusy] = useState(false);
@@ -281,14 +282,20 @@ export default function AdminPlaceImports() {
     }
 
     setBulkBusy(true);
+    setBulkResult(null);
     try {
       const result = await approveAdminHighConfidencePlaceImports({
         minConfidence: 0.8,
         limit: 200
       });
+      setBulkResult(result);
+      const approved=Number(result?.approvedCount||0);
+      const failed=Number(result?.failedCount||0);
+      const skipped=Number(result?.skippedCount||0);
       showToast(
-        'Đã duyệt ' + Number(result?.approvedCount || 0) + ' địa điểm.',
-        result?.failedCount ? 'info' : 'success'
+        approved?'Đã duyệt '+approved+' địa điểm; '+skipped+' bỏ qua, '+failed+' lỗi.':
+          Number(result?.requested||0)?'Chưa duyệt được địa điểm nào. Xem chi tiết kết quả bên dưới.':'Không còn hồ sơ đủ điều kiện duyệt nhóm.',
+        approved&&!failed&&!skipped?'success':'info'
       );
       await load();
     } catch (error) {
@@ -331,6 +338,15 @@ export default function AdminPlaceImports() {
           </button>
         </div>
       </div>
+
+      {bulkResult&&<section className="admin-import-panel admin-bulk-result" role="status" aria-label="Kết quả duyệt hàng loạt">
+        <div className="admin-import-history-head"><div><b>Kết quả duyệt Overture</b><span>Đối chiếu tại thời điểm duyệt, không phải chỉ dựa vào điểm tin cậy.</span></div><button type="button" className="secondary-action" onClick={()=>setBulkResult(null)}>Đóng</button></div>
+        <p>Đã chọn {bulkResult.requested||0} · Đã duyệt {bulkResult.approvedCount||0} · Bỏ qua {bulkResult.skippedCount||0} · Lỗi {bulkResult.failedCount||0}</p>
+        {bulkResult.reasons?.length>0&&<ul>{bulkResult.reasons.map((reason,i)=><li key={reason.reasonCode+':'+i}>{reason.message}: {reason.count}</li>)}</ul>}
+        {bulkResult.duplicateCount>0&&<small>{bulkResult.duplicateCount} hồ sơ đã được chuyển sang nhóm nghi trùng, không tạo điểm mới.</small>}
+        {!!bulkResult.failed?.length&&<details><summary>Chi tiết lỗi hồ sơ ({bulkResult.failed.length})</summary><ul>{bulkResult.failed.slice(0,20).map(item=><li key={item.id}>#{item.id} — {item.error}</li>)}</ul></details>}
+        {!bulkResult.requested&&<small>Kiểm tra nguồn, vùng phục vụ, danh mục, trạng thái và dữ liệu trùng.</small>}
+      </section>}
 
       <section className="admin-import-runbook admin-import-scan-card">
         <Database size={22} />

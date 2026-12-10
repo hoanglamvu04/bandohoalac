@@ -25,3 +25,7 @@ Migration 420 is a replay-safe constraint expansion and disabled source registra
 ## VPS troubleshooting (HOLA-P1-311.01a)
 - Overture `spawn overturemaps ENOENT`: install the official CLI in `/opt/overture-venv` on Ubuntu/Debian: `sudo apt-get install -y python3-venv`, `sudo python3 -m venv /opt/overture-venv`, `sudo /opt/overture-venv/bin/python -m pip install -U overturemaps`, verify `/opt/overture-venv/bin/overturemaps download --help`. Existing CLI resolution auto-discovers that path; no provider API key or new env required. See https://docs.overturemaps.org/getting-data/overturemaps-py/. Check install/storage/permissions on the actual VPS before enabling scheduling.
 - OSM HTTP 502 indicates an upstream gateway failure; no data staged on incomplete scans. Retry only after the bounded cooldown; if recurring, pause scans and use a licensed regional extract rather than repeatedly querying public Overpass. No automatic endpoint switching to bypass rate limits.
+
+
+## Bulk approval consistency (HOLA-P1-311.01b)
+List, counter and bulk selection now share the fixed product-zone radius predicate; bulk eligibility also checks existing non-housing category, NEW status, no known duplicate and not closed. Recheck inside approval transaction. Newly discovered duplicates move to DUPLICATE staging only. Admin result shows selected/approved/skipped/failed and safe error codes, not raw DB messages. No migration or changes to existing public places are required.

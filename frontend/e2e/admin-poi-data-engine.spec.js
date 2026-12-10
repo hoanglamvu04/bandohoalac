@@ -109,3 +109,21 @@ test('Admin configures Brave from POI shortcut, pauses, resumes and removes save
  await expect(card).toContainText('CHƯA CẤU HÌNH');
  await expect(card.locator('code')).toHaveCount(0);
 });
+
+
+test('bulk approval exposes actionable error details instead of silent zero',async({page})=>{
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url());
+  if(url.pathname==='/api/auth/refresh')return route.fulfill({json:{token:'qa-admin',user:{id:22,name:'Admin QA',role:'ADMIN',security:{adminTwoFactorSetupRequired:false}}}});
+  if(url.pathname==='/api/admin/place-imports/approve-high-confidence')return route.fulfill({json:{requested:2,approvedCount:0,skippedCount:1,failedCount:1,duplicateCount:1,reasons:[{reasonCode:'DUPLICATE',message:'Nghi trùng địa điểm đã có',count:1},{reasonCode:'DATABASE_ERROR',message:'Lỗi xử lý database (23514)',count:1}],failed:[{id:'88',error:'Lỗi xử lý database (23514)'}]}});
+  return route.fulfill({json:{items:[],stats:{readyHighConfidence:2}}});
+ });
+ page.on('dialog',d=>d.accept());
+ await page.goto('/admin/place-imports');
+ await page.getByRole('button',{name:'Duyệt Overture ≥ 80%'}).click();
+ const report=page.getByRole('status',{name:'Kết quả duyệt hàng loạt'});
+ await expect(report).toContainText('Đã chọn 2 · Đã duyệt 0 · Bỏ qua 1 · Lỗi 1');
+ await expect(report).toContainText('Lỗi xử lý database (23514): 1');
+ await report.getByText('Chi tiết lỗi hồ sơ (1)').click();
+ await expect(report).toContainText('#88');
+});

@@ -106,7 +106,9 @@ export const approveHighConfidencePlaceImportsAdmin = asyncHandler(async (req, r
     metadata: {
       threshold: result.threshold,
       approvedCount: result.approvedCount,
-      failedCount: result.failedCount
+      failedCount: result.failedCount,
+      skippedCount: result.skippedCount,
+      duplicateCount: result.duplicateCount
     },
     ...auditContextFromRequest(req)
   });
