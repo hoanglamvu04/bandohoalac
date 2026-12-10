@@ -227,7 +227,7 @@ export default function AdminPlaceImports() {
     if(!canScan||scanBusy||foundationBusy||hasActiveRun)return;
     if(!window.confirm('Nhập danh mục nguồn đã được cấp quyền vào hàng chờ? Không tự công khai.'))return;
     setScanBusy(true);
-    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING'});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
+    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING'});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setQuality('ALL');setQualityZone('ALL');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
     catch(error){showToast(error.message,'error');await loadRuns();}finally{setScanBusy(false);}
   }
 
@@ -237,7 +237,7 @@ export default function AdminPlaceImports() {
     setScanBusy(true);
     try{
       const data=await startAdminOverturePlaceScan({source:'OSM',mode:'STAGING',...(osmProvider==='PRIVATE_COFFEE'?{provider:osmProvider}:{})});
-      prependRun(data);setSource('OSM');setStatus('REVIEW');setPage(0);
+      prependRun(data);setSource('OSM');setStatus('REVIEW');setQuality('ALL');setQualityZone('ALL');setPage(0);
       showToast('Đã bắt đầu quét OSM vào hàng chờ.','success');
     }catch(error){showToast(error.message,'error');await loadRuns();}
     finally{setScanBusy(false);}
