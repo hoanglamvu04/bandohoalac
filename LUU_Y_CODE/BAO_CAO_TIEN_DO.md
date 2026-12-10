@@ -552,3 +552,6 @@
 
 ## 10/12/2026 GMT+7 — P1-311.11 / P1-304.08 / P1-138.39 acceptance follow-up (PR #172)
 - PR #172 opened with first two commits c719468 and 423f90a. Harden mapConfig environment fallback for direct Node/Playwright imports; add isolated PG rollback regression for matching quality counts and review filters; clear quality filters after explicit OSM/licensed-feed scan so new candidates are visible. New head CI pending. No real DB writes, migrations or deployment performed by agent. Existing full-suite 4 failures remain separate.
+
+## 10/12/2026 GMT+7 — P1-304.08b — local natural-language query/anchor hardening
+- Extend explicit proximity category vocabulary (quán cơm, chợ, nhà văn hóa, trà sữa, services etc.), use longest whole phrase to avoid retail/housing substring collisions, parse earliest full proximity phrase. Canonical local anchor aliases exact rather than substring; reject null coordinates and unrelated/bank/cafe/shop results for educational anchors, preserving explicit shop name searches and valid map features. Unit regressions added. First PR head 423f90a FE build/safety/handoff and Security PASS; E2E startup failed Vite env import (fixed at 8432607; current build PASS, backend/E2E pending at observation). New head CI pending; no visibility, data, migration or VPS change. PR #172.

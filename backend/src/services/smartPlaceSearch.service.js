@@ -4,31 +4,32 @@ import { countPlaces, getNearbyPlaces, listPlaces } from './place.service.js';
 import { rankDiscoveryItems } from './smartDiscoveryRanking.service.js';
 
 const CATEGORY_ALIASES = [
-  { slug: 'cafe', aliases: ['cafe', 'coffee', 'ca phe', 'quan ca phe'] },
-  { slug: 'an-uong', aliases: ['nha hang', 'quan an', 'an uong', 'do an', 'mon an'] },
+  { slug: 'cafe', aliases: ['cafe', 'coffee', 'ca phe', 'quan ca phe','tra sua','quan tra sua'] },
+  { slug: 'an-uong', aliases: ['nha hang', 'quan an', 'an uong', 'do an', 'mon an','quan com','com binh dan','quan pho','quan bun','quan banh mi','pho','bun','banh mi'] },
   { slug: 'truong-hoc', aliases: ['truong', 'truong hoc', 'mam non', 'tieu hoc', 'thpt', 'dai hoc', 'hoc vien', 'university', 'college'] },
-  { slug: 'y-te', aliases: ['benh vien', 'phong kham', 'y te', 'bac si', 'nha thuoc'] },
-  { slug: 'sieu-thi', aliases: ['sieu thi', 'cua hang', 'tap hoa', 'shopping'] },
+  { slug: 'y-te', aliases: ['benh vien', 'phong kham', 'y te', 'bac si', 'nha thuoc','tram y te','hieu thuoc','nha khoa'] },
+  { slug: 'sieu-thi', aliases: ['sieu thi', 'cua hang', 'tap hoa', 'shopping','cho','cua hang tien loi','cua hang tap hoa'] },
   { slug: 'ngan-hang-atm', aliases: ['ngan hang', 'atm'] },
+  { slug: 'co-quan', aliases: ['uy ban','ubnd','nha van hoa','buu dien','co quan','cong an'] },
   { slug: 'khu-du-lich', aliases: ['du lich', 'khu du lich', 'di choi', 'tham quan'] },
   { slug: 'homestay', aliases: ['homestay', 'luu tru'] },
   { slug: 'villa', aliases: ['villa', 'biet thu'] },
   { slug: 'giao-thong', aliases: ['ben xe', 'tram xe', 'xe buyt', 'giao thong'] },
   { slug: 'nhien-lieu-sac', aliases: ['tram sac', 'cay xang', 'tram xang', 'nhien lieu'] },
-  { slug: 'the-thao', aliases: ['gym', 'the thao', 'san bong', 'fitness'] },
-  { slug: 'dich-vu', aliases: ['dich vu', 'spa', 'salon', 'sua xe'] },
+  { slug: 'the-thao', aliases: ['gym', 'the thao', 'san bong', 'fitness','san cau long','phong gym'] },
+  { slug: 'dich-vu', aliases: ['dich vu', 'spa', 'salon', 'sua xe','cua hang sua xe','sua xe may','giat la','cat toc','cua hang vat lieu xay dung'] },
   { slug: 'bat-dong-san', aliases: ['bat dong san', 'nha dat', 'dat', 'dat nen', 'du an', 'phong tro', 'nha tro', 'cho thue', 'phong cho thue'] }
 ];
 
 const LANDMARK_ALIASES = [
   {
-    aliases: ['fpt', 'fpt hoa lac', 'dai hoc fpt', 'truong dai hoc fpt', 'fpt university'],
+    aliases: ['fpt', 'fpt hoa lac', 'dai hoc fpt', 'truong dai hoc fpt', 'fpt university','dai hoc fpt hoa lac','truong dai hoc fpt hoa lac'],
     queries: ['Trường Đại học FPT', 'Đại học FPT', 'FPT University', 'FPT'],
     preferredCategory: 'truong-hoc',
     preferredNameTerms: ['dai hoc fpt', 'fpt university']
   },
   {
-    aliases: ['dhqg', 'dhqg ha noi', 'dai hoc quoc gia', 'dai hoc quoc gia ha noi', 'vnu'],
+    aliases: ['dhqg', 'dhqg ha noi', 'dai hoc quoc gia', 'dai hoc quoc gia ha noi', 'vnu','dhqg hoa lac','vnu hoa lac','dai hoc quoc gia ha noi tai hoa lac'],
     queries: ['Đại học Quốc gia Hà Nội', 'ĐHQG Hà Nội', 'VNU'],
     preferredCategory: 'truong-hoc',
     preferredNameTerms: ['dai hoc quoc gia', 'dhqg', 'vnu']
@@ -41,16 +42,7 @@ const LANDMARK_ALIASES = [
   }
 ];
 
-const PROXIMITY_PATTERNS = [
-  /\s+gần\s+/i,
-  /\s+quanh\s+/i,
-  /\s+xung quanh\s+/i,
-  /\s+ở\s+/i,
-  /\s+tại\s+/i,
-  /\s+gan\s+/i,
-  /\s+o\s+/i,
-  /\s+tai\s+/i
-];
+const PROXIMITY_PATTERN = /\s+(?:xung\s+quanh|gần|gan|quanh|ở|o|tại|tai)\s+/i;
 
 const MAP_SEARCH_LAYERS = ['ROAD', 'LANDMARK'];
 const NEARBY_RADII = [2500, 5000, 12000];
@@ -66,29 +58,22 @@ export function foldSearchText(value) {
     .trim();
 }
 
-function inferCategory(query) {
-  const haystack = foldSearchText(query);
-  for (const item of CATEGORY_ALIASES) {
-    if (item.aliases.some((alias) => haystack.includes(alias))) return item.slug;
+export function inferCategory(query) {
+  const haystack = ' '+foldSearchText(query).replace(/-/g,' ')+' ';
+  // Longest whole phrase wins: e.g. "cho thue" is housing, not a market;
+  // "cua hang sua xe" is a service, not generic retail.
+  let best=null;
+  for(const item of CATEGORY_ALIASES)for(const alias of item.aliases){
+    if(haystack.includes(' '+alias+' ')&&(!best||alias.length>best.length))best={slug:item.slug,length:alias.length};
   }
-  return null;
+  return best?.slug||null;
 }
 
-function splitProximityQuery(query) {
-  const text = String(query || '').trim();
-  if (!text) return null;
-
-  for (const pattern of PROXIMITY_PATTERNS) {
-    const match = text.match(pattern);
-    if (!match || match.index === undefined) continue;
-
-    const left = text.slice(0, match.index).trim();
-    const right = text.slice(match.index + match[0].length).trim();
-    if (!left || !right) continue;
-    return { intent: left, anchor: right };
-  }
-
-  return null;
+export function splitProximityQuery(query) {
+  const text=String(query||'').trim(),match=text.match(PROXIMITY_PATTERN);
+  if(!match||match.index===undefined)return null;
+  const left=text.slice(0,match.index).trim(),right=text.slice(match.index+match[0].length).trim();
+  return left&&right?{intent:left,anchor:right}:null;
 }
 
 function normalizeLimit(value, fallback = 50) {
@@ -98,7 +83,7 @@ function normalizeLimit(value, fallback = 50) {
 function landmarkDefinition(anchorQuery) {
   const folded = foldSearchText(anchorQuery);
   return LANDMARK_ALIASES.find((item) =>
-    item.aliases.some((alias) => folded === alias || folded.includes(alias))
+    item.aliases.some((alias) => folded === alias)
   ) || null;
 }
 
@@ -153,8 +138,19 @@ function anchorScore(item, candidate) {
 }
 
 export function selectBestAnchorMatch(items, candidate) {
+  const needle=foldSearchText(candidate?.query);
+  if(!needle||needle.length<2)return null;
   return (Array.isArray(items) ? items : [])
-    .filter((item) => Number.isFinite(Number(item?.lat)) && Number.isFinite(Number(item?.lng)))
+    .filter(item=>{
+      const name=foldSearchText(item?.name),coords=[item?.lat,item?.lng];
+      if(!name||coords.some(v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))))return false;
+      const mapFeature=item.resultType==='road'||item.resultType==='landmark';
+      // An educational alias must not resolve to an unrelated shop/cafe/bank.
+      if(candidate.preferredCategory&&!mapFeature&&item.categorySlug!==candidate.preferredCategory)return false;
+      const phrase=' '+name+' ',terms=candidate.preferredNameTerms||[];
+      if(terms.length)return name===needle||terms.some(term=>phrase.includes(' '+term+' '));
+      return name===needle||phrase.includes(' '+needle+' ')||(' '+needle+' ').includes(' '+name+' ');
+    })
     .map((item) => ({ item, score: anchorScore(item, candidate) }))
     .sort((a, b) => b.score - a.score)[0]?.item || null;
 }
