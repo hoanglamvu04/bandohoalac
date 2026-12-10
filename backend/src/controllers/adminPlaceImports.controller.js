@@ -27,6 +27,8 @@ export const listPlaceImportsAdmin = asyncHandler(async (req, res) => {
       source: req.query.source || 'OVERTURE',
       status: req.query.status || 'ALL',
       minConfidence: req.query.minConfidence,
+      quality: req.query.quality || 'ALL',
+      zoneId: req.query.zoneId || 'ALL',
       limit: req.query.limit,
       offset: req.query.offset
     }),

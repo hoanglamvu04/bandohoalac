@@ -148,3 +148,25 @@ test('Admin explicitly selects alternate OSM provider, never automatically chang
  await page.getByRole('button',{name:'Quét OSM',exact:true}).click();
  await expect.poll(()=>scan).toEqual({source:'OSM',mode:'STAGING',provider:'PRIVATE_COFFEE'});
 });
+
+
+test('coverage quality cell opens the matching pending review filters',async({page})=>{
+ let filters;
+ const quality={pendingMissingAddress:3,pendingMissingCategory:1,pendingStale:2,pendingClosed:0,publishedMissingAddress:1,publishedMissingHours:4};
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url());
+  if(url.pathname==='/api/auth/refresh')return route.fulfill({json:{token:'qa-admin',user:{id:22,name:'Admin QA',role:'ADMIN',security:{adminTwoFactorSetupRequired:false}}}});
+  if(url.pathname==='/api/admin/place-imports/coverage')return route.fulfill({json:{generatedAt:'2026-12-10T00:00:00Z',totals:{published:5,pending:7,duplicates:0},zones:[{id:'hoa-lac',name:'Hòa Lạc',published:5,pending:7,duplicates:0,zeroPriorityCategories:[],quality}],quality,qualityBySource:{OSM:quality},qualityNote:'Không phải tổng hồ sơ',warning:'Vùng phục vụ'}});
+  if(url.pathname==='/api/admin/place-imports')filters=Object.fromEntries(url.searchParams);
+  return route.fulfill({json:{items:[],stats:{readyHighConfidence:0}}});
+ });
+ await page.goto('/admin/place-imports');
+ await page.getByRole('button',{name:'Kiểm toán 9 vùng'}).click();
+ await expect(page.locator('.admin-poi-quality')).toContainText('4 thiếu giờ mở cửa');
+ await page.locator('.admin-poi-quality tbody tr').filter({hasText:'Hòa Lạc'}).getByRole('button',{name:'3',exact:true}).click();
+ await expect(page.getByLabel('Chất lượng hồ sơ')).toHaveValue('MISSING_ADDRESS');
+ await expect(page.getByLabel('Vùng kiểm toán')).toHaveValue('hoa-lac');
+ await expect.poll(()=>filters?.quality).toBe('MISSING_ADDRESS');
+ await expect.poll(()=>filters?.zoneId).toBe('hoa-lac');
+ await expect.poll(()=>filters?.source).toBe('ALL');
+});

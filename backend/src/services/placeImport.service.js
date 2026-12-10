@@ -7,11 +7,12 @@ import { AppError } from '../utils/AppError.js';
 import { generateUniqueSlug, invalidatePlaceBoundsCache } from './place.service.js';
 import { normalizeOsmElement, OSM_MAX_ELEMENTS } from './osmPoi.service.js';
 import { MAX_FEED_ROWS } from './licensedPoiFeed.service.js';
+import {poiQualityFilter} from './poiQualityRules.js';
 
 const SOURCE_OVERTURE = 'OVERTURE';
 // Shared list/count/bulk coverage. Overlapping product circles are not a
 // valid MultiPolygon union; use geography distance as in JS coverage.
-const IMPORT_ZONES_JSON=JSON.stringify(SERVICE_AREA_ZONES.map(z=>({lng:z.center[0],lat:z.center[1],radius:z.radiusMeters})));
+const IMPORT_ZONES_JSON=JSON.stringify(SERVICE_AREA_ZONES.map(z=>({id:z.id,lng:z.center[0],lat:z.center[1],radius:z.radiusMeters})));
 const IMPORT_COVERAGE_SQL=`EXISTS (
  SELECT 1 FROM jsonb_to_recordset($1::jsonb) AS z(lng float8,lat float8,radius float8)
  WHERE ST_DWithin(ip.location::geography,
@@ -611,14 +612,26 @@ export async function listImportedPlaces({
   source = 'OVERTURE',
   status = 'ALL',
   minConfidence,
+  quality = 'ALL',
+  zoneId = 'ALL',
   limit = 100,
   offset = 0
-} = {}) {
+} = {},client=pool) {
   const conditions = [
     "ip.source IN ('OVERTURE','OSM','LICENSED_FEED')",
     IMPORT_COVERAGE_SQL
   ];
   const params = [IMPORT_ZONES_JSON];
+  const issueFilter=poiQualityFilter(quality);
+  if(issueFilter)conditions.push(issueFilter);
+  if(zoneId!=='ALL'){
+    if(typeof zoneId!=='string'||!SERVICE_AREA_ZONES.some(z=>z.id===zoneId))throw new AppError('Vùng phục vụ không hợp lệ.',400);
+    params.push(zoneId);
+    // Use the same nearest overlapping product-zone assignment as audit.
+    conditions.push(`(SELECT z.id FROM jsonb_to_recordset($1::jsonb) AS z(id text,lng float8,lat float8,radius float8)
+      WHERE ST_DWithin(ip.location::geography,ST_SetSRID(ST_MakePoint(z.lng,z.lat),4326)::geography,z.radius,false)
+      ORDER BY ST_Distance(ip.location::geography,ST_SetSRID(ST_MakePoint(z.lng,z.lat),4326)::geography,false),z.id LIMIT 1) = $`+params.length);
+  }
   if(validateImportSource(source)!=='ALL'){
     params.push(source);
     conditions.push('ip.source = $'+params.length);
@@ -650,7 +663,7 @@ export async function listImportedPlaces({
   params.push(Math.max(Number(offset) || 0, 0));
   const offsetRef = '$' + params.length;
 
-  const { rows } = await pool.query(
+  const { rows } = await client.query(
     `SELECT
        ip.*,
        ST_X(ip.location) AS lng,

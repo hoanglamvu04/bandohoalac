@@ -71,6 +71,8 @@ export default function AdminPlaceImports() {
   const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState('NEW');
   const [source, setSource] = useState('OVERTURE');
+  const [quality,setQuality]=useState('ALL');
+  const [qualityZone,setQualityZone]=useState('ALL');
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [coverage, setCoverage] = useState(null);
@@ -97,7 +99,7 @@ export default function AdminPlaceImports() {
     const sequence = ++loadSequence.current;
     setLoading(true);
     return getAdminPlaceImports({
-      status, source,
+      status, source,quality,zoneId:qualityZone,
       q: query.trim() || undefined,
       limit: PAGE_SIZE + 1, offset: page * PAGE_SIZE
     })
@@ -151,13 +153,13 @@ export default function AdminPlaceImports() {
     }, 2500);
 
     return () => window.clearInterval(timer);
-  }, [hasActiveRun, source, status, query, page]);
+  }, [hasActiveRun, source, status, query, page,quality,qualityZone]);
 
   useEffect(() => {
     setItems([]);setHasMore(false);setLoading(true);
     const timer = window.setTimeout(load, query.trim() ? 250 : 0);
     return () => {window.clearTimeout(timer);loadSequence.current++;};
-  }, [status, query, source, page]);
+  }, [status, query, source, page,quality,qualityZone]);
 
   async function remap(item, mappedCategorySlug) {
     setBusyId(item.id);
@@ -206,6 +208,11 @@ export default function AdminPlaceImports() {
       data.run,
       ...current.filter((item) => item.id !== data.run.id)
     ].slice(0, 8));
+  }
+
+  function filterQuality(issue,zone='ALL'){
+    setSource('ALL');setStatus('ALL');setQuery('');setQuality(issue);setQualityZone(zone);setPage(0);
+    document.getElementById('poi-review-queue')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
 
   async function loadCoverage() {
@@ -400,6 +407,14 @@ export default function AdminPlaceImports() {
           <div className="admin-poi-table-wrap"><table className="admin-poi-table"><thead><tr><th>Vùng</th><th>Công khai</th><th>Chờ duyệt</th><th>Trùng</th><th>Nhóm chưa có POI</th></tr></thead>
             <tbody>{coverage.zones.map(zone=><tr key={zone.id}><th scope="row">{zone.name}</th><td>{zone.published}</td><td>{zone.pending}</td><td>{zone.duplicates}</td><td>{zone.zeroPriorityCategories.map(slug=>categoryMap.get(slug)||slug).join(', ')||'—'}</td></tr>)}</tbody>
           </table></div>
+          {coverage.quality&&<div className="admin-poi-quality">
+            <b>Chất lượng dữ liệu & hàng chờ xử lý</b>
+            <div className="admin-poi-quality-cards">{[['MISSING_ADDRESS','Thiếu địa chỉ','pendingMissingAddress'],['MISSING_CATEGORY','Thiếu danh mục','pendingMissingCategory'],['STALE','Chưa thấy lại ≥ 90 ngày','pendingStale'],['CLOSED','Nguồn báo đóng cửa','pendingClosed']].map(([issue,label,key])=><button type="button" className="secondary-action" key={issue} onClick={()=>filterQuality(issue)}><small>{label}</small><strong>{coverage.quality[key].toLocaleString('vi-VN')}</strong><span>Xem hàng chờ</span></button>)}</div>
+            <p>Công khai: {coverage.quality.publishedMissingAddress.toLocaleString('vi-VN')} thiếu địa chỉ · {coverage.quality.publishedMissingHours.toLocaleString('vi-VN')} thiếu giờ mở cửa</p>
+            <div className="admin-poi-table-wrap"><table className="admin-poi-table"><thead><tr><th>Vùng</th><th>Thiếu địa chỉ</th><th>Thiếu danh mục</th><th>Cũ ≥ 90 ngày</th><th>Nguồn báo đóng</th></tr></thead><tbody>{coverage.zones.map(zone=><tr key={zone.id}><th scope="row">{zone.name}</th>{[['MISSING_ADDRESS','pendingMissingAddress'],['MISSING_CATEGORY','pendingMissingCategory'],['STALE','pendingStale'],['CLOSED','pendingClosed']].map(([issue,key])=><td key={issue}><button type="button" className="admin-poi-quality-link" disabled={!zone.quality?.[key]} onClick={()=>filterQuality(issue,zone.id)}>{zone.quality?.[key]||0}</button></td>)}</tr>)}</tbody></table></div>
+            <details><summary>Chất lượng theo nguồn</summary><div className="admin-poi-table-wrap"><table className="admin-poi-table"><thead><tr><th>Nguồn</th><th>Thiếu địa chỉ (chờ)</th><th>Thiếu danh mục (chờ)</th><th>Cũ (chờ)</th><th>Thiếu giờ mở cửa (công khai)</th></tr></thead><tbody>{Object.entries(coverage.qualityBySource||{}).map(([key,value])=><tr key={key}><th>{key}</th><td>{value.pendingMissingAddress}</td><td>{value.pendingMissingCategory}</td><td>{value.pendingStale}</td><td>{value.publishedMissingHours}</td></tr>)}</tbody></table></div></details>
+            <small>{coverage.qualityNote}</small>
+          </div>}
           <small>{coverage.warning} · {formatRunTime(coverage.generatedAt)}</small>
         </>}
       </section>}
@@ -497,7 +512,7 @@ export default function AdminPlaceImports() {
         </div>
       </section>
 
-      <section className="admin-import-panel">
+      <section className="admin-import-panel" id="poi-review-queue">
         <div className="admin-import-toolbar">
           <div className="admin-import-search">
             <Search size={17} />
@@ -511,6 +526,11 @@ export default function AdminPlaceImports() {
           <label className="admin-poi-source">Nguồn dữ liệu <select aria-label="Nguồn dữ liệu" value={source} onChange={event=>{const next=event.target.value;setSource(next);setStatus(next==='OSM'||next==='LICENSED_FEED'?'REVIEW':next==='OVERTURE'?'NEW':'ALL');setPage(0);}}>
             <option value="ALL">Tất cả nguồn</option><option value="OVERTURE">Overture</option><option value="OSM">OpenStreetMap</option><option value="LICENSED_FEED">Danh mục được cấp quyền</option>
           </select></label>
+          <label className="admin-poi-source">Chất lượng <select aria-label="Chất lượng hồ sơ" value={quality} onChange={e=>{setQuality(e.target.value);if(e.target.value!=='ALL')setStatus('ALL');setPage(0);}}>
+            <option value="ALL">Tất cả</option><option value="MISSING_ADDRESS">Thiếu địa chỉ</option><option value="MISSING_CATEGORY">Thiếu danh mục</option><option value="STALE">Chưa thấy lại ≥ 90 ngày</option><option value="CLOSED">Nguồn báo đóng cửa</option>
+          </select></label>
+          {coverage&&<label className="admin-poi-source">Vùng <select aria-label="Vùng kiểm toán" value={qualityZone} onChange={e=>{setQualityZone(e.target.value);setPage(0);}}><option value="ALL">Tất cả vùng</option>{coverage.zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label>}
+          {(quality!=='ALL'||qualityZone!=='ALL')&&<button type="button" className="secondary-action" onClick={()=>{setQuality('ALL');setQualityZone('ALL');setPage(0);}}>Xóa lọc chất lượng/vùng</button>}
           <div className="admin-import-tabs">
             {STATUSES.map((value) => (
               <button
