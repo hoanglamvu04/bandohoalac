@@ -35,7 +35,12 @@ test('PG quality counts and filtered queue agree for overlapping issues, zone an
   const stale=await insert('stale',{old:true}),missing=await insert('missing',{category:null,address:'QA address',operating:'temporarily_closed',status:'REVIEW'});
   await insert('rejected',{old:true,category:null,status:'REJECTED'});
   await insert('complete',{address:'QA address'});
+  const {rows:[publicPlace]}=await db.query("INSERT INTO places(name,slug,category_id,location,status,source) SELECT $1,$2,id,ST_SetSRID(ST_MakePoint($3,$4),4326),'PUBLISHED','ADMIN' FROM categories WHERE slug='an-uong' RETURNING id",['QA '+token,'qa-'+token,lng,lat]);
+  assert.ok(publicPlace.id);
   const after=await getPoiCoverageAudit(db);
+  assert.equal(after.quality.publishedMissingPhoto-before.quality.publishedMissingPhoto,1);
+  assert.equal(after.quality.publishedNeedsVerification-before.quality.publishedNeedsVerification,1);
+  assert.equal(after.quality.publishedEssentialsComplete-before.quality.publishedEssentialsComplete,0);
   assert.equal(after.quality.pendingMissingAddress-before.quality.pendingMissingAddress,1);
   assert.equal(after.quality.pendingMissingCategory-before.quality.pendingMissingCategory,1);
   assert.equal(after.quality.pendingStale-before.quality.pendingStale,1);

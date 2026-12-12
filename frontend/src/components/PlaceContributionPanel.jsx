@@ -303,6 +303,7 @@ export default function PlaceContributionPanel({ place }) {
               <label className="place-contribution-single">
                 Nội dung báo cáo
                 <textarea
+                  aria-label="Nội dung báo cáo"
                   rows="3"
                   value={form.reason}
                   onChange={(e) => field('reason', e.target.value)}

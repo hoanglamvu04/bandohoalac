@@ -3,7 +3,7 @@ import { SUBTYPES,FURNISHINGS,DIRECTIONS,LEGAL_CLAIMS,AMENITIES } from '../lib/p
 export default function PropertyDetailsFields({form,onChange,roomInPrimaryType=false}){
  const d=form.details||{},land=form.propertyType==='LAND';
  const set=(key,value)=>onChange('details',{...d,[key]:value});
- const select=(key,label,options)=><label key={key}>{label}<select value={options.some(x=>x[0]===d[key])?d[key]:''} onChange={e=>set(key,e.target.value)}>
+ const select=(key,label,options)=><label key={key}>{label}<select aria-label={label} value={options.some(x=>x[0]===d[key])?d[key]:''} onChange={e=>set(key,e.target.value)}>
   <option value="">Chưa cập nhật</option>{options.map(([value,name])=><option key={value} value={value}>{name}</option>)}</select></label>;
  const num=(key,label,min,max,step='1')=><label key={key}>{label}<input type="number" min={min} max={max} step={step} value={d[key]??''} onChange={e=>set(key,e.target.value)}/></label>;
  return <>

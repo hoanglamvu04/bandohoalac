@@ -7,16 +7,16 @@ import {resolveIntegrationSecret} from './integrationSecrets.service.js';
 // Only fixed, non-housing public-business terms, no personal search strings.
 export const DISCOVERY_CATEGORIES=Object.freeze([
  ['sieu-thi','Chợ, siêu thị, cửa hàng',['chợ','siêu thị','cửa hàng tạp hóa','cửa hàng tiện lợi']],
- ['an-uong','Ăn uống',['quán ăn','nhà hàng','quán cơm']],
- ['cafe','Cà phê',['quán cà phê','trà sữa']],
+ ['an-uong','Ăn uống',['quán ăn','nhà hàng','quán cơm','quán phở','quán bún','quán lẩu','quán nướng','quán ăn vặt','quán bánh mì']],
+ ['cafe','Cà phê',['quán cà phê','trà sữa','cafe học bài','cafe sân vườn']],
  ['truong-hoc','Giáo dục',['trường học','trung tâm ngoại ngữ']],
  ['y-te','Y tế',['nhà thuốc','phòng khám','trạm y tế']],
  ['co-quan','Cơ quan, công cộng',['ủy ban','nhà văn hóa','bưu điện']],
  ['ngan-hang-atm','Ngân hàng',['ngân hàng','ATM']],
  ['nhien-lieu-sac','Nhiên liệu',['cây xăng','trạm sạc xe điện']],
  ['giao-thong','Giao thông',['điểm dừng xe buýt','bãi đỗ xe']],
- ['dich-vu','Dịch vụ',['sửa xe','salon tóc','giặt là','cửa hàng vật liệu xây dựng']],
- ['the-thao','Thể thao',['sân bóng','phòng gym','sân cầu lông']],
+ ['dich-vu','Dịch vụ',['sửa xe','salon tóc','giặt là','cửa hàng vật liệu xây dựng','photocopy','cắt tóc']],
+ ['the-thao','Thể thao',['sân bóng','phòng gym','sân cầu lông','sân pickleball']],
  ['check-in','Địa danh',['di tích','công viên']],
  ['trai-nghiem','Trải nghiệm',['bảo tàng','khu cắm trại']],
  ['khu-du-lich','Du lịch',['khu du lịch']]

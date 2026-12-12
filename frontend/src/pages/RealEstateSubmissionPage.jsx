@@ -208,6 +208,7 @@ export default function RealEstateSubmissionPage() {
       .filter(item => item.kind === 'file').map(item => item.getAsFile()).filter(Boolean);
     if (!images.length) return;
     event.preventDefault();
+    event.stopPropagation();
     addPhotos(images);
   }
 
@@ -542,7 +543,8 @@ export default function RealEstateSubmissionPage() {
                     onDragLeave={(event) => {
                       if (!event.relatedTarget || !event.currentTarget.contains(event.relatedTarget)) setPhotoDragging(false);
                     }}
-                    onDrop={dropPhotos}>
+                    onPaste={pastePhotos}
+                     onDrop={dropPhotos}>
                     <ImagePlus size={30} aria-hidden="true" />
                     <strong>Kéo thả ảnh vào đây</strong>
                     <span>Hoặc dán ảnh bằng <kbd>Ctrl + V</kbd> / <kbd>⌘ + V</kbd></span>

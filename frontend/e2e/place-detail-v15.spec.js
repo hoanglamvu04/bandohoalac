@@ -187,7 +187,7 @@ test('SEO document on direct URL and reload mounts the same detail and fullscree
  await page.route('**/dia-diem/detail-v15',route=>{
    if(!route.request().isNavigationRequest())return route.continue();
    documentLoads++;
-   return route.fulfill({contentType:'text/html; charset=utf-8',body:renderPlaceSeoPage(place,{appEntry:entry})});
+   return route.fulfill({contentType:'text/html; charset=utf-8',headers:{'Cache-Control':'no-store'},body:renderPlaceSeoPage(place,{appEntry:entry})});
  });
  await page.goto('/dia-diem/detail-v15');
  const detail=page.locator('.place-v2-refresh');
