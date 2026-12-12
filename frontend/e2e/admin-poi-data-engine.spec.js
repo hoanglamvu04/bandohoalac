@@ -170,3 +170,42 @@ test('coverage quality cell opens the matching pending review filters',async({pa
  await expect.poll(()=>filters?.zoneId).toBe('hoa-lac');
  await expect.poll(()=>filters?.source).toBe('ALL');
 });
+
+
+test('Admin registers paused authorized website, enables it, scans one source and sees skipped counts',async({page})=>{
+ const id='admin-'+'b'.repeat(32);
+ let sources=[],scan=null,payload=null;
+ const response=()=>({allowedHosts:['example.org'],operatorSources:[],sources,configured:sources.some(s=>s.active),scheduleEnabled:false,maxRegistered:10,maxActive:5,maxPages:10});
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),method=route.request().method();
+  if(url.pathname==='/api/auth/refresh')return route.fulfill({json:{token:'qa-admin',user:{id:22,name:'Admin QA',role:'ADMIN',security:{adminTwoFactorSetupRequired:false}}}});
+  if(url.pathname==='/api/admin/place-imports/sources'){
+   if(method==='POST'){payload=route.request().postDataJSON();sources=[{id,name:payload.name,permissionRef:payload.permissionRef,pages:payload.pages,host:'example.org',hostAllowed:true,enabled:false,active:false,pageCount:1}];}
+   return route.fulfill({json:response()});
+  }
+  if(url.pathname==='/api/admin/place-imports/sources/'+id+'/status'){
+   const {enabled}=route.request().postDataJSON();sources=sources.map(s=>({...s,enabled,active:enabled}));return route.fulfill({json:response()});
+  }
+  if(url.pathname==='/api/admin/place-imports/scan'){
+   scan=route.request().postDataJSON();return route.fulfill({status:202,json:{run:{id:'99',source:'LICENSED_FEED',feedScope:id,status:'QUEUED'}}});
+  }
+  if(url.pathname==='/api/admin/place-imports/runs')return route.fulfill({json:{items:scan?[{id:'99',source:'LICENSED_FEED',status:'SUCCESS',feedScope:id,received:3,skipped:2,review:1,feedDiagnostics:{missingCoordinates:1,outsideCoverage:1}}]:[]}});
+  return route.fulfill({json:{items:[],stats:{readyHighConfidence:0}}});
+ });
+ page.on('dialog',d=>d.accept());
+ await page.goto('/admin/place-imports');
+ const panel=page.getByTestId('poi-source-registry');
+ await panel.getByRole('button',{name:'Mở quản lý nguồn'}).click();
+ await panel.getByLabel('Tên nguồn',{exact:true}).fill('QA danh mục');
+ await panel.getByLabel('Mã hồ sơ cấp quyền').fill('QA-123');
+ await panel.getByLabel('Trang HTTPS được cấp quyền').fill('https://example.org/shop');
+ await expect(panel.getByRole('button',{name:'Đăng ký nguồn (tạm dừng)'})).toBeDisabled();
+ for(const label of ['Đã có quyền thu thập các trang này','Đã có quyền lưu dữ liệu vào hàng chờ','Đã kiểm tra robots.txt và điều khoản'])await panel.getByLabel(label).check();
+ await panel.getByRole('button',{name:'Đăng ký nguồn (tạm dừng)'}).click();
+ await expect(panel.getByRole('button',{name:'Quét nguồn này'})).toBeDisabled();
+ expect(payload.pages).toEqual(['https://example.org/shop']);
+ await panel.getByRole('button',{name:'Bật nguồn'}).click();
+ await panel.getByRole('button',{name:'Quét nguồn này'}).click();
+ await expect.poll(()=>scan).toEqual({source:'LICENSED_FEED',mode:'STAGING',sourceId:id});
+ await expect(page.locator('.admin-poi-feed-diagnostics')).toContainText('Thiếu tọa độ: 1',{timeout:15000});
+});

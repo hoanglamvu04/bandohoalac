@@ -136,6 +136,10 @@ import {
   getPoiCoverageAdmin,
   getPoiDiscoveryAdmin,
   getPoiCandidateReviewAdmin,
+  getPoiSourcesAdmin,
+  createPoiSourceAdmin,
+  setPoiSourceStatusAdmin,
+  removePoiSourceAdmin,
   searchPoiDiscoveryAdmin,
   listPlaceImportRunsAdmin,
   listPlaceImportsAdmin,
@@ -232,6 +236,11 @@ router.get('/place-imports/coverage', adminOnly, getPoiCoverageAdmin);
 // Fixed global limiter bounds provider spend within this process; use a
 // provider-side quota as the cross-process hard spending limit.
 const poiDiscoveryLimiter=rateLimit({windowMs:60000,limit:4,standardHeaders:true,legacyHeaders:false,keyGenerator:()=> 'poi-discovery-global'});
+const poiSourceWriteLimiter=rateLimit({windowMs:60000,limit:10,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'poi-source-'+req.user.id});
+router.get('/place-imports/sources',adminOnly,getPoiSourcesAdmin);
+router.post('/place-imports/sources',adminOnly,poiSourceWriteLimiter,createPoiSourceAdmin);
+router.patch('/place-imports/sources/:id/status',adminOnly,poiSourceWriteLimiter,setPoiSourceStatusAdmin);
+router.delete('/place-imports/sources/:id',adminOnly,poiSourceWriteLimiter,removePoiSourceAdmin);
 router.get('/place-imports/discovery',adminOnly,getPoiDiscoveryAdmin);
 router.post('/place-imports/discovery/search',adminOnly,poiDiscoveryLimiter,searchPoiDiscoveryAdmin);
 const poiCandidateReviewLimiter=rateLimit({windowMs:60000,limit:20,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'poi-review-'+req.user.id});

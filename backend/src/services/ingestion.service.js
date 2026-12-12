@@ -1,7 +1,7 @@
 import { pool } from '../database/pool.js';
 import { AppError } from '../utils/AppError.js';
 import { startOverturePlaceScan, startOsmPlaceScan, startLicensedPoiFeedScan, listPlaceImportRuns } from './placeImportRun.service.js';
-import { licensedPoiFeedStatus } from './licensedPoiFeed.service.js';
+import { getEffectivePoiFeedStatus } from './poiSourceRegistry.service.js';
 import { approveHighConfidenceImportedPlaces } from './placeImport.service.js';
 import { approvePhotoCandidate, startPhotoScan } from './photoScanner.service.js';
 
@@ -427,7 +427,7 @@ export async function listIngestionSources() {
 export async function updateIngestionSource(sourceKey, fields = {}, updatedBy = null) {
   const current = await getSourceByKey(sourceKey);
   if(['OSM_PLACES','LICENSED_POI_FEEDS'].includes(current.source_key)){
-    if(current.source_key==='LICENSED_POI_FEEDS'&&fields.enabled===true&&!licensedPoiFeedStatus().configured)throw new AppError('Chưa cấu hình nguồn POI được cấp quyền.',400);
+    if(current.source_key==='LICENSED_POI_FEEDS'&&fields.enabled===true&&!(await getEffectivePoiFeedStatus()).configured)throw new AppError('Chưa cấu hình nguồn POI được cấp quyền.',400);
     if(fields.autoPublishThreshold!==undefined&&fields.autoPublishThreshold!==null)throw new AppError('This staging source never auto-publishes.',400);
     if(fields.confidenceFloor!==undefined&&fields.confidenceFloor!==null)throw new AppError('This staging source has no numerical confidence.',400);
     if(fields.scheduleMinutes!==undefined&&(!Number.isInteger(fields.scheduleMinutes)||fields.scheduleMinutes<1440))throw new AppError('Staging source schedule must be at least one day.',400);
@@ -460,7 +460,7 @@ export async function updateIngestionSource(sourceKey, fields = {}, updatedBy = 
          schedule_minutes = $3,
          confidence_floor = $4,
          auto_publish_threshold = $5,
-         config = $6,
+         config = CASE WHEN $9::boolean THEN $6::jsonb ELSE config END,
          next_run_at = $7,
          updated_by = $8,
          updated_at = NOW()
@@ -474,7 +474,8 @@ export async function updateIngestionSource(sourceKey, fields = {}, updatedBy = 
       autoPublishThreshold,
       JSON.stringify(nextConfig),
       nextRunAt,
-      updatedBy || null
+      updatedBy || null,
+      fields.config !== undefined
     ]
   );
 

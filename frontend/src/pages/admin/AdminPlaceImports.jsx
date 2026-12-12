@@ -26,6 +26,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import '../../admin-place-imports.css';
 import PoiDiscoveryPanel from './PoiDiscoveryPanel.jsx';
+import PoiSourceRegistry from './PoiSourceRegistry.jsx';
 import PoiCandidateReview from './PoiCandidateReview.jsx';
 
 const STATUSES = ['ALL', 'NEW', 'REVIEW', 'DUPLICATE', 'APPROVED', 'REJECTED'];
@@ -223,11 +224,11 @@ export default function AdminPlaceImports() {
     finally{setCoverageBusy(false);}
   }
 
-  async function startLicensedFeedScan() {
+  async function startLicensedFeedScan(sourceId=null) {
     if(!canScan||scanBusy||foundationBusy||hasActiveRun)return;
     if(!window.confirm('Nhập danh mục nguồn đã được cấp quyền vào hàng chờ? Không tự công khai.'))return;
     setScanBusy(true);
-    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING'});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setQuality('ALL');setQualityZone('ALL');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
+    try{const data=await startAdminOverturePlaceScan({source:'LICENSED_FEED',mode:'STAGING',...(sourceId?{sourceId}:{})});prependRun(data);setSource('LICENSED_FEED');setStatus('REVIEW');setQuality('ALL');setQualityZone('ALL');setPage(0);showToast('Đã bắt đầu nhập danh mục nguồn.','success');}
     catch(error){showToast(error.message,'error');await loadRuns();}finally{setScanBusy(false);}
   }
 
@@ -422,8 +423,9 @@ export default function AdminPlaceImports() {
       {canScan && <section className="admin-import-runbook admin-import-scan-card">
         <Database size={22}/>
         <div><b>Nhập danh mục địa điểm được cấp quyền</b><span>Tự đọc danh mục JSON hoặc trang web HTTPS đã được đăng ký và cấp quyền: tên, địa chỉ, nhóm cửa hàng, tọa độ được nguồn cung cấp. Không lấy số liên hệ hoặc tự xuất bản.</span><small>Có thể bật lịch chạy tại Trung tâm Auto Ingestion sau khi cấu hình nguồn.</small></div>
-        <button type="button" className="admin-import-scan-button" disabled={scanBusy||foundationBusy||hasActiveRun} onClick={startLicensedFeedScan}><RefreshCw size={17}/>Nhập danh mục nguồn</button>
+        <button type="button" className="admin-import-scan-button" disabled={scanBusy||foundationBusy||hasActiveRun} onClick={()=>startLicensedFeedScan()}><RefreshCw size={17}/>Nhập danh mục nguồn</button>
       </section>}
+      {canScan && <PoiSourceRegistry onScan={startLicensedFeedScan} scanBusy={scanBusy||foundationBusy||hasActiveRun}/>}
       {canScan && <PoiDiscoveryPanel />}
 
       <section className="admin-import-runbook admin-import-scan-card foundation-scan-card">
@@ -465,7 +467,7 @@ export default function AdminPlaceImports() {
         <div className="admin-import-history-head">
           <div>
             <b>Lịch sử quét</b>
-            <span>Theo dõi các lần quét Overture và OpenStreetMap gần nhất.</span>
+            <span>Theo dõi các lần quét Overture, OpenStreetMap và nguồn website được cấp quyền.</span>
           </div>
           {hasActiveRun && <small className="running">TỰ ĐỘNG CẬP NHẬT</small>}
         </div>
@@ -483,6 +485,7 @@ export default function AdminPlaceImports() {
                     <small>
                       #{run.id} · {run.source}{run.source==='OSM'?' / '+(run.provider==='PRIVATE_COFFEE'?'Private.coffee':'FOSSGIS'):''} · {formatRunTime(run.createdAt)}
                       {run.scanMode === 'FOUNDATION' ? ' · POI nền' : ''}
+                      {run.source==='LICENSED_FEED'?' · '+(run.feedScope==='ALL'?'Tất cả nguồn':run.feedScope||'Tất cả nguồn'):''}
                     </small>
                   </span>
                 </div>
@@ -505,6 +508,7 @@ export default function AdminPlaceImports() {
                             : run.source==='LICENSED_FEED'?'Đã đưa vào hàng chờ nguồn được cấp quyền':run.source==='OSM'?'Đã đưa vào hàng chờ ODbL, không có confidence số':'Hoàn tất với confidence ≥ ' + percent(run.minConfidence)}
                         </span>
                       : <span>Đang xử lý dữ liệu nền…</span>}
+                  {run.feedDiagnostics&&<div className="admin-poi-feed-diagnostics"><b>Không nhập: {run.skipped||0}</b>{[['missingCoordinates','Thiếu tọa độ'],['outsideCoverage','Ngoài vùng'],['unsupportedCategory','Không hỗ trợ danh mục'],['invalid','Hồ sơ không hợp lệ'],['duplicateId','Trùng mã nguồn']].map(([key,label])=><small key={key}>{label}: {run.feedDiagnostics[key]||0}</small>)}</div>}
                 </div>
               </article>
             );
@@ -588,6 +592,7 @@ export default function AdminPlaceImports() {
                     </span>
                     {item.source==='OSM'&&/^(node|way|relation)\/\d+$/.test(item.externalId)&&<a href={'https://www.openstreetmap.org/'+item.externalId} target="_blank" rel="noreferrer">Đối chiếu nguồn OSM <ExternalLink size={12}/></a>}
                     {item.source==='LICENSED_FEED'&&typeof item.sourceUrl==='string'&&item.sourceUrl.startsWith('https://')&&<a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Đối chiếu danh mục gốc <ExternalLink size={12}/></a>}
+                    {item.source==='LICENSED_FEED'&&item.sourceOpeningHours?.length>0&&<span><strong>Giờ nguồn cung cấp (chưa xác minh): </strong>{item.sourceOpeningHours.map(h=>h.day+' '+h.opens+'–'+h.closes).join('; ')}</span>}
                     {item.phone && <span><strong>{item.phone}</strong> điện thoại</span>}
                     {item.website && (
                       <a href={item.website} target="_blank" rel="noreferrer">
