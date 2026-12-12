@@ -1,4 +1,4 @@
-/* HOLA-P1-138 mobile public map. Route-lazy, scoped; desktop/embed untouched.
+/* HOLA-P1-138 mobile public map. Route-lazy, scoped to /map and approved /embed.
    One header/search row, independently scrolling controls and one foreground
    surface. App's measured safe viewport is the single geometry contract. */
 @media (max-width:760px) {
@@ -1538,5 +1538,49 @@
   }
   body.public-map-v10 .hm-mobile-filter-modal .housing-grid {
     gap:9px!important;
+  }
+}
+
+/* HOLA-P1-138.37 — the iframe has no global navbar or bottom nav.
+   Reuse the V10 controls and place the existing search in its own map row. */
+@media (max-width:760px) {
+  body.public-map-v10.map-embed-active {
+    --hm-mobile-actions-top: calc(var(--app-safe-top,0px) + 58px);
+    --hm-v10-top-clearance: 110px;
+  }
+  body.public-map-v10.map-embed-active .map-ui-v8 .hm-search-v2-wrap {
+    position: fixed !important;
+    top: calc(var(--app-safe-top,0px) + 6px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    transform: none !important;
+    z-index: 1100 !important;
+    pointer-events: auto;
+  }
+  body.public-map-v10.map-embed-active .map-ui-v8 .hm-search-v2-dropdown {
+    position: absolute !important;
+    top: calc(100% + 4px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: min(60dvh,var(--hm-v10-sheet-max)) !important;
+    overflow-y: auto !important;
+    background: #fff !important;
+    border-radius: 14px !important;
+  }
+  body.public-map-v10.map-embed-active .map-ui-v8 .hm-mobile-layers-fab,
+  body.public-map-v10.map-embed-active .map-ui-v8 .theme-layer-dock:not(.open) {
+    top: calc(var(--hm-mobile-actions-top) + 58px) !important;
+  }
+  body.public-map-v10.map-embed-active .map-ui-v8 .hm-place-inspector.discovery-v3 {
+    bottom: var(--app-safe-bottom,0px) !important;
+  }
+  body.public-map-v10.map-embed-active:has(.hm-mobile-status-surface) .hm-search-v2-wrap {
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 }

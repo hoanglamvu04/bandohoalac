@@ -737,7 +737,9 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
-  const mobileV10 = location.pathname === '/map' && mobileViewport;
+  const officialEmbed = location.pathname === '/embed';
+  const publicDiscovery = location.pathname === '/map' || officialEmbed;
+  const mobileV10 = publicDiscovery && mobileViewport;
   const inEmbed = location.pathname === '/embed' || location.pathname.startsWith('/embed/') || location.pathname.startsWith('/local-map/');
   const { isModerator, user } = useAuth();
   const { showToast } = useToast();
@@ -799,19 +801,19 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   const sharedViewParam=searchParams.get('mapView')||'';
   useEffect(()=>{
     if(!sharedViewParam){sharedViewRef.current='';return;}
-    if(!viewport||inEmbed||sharedViewRef.current===sharedViewParam)return;
+    if(!viewport||!publicDiscovery||sharedViewRef.current===sharedViewParam)return;
     const v=decodeSharedMapView(sharedViewParam),map=getHolaMapInstance();
     if(v&&map?.getContainer()?.isConnected){sharedViewRef.current=sharedViewParam;map.jumpTo({center:[v.lng,v.lat],zoom:v.zoom});}
-  },[viewport,sharedViewParam,inEmbed]);
+  },[viewport,sharedViewParam,publicDiscovery]);
   useEffect(()=>{
     if(!sharedPinParam){sharedPinRef.current='';return;}
-    if(!viewport||inEmbed||sharedPinRef.current===sharedPinParam||searchParams.get('place')||searchParams.get('trip'))return;
+    if(!viewport||!publicDiscovery||sharedPinRef.current===sharedPinParam||searchParams.get('place')||searchParams.get('trip'))return;
     const pin=decodeSharedMapPin(sharedPinParam),map=getHolaMapInstance();
     if(!pin||!map?.getContainer()?.isConnected)return;
     sharedPinRef.current=sharedPinParam;
     map.jumpTo({center:[pin.lng,pin.lat],zoom:17.5});
     window.dispatchEvent(new CustomEvent('hola-map-pin',{detail:{...pin,source:'shared-pin',title:'Điểm được chia sẻ',subtitle:'Tọa độ do người gửi chọn · Chưa xác minh'}}));
-  },[viewport,sharedPinParam,inEmbed,searchParams]);
+  },[viewport,sharedPinParam,publicDiscovery,searchParams]);
   const [dataLoading, setDataLoading] = useState(false);
   const [leftOpen, setLeftOpen] = useState(() =>
     typeof window === 'undefined'
@@ -884,7 +886,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   useEffect(()=>{if(!isHousingMode)clearHousingArea();},[isHousingMode]);
   useEffect(()=>()=>{areaRequestRef.current++;},[]);
   const isFoodMode = verticalMode === 'food';
-  const isCommonMode = location.pathname === '/map' && !verticalMode && category === 'all';
+  const isCommonMode = publicDiscovery && !verticalMode && category === 'all';
   const discoveryNeedle = query.trim();
   const viewportReady = Boolean(viewport);
   // Search and housing queries have no spatial parameters. Panning should
@@ -1837,7 +1839,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
 
   // A generic result (search/nearby/deep link) may not have housing details.
   // Fetch only the selected public listing, never its private contact.
-  const selectedHousingId = location.pathname === '/map' && !isHousingMode &&
+  const selectedHousingId = publicDiscovery && !isHousingMode &&
     selectedPlace?.categorySlug === 'bat-dong-san' && !selectedPlace.housing
     ? selectedPlace.id : null;
   useEffect(() => {
@@ -2762,11 +2764,23 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   // A mode change is explicit: clear the previous vertical's query, scope,
   // category, prices and other URL filters in one navigation. Do not carry
   // food/housing-only state into the mixed map. Preserve camera/region.
+  // Link hrefs must preserve the approved embed document and key, even for
+  // modified clicks, back/forward navigation and a full reload.
+  function mapModeHref(vertical = '', categorySlug = '') {
+    const params = new URLSearchParams();
+    const embedKey = officialEmbed ? searchParams.get('key') : null;
+    if (embedKey) params.set('key', embedKey);
+    if (vertical) params.set('vertical', vertical);
+    if (categorySlug) params.set('category', categorySlug);
+    const search = params.toString();
+    return (officialEmbed ? '/embed' : '/map') + (search ? '?' + search : '');
+  }
+
   function switchMobileMapMode(mode, keepOpen = false) {
     const nextVertical = mode === 'all' ? '' : mode;
     keepFilterOnModeSwitch.current = keepOpen && nextVertical !== verticalMode;
     const params = new URLSearchParams();
-    for (const key of ['region','mapView']) {
+    for (const key of ['region','mapView', ...(officialEmbed ? ['key'] : [])]) {
       const value = searchParams.get(key);
       if (value) params.set(key,value);
     }
@@ -3220,6 +3234,8 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     }
 
     const url = new URL(window.location.href);
+    // Share public itineraries, not the partner-specific embed identifier.
+    if (officialEmbed) { url.pathname = '/map'; url.searchParams.delete('key'); }
     url.searchParams.set('trip', tripStops.map((stop) => String(stop.id)).join('.'));
     url.searchParams.delete('place');
 
@@ -3343,7 +3359,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
         areaVertices={areaVertices}
         onAreaPoint={(point)=>{if(!areaBusy)setAreaVertices(previous=>previous.length>=24?previous:[...previous,point]);}}
         places={mapPlaces}
-        showHousingPrices={isHousingMode || isCommonMode || (location.pathname === '/map' && category === 'bat-dong-san')}
+        showHousingPrices={isHousingMode || isCommonMode || (publicDiscovery && category === 'bat-dong-san')}
         selectedPlaceId={selectedId}
         hoveredPlaceId={hoveredPlaceId}
         onSelectPlace={togglePlaceSelection}
@@ -3447,7 +3463,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
           {tripStops.length > 0 && <b>{tripStops.length}</b>}
         </button>
 
-        {mobileV10 && <Link className={'hm-mobile-mode-chip hm-mobile-mode-all' + (isCommonMode ? ' active' : '')} to="/map" aria-label="Bản đồ chung — tất cả địa điểm" aria-current={isCommonMode ? 'page' : undefined}
+        {mobileV10 && <Link className={'hm-mobile-mode-chip hm-mobile-mode-all' + (isCommonMode ? ' active' : '')} to={mapModeHref()} aria-label="Bản đồ chung — tất cả địa điểm" aria-current={isCommonMode ? 'page' : undefined}
           onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();switchMobileMapMode('all');}}}><MapIcon size={16} /> Tất cả</Link>}
         <div className="hm-discovery-filters">
           <button
@@ -3533,7 +3549,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                   </button>
                 </div>
 
-                {mobileV10 && <section className="hm-mobile-filter-section hm-mobile-map-modes">
+                {(mobileV10 || officialEmbed) && <section className="hm-mobile-filter-section hm-mobile-map-modes">
                   <h3>Phạm vi bản đồ</h3>
                   <div className="hm-mobile-filter-tiles" role="group" aria-label="Phạm vi bản đồ">
                     {[
@@ -3870,9 +3886,9 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
           </button>
           {mobileV10 && (
             <>
-              <Link className={'hm-mobile-mode-chip' + (isHousingMode ? ' active' : '')} to="/map?vertical=housing&category=bat-dong-san" aria-label="Bản đồ bất động sản"><House size={16} /> Nhà đất</Link>
-              <Link className={'hm-mobile-mode-chip' + (isFoodMode && category !== 'cafe' ? ' active' : '')} to="/map?vertical=food&category=an-uong"><UtensilsCrossed size={16} /> Quán ăn</Link>
-              <Link className={'hm-mobile-mode-chip' + (isFoodMode && category === 'cafe' ? ' active' : '')} to="/map?vertical=food&category=cafe"><Coffee size={16} /> Cafe</Link>
+              <Link className={'hm-mobile-mode-chip' + (isHousingMode ? ' active' : '')} to={mapModeHref('housing','bat-dong-san')} aria-label="Bản đồ bất động sản"><House size={16} /> Nhà đất</Link>
+              <Link className={'hm-mobile-mode-chip' + (isFoodMode && category !== 'cafe' ? ' active' : '')} to={mapModeHref('food','an-uong')}><UtensilsCrossed size={16} /> Quán ăn</Link>
+              <Link className={'hm-mobile-mode-chip' + (isFoodMode && category === 'cafe' ? ' active' : '')} to={mapModeHref('food','cafe')}><Coffee size={16} /> Cafe</Link>
             </>
           )}
         </div>
@@ -3880,6 +3896,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
         <Link
           className="hm-add-place"
           to={isHousingMode || category === 'bat-dong-san' ? housingSubmissionLink : '/contribute'}
+          target={officialEmbed ? '_blank' : undefined} rel={officialEmbed ? 'noopener noreferrer' : undefined}
           title={isHousingMode || category === 'bat-dong-san' ? 'Gửi tin bất động sản chờ duyệt' : 'Thêm địa điểm'}
         >
           <Plus size={17} />
@@ -3959,7 +3976,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                 <TriangleAlert size={22} />
                 <b>Cần đăng nhập để gửi báo cáo</b>
                 <p>Đăng nhập giúp hạn chế spam và xây dựng điểm tin cậy cho cộng đồng.</p>
-                <Link to="/login" onClick={() => setReportOpen(false)}>Đăng nhập</Link>
+                <Link to="/login" target={officialEmbed ? '_blank' : undefined} rel={officialEmbed ? 'noopener noreferrer' : undefined} onClick={() => setReportOpen(false)}>Đăng nhập</Link>
               </div>
             ) : (
               <>
@@ -4117,13 +4134,13 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
           />
         )}
 
-        {isHousingMode&&!inEmbed&&<div className="hm-spatial-panel hm-sidebar-area-tool">
+        {isHousingMode&&(!inEmbed||officialEmbed)&&<div className="hm-spatial-panel hm-sidebar-area-tool">
           <button className="hm-sidebar-draw-button" type="button" onClick={()=>{clearHousingArea();setAreaDrawing(true);setLeftOpen(false);}}><MapIcon size={18}/> Vẽ vùng tìm bất động sản <ChevronRight size={16}/></button>
           <HousingAreaResults result={areaResult} onClear={clearHousingArea}/>
         </div>}
-        {!inEmbed&&<AreaProfile viewport={viewport} mobile={mobileV10}/>}
-        {!inEmbed&&<LocalActivityFeed mapData={mapData} viewport={viewport} mobile={mobileV10}/>}
-        {!inEmbed && <MapSavedViews activeLayers={activeLayers} validLayers={LAYERS.map(x=>x.type)} onRestoreLayers={setActiveLayers} mobile={mobileV10}/>}
+        {(!inEmbed||officialEmbed)&&<AreaProfile viewport={viewport} mobile={mobileV10}/>}
+        {(!inEmbed||officialEmbed)&&<LocalActivityFeed mapData={mapData} viewport={viewport} mobile={mobileV10}/>}
+        {(!inEmbed||officialEmbed) && <MapSavedViews activeLayers={activeLayers} validLayers={LAYERS.map(x=>x.type)} onRestoreLayers={setActiveLayers} mobile={mobileV10}/>}
         <TravelTimeDiscovery
           defaultCategory={isHousingMode ? 'bat-dong-san' : isFoodMode ? 'an-uong' : 'all'}
           onChoose={openTravelTimeResult}
@@ -4137,13 +4154,13 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
         <section id="hm-sidebar-places" className="hm-panel-section hm-place-results hm-sidebar-pane"
           aria-label="Kết quả địa điểm" hidden={sidebarTab !== 'places'}>
         {isHousingMode && (
-          <Link className="hm-housing-publish-link" to={housingSubmissionLink}>
+          <Link className="hm-housing-publish-link" to={housingSubmissionLink} target={officialEmbed ? '_blank' : undefined} rel={officialEmbed ? 'noopener noreferrer' : undefined}>
             <Plus size={16} />
             <span>Đăng bán hoặc cho thuê bất động sản</span>
             <ChevronRight size={16} />
           </Link>
         )}
-          {!inEmbed && <div className="hm-sidebar-quick-actions" aria-label="Bộ lọc nhanh">
+          {(!inEmbed||officialEmbed) && <div className="hm-sidebar-quick-actions" aria-label="Bộ lọc nhanh">
             {isHousingMode?<><button type="button" aria-pressed={housingListingType==='RENT'} onClick={()=>handleHousingFilterChange('listingType',housingListingType==='RENT'?null:'RENT')}>Cho thuê</button>
               <button type="button" aria-pressed={housingListingType==='SALE'} onClick={()=>handleHousingFilterChange('listingType',housingListingType==='SALE'?null:'SALE')}>Cần bán</button>
               {housingListingType!=='SALE'&&<button type="button" aria-pressed={housingAvailableOnly} onClick={()=>handleHousingFilterChange('availableOnly',housingAvailableOnly?null:'true')}>Còn phòng</button>}
@@ -4440,7 +4457,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
         const selectedDistance = placeDistanceLabel(selectedPlace, placeScope);
         const rating = Number(selectedPlace.rating || 0);
         const hasRating = Number.isFinite(rating) && rating > 0;
-        const compactInspector = location.pathname === '/map';
+        const compactInspector = publicDiscovery;
         const housingInfo = (isHousingMode || compactInspector) ? selectedPlace.housing : null;
         const reviewCount = Math.max(0, Number(selectedPlace.reviews) || 0);
 

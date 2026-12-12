@@ -5,7 +5,7 @@ import { detailRows, AMENITIES } from '../lib/propertyDetails.js';
 import { estimateHousingCosts } from '../lib/housingCosts.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, ChevronDown, GitCompareArrows, Plus, Trash2, X, ChartColumnIncreasing, MapPinned } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   compareHousing, createHousingSavedSearch, deleteHousingSavedSearch,
   listHousingSavedSearches, toggleHousingSavedSearch,
@@ -48,6 +48,8 @@ const PROPERTY_TYPES = {
 export default function HousingIntelligencePanel({
   user, places = [], currentFilters = {}, viewport = null, onApplySavedSearch, onMarketGridChange
 }) {
+  const embedded = useLocation().pathname === '/embed';
+  const externalLinkProps = embedded ? { target: '_blank', rel: 'noopener noreferrer' } : {};
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState([]);
   const [comparison, setComparison] = useState(null);
@@ -350,7 +352,7 @@ export default function HousingIntelligencePanel({
           {comparisonItems.length > 0 && <table className="hm-intel-table">
             <thead><tr><th scope="col">Tiêu chí</th>
               {comparisonItems.map((item) => <th key={item.id} scope="col">
-                <Link to={'/place/' + encodeURIComponent(item.id)}>{item.name}</Link>
+                <Link {...externalLinkProps} to={'/place/' + encodeURIComponent(item.id)}>{item.name}</Link>
               </th>)}</tr></thead>
             <tbody>{rows.map(([label, render]) => <tr key={label}>
               <th scope="row">{label}</th>
@@ -377,7 +379,7 @@ export default function HousingIntelligencePanel({
           <small>Đã tải {viewportResults.items.length} tin. Di chuyển bản đồ rồi bấm tìm lại để cập nhật.</small>
           {viewportResults.items.map((place) => (
             <div className="hm-intel-amenity-row" key={place.id}>
-              <Link to={'/place/' + encodeURIComponent(place.id)}>{place.name}</Link>
+              <Link {...externalLinkProps} to={'/place/' + encodeURIComponent(place.id)}>{place.name}</Link>
               <small>{priceFor(place)}</small>
             </div>
           ))}
@@ -441,7 +443,7 @@ export default function HousingIntelligencePanel({
               <span key={item.categorySlug}>{item.name}: {item.count}</span>)}</div>
             : <p className="hm-intel-hint">Chưa có tiện ích được ghi nhận trong phạm vi này.</p>}
           {amenities.places.map((place) => <div className="hm-intel-amenity-row" key={place.id}>
-            <Link to={'/place/' + encodeURIComponent(place.id)}>{place.name}</Link>
+            <Link {...externalLinkProps} to={'/place/' + encodeURIComponent(place.id)}>{place.name}</Link>
             <small>{place.distanceM} m</small>
           </div>)}
           <p className="hm-intel-hint">{amenities.disclaimer}</p>
@@ -451,7 +453,7 @@ export default function HousingIntelligencePanel({
         <div className="hm-intel-section-head"><strong>Lưu tìm kiếm & cảnh báo</strong><Bell size={15}/></div>
         <p className="hm-intel-hint">Chỉ thông báo trong tài khoản khi có tin mới phù hợp đã được duyệt. Không gửi SMS hoặc email.</p>
         {!user ? <p className="hm-intel-hint">
-          <Link to="/login">Đăng nhập</Link> để lưu bộ lọc và theo dõi tin mới.
+          <Link {...externalLinkProps} to="/login">Đăng nhập</Link> để lưu bộ lọc và theo dõi tin mới.
         </p> : <>
           <label className="hm-intel-select-label">
             <span>Tên bộ lọc</span>

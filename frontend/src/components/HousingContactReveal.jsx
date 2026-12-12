@@ -95,7 +95,9 @@ export default function HousingContactReveal({ placeId, contactName, advertiserR
             {busy ? 'Đang lấy liên hệ...' : 'Hiện số điện thoại'}
           </button>
         ) : (
-          <Link to="/login" state={{ from: { pathname: location.pathname, search: location.search } }}>
+          <Link to="/login" state={{ from: { pathname: location.pathname, search: location.search } }}
+            target={location.pathname === '/embed' ? '_blank' : undefined}
+            rel={location.pathname === '/embed' ? 'noopener noreferrer' : undefined}>
             <Eye size={16} aria-hidden="true" /> Đăng nhập để hiện số
           </Link>
         )}

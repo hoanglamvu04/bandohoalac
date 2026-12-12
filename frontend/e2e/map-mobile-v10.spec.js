@@ -670,3 +670,130 @@ test('V16.1 mobile map highlights only the current navigation route',async({page
     await expect(mapLink).toHaveAttribute('aria-current','page');
   }
 });
+
+
+// The preview server does not run the production Nginx embed gateway. These
+// tests cover an actual iframe, React UI and URL/data parity, not CSP policy.
+for (const width of [390, 1440]) {
+  test('Approved embed shares discovery UI and housing markers at '+width, async({page})=>{
+    test.setTimeout(60000);
+    const housing = {...place, id:9290, name:'Nhà trọ kiểm thử nhúng', category:'Bất động sản',
+      categorySlug:'bat-dong-san', housing:{listingType:'RENT',monthlyRent:2500000,
+      areaM2:25,availabilityStatus:'AVAILABLE',listingStatus:'ACTIVE'}};
+    const key = 'he_E2E_PLACEHOLDER';
+    const filters = 'vertical=housing&category=bat-dong-san';
+    const requests = [];
+    await page.setViewportSize({width,height:844});
+    await mock(page);
+    await page.route('**/api/housing?**',r=>{
+      requests.push(Object.fromEntries(new URL(r.request().url()).searchParams));
+      return r.fulfill({json:{items:[housing],meta:{total:1,hasMore:false}}});
+    });
+    await page.route('**/api/places/bounds?**',r=>r.fulfill({json:{items:[housing],total:1,hasMore:false}}));
+    const markerPrice = async context => {
+      try {
+        return await context.evaluate(async()=>{
+          const map=window.__HOLA_MAP_INSTANCE__;
+          const source=map?.getSource('hola-place-points');
+          if(!source||!map.getLayer('hm-housing-price-label'))return '';
+          const data=await source.getData();
+          return data?.features?.find(f=>String(f.properties?.placeId)==='9290')?.properties?.priceLabel||'';
+        });
+      } catch { return ''; }
+    };
+    await page.goto('/map?'+filters);
+    await expect.poll(()=>markerPrice(page),{timeout:20000}).toBe('2,5 tr/th');
+    const nativeRequest = requests[requests.length-1];
+    await page.route('**/__embed_parity_host',r=>r.fulfill({contentType:'text/html',body:
+      '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{display:block;width:100%;height:100vh;border:0}</style><iframe title="HOLA Maps" src="/embed?key='+key+'&amp;'+filters.replace(/&/g,'&amp;')+'"></iframe>'}));
+    requests.length=0;
+    await page.goto('/__embed_parity_host');
+    const embed=page.frameLocator('iframe');
+    await expect(embed.locator('.map-ui-v8')).toBeVisible();
+    await expect(embed.locator('body')).toHaveClass(/public-map-v10/);
+    await expect(embed.locator('.navbar,.bottom-nav')).toHaveCount(0);
+    await expect(embed.locator('.hm-search-v2')).toHaveCount(1);
+    await expect(embed.locator('.hm-search-v2')).toBeVisible();
+    const frame=page.frames().find(f=>f.url().includes('/embed?'));
+    expect(frame).toBeTruthy();
+    const param=name=>new URL(frame.url()).searchParams.get(name);
+    const verifyKey=()=>{
+      expect(new URL(frame.url()).pathname).toBe('/embed');
+      expect(param('key')).toBe(key);
+    };
+    await expect.poll(()=>markerPrice(frame),{timeout:20000}).toBe('2,5 tr/th');
+    expect(requests).toContainEqual(nativeRequest);
+    const search=await embed.locator('.hm-search-v2').boundingBox();
+    const chips=await embed.locator('.hm-discovery-filters').boundingBox();
+    expect(search.x).toBeGreaterThanOrEqual(0);
+    expect(search.y).toBeGreaterThanOrEqual(0);
+    expect(search.x+search.width).toBeLessThanOrEqual(width+1);
+    expect(chips.y).toBeGreaterThanOrEqual(search.y+search.height-2);
+    const trigger=embed.getByRole('button',{name:'Mở bộ lọc địa điểm'});
+    if(width<=760){
+      await expect(embed.locator('#hm-mobile-location-slot .hm-my-location-filter')).toBeVisible();
+      await embed.getByRole('button',{name:'Mở lớp bản đồ',exact:true}).click();
+      const layers=embed.getByRole('dialog',{name:'Loại bản đồ'});
+      await expect(layers).toBeVisible();
+      await expect(layers.getByRole('group',{name:'Nền bản đồ'}).getByRole('button')).toHaveCount(3);
+      await frame.locator('body').press('Escape');
+      await expect(layers).toHaveCount(0);
+      await trigger.click();
+      const dialog=embed.getByRole('dialog',{name:'Bộ lọc địa điểm'});
+      await expect(dialog).toBeVisible();
+      const rent=dialog.getByRole('group',{name:'Giao dịch'}).getByRole('button',{name:'Cho thuê',exact:true});
+      await rent.click();
+      await expect.poll(()=>param('listingType')).toBe('RENT');
+      verifyKey();
+      await dialog.locator('.hm-mobile-budget').getByRole('button',{name:'1,5–3 triệu',exact:true}).click();
+      await expect.poll(()=>param('minRent')).toBe('1500000');
+      verifyKey();
+      await dialog.getByRole('button',{name:'Đặt lại',exact:true}).click();
+      await expect.poll(()=>param('minRent')).toBe(null);
+      verifyKey();
+      await dialog.getByRole('button',{name:'Xem kết quả'}).click();
+      await expect(embed.locator('.hm-place-row').filter({hasText:housing.name})).toContainText('2,5 triệu/tháng');
+      await trigger.click();
+      await dialog.getByRole('group',{name:'Phạm vi bản đồ'}).getByRole('button',{name:'Bản đồ chung',exact:true}).click();
+      await expect.poll(()=>param('vertical')).toBe(null);
+      verifyKey();
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('button',{name:'Xem kết quả'}).click();
+      await expect(embed.getByRole('link',{name:'Bản đồ chung — tất cả địa điểm'})).toHaveAttribute('aria-current','page');
+      const housingLink=embed.getByRole('link',{name:'Bản đồ bất động sản'});
+      await expect(housingLink).toHaveAttribute('href',/\/embed\?key=he_E2E_PLACEHOLDER&vertical=housing&category=bat-dong-san/);
+      await housingLink.click();
+      await expect.poll(()=>param('vertical')).toBe('housing');
+      verifyKey();
+      await embed.getByRole('link',{name:'Bản đồ chung — tất cả địa điểm'}).click();
+      await expect.poll(()=>param('vertical')).toBe(null);
+      verifyKey();
+      await housingLink.click();
+      await expect.poll(()=>param('vertical')).toBe('housing');
+    }else{
+      await expect(embed.locator('.hm-place-row').filter({hasText:housing.name})).toContainText('2,5 triệu/tháng');
+      await trigger.click();
+      const panel=embed.locator('#hm-discovery-filter-panel');
+      await expect(panel).toBeVisible();
+      await panel.locator('.hm-filter-select-field').filter({hasText:'Giao dịch'}).locator('summary').click();
+      await panel.getByRole('listbox',{name:'Giao dịch'}).getByRole('option',{name:'Cho thuê',exact:true}).click();
+      await expect.poll(()=>param('listingType')).toBe('RENT');
+      verifyKey();
+      await panel.getByRole('button',{name:'Đặt lại',exact:true}).click();
+      await expect.poll(()=>param('listingType')).toBe(null);
+      verifyKey();
+      await trigger.click();
+      const modes=panel.getByRole('group',{name:'Phạm vi bản đồ'});
+      await modes.getByRole('button',{name:'Bản đồ chung',exact:true}).click();
+      await expect.poll(()=>param('vertical')).toBe(null);
+      verifyKey();
+      await modes.getByRole('button',{name:'Bất động sản',exact:true}).click();
+      await expect.poll(()=>param('vertical')).toBe('housing');
+    }
+    verifyKey();
+    await frame.goto(frame.url());
+    await expect(embed.locator('.map-ui-v8')).toBeVisible();
+    verifyKey();
+    await expect(embed.locator('.navbar,.bottom-nav')).toHaveCount(0);
+  });
+}

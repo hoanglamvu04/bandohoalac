@@ -97,7 +97,7 @@ export default function App() {
   useLayoutEffect(() => {
     document.body.classList.toggle('public-footer-active', hasPublicFooter);
     document.body.classList.toggle('map-route-active', isMapRoute);
-    document.body.classList.toggle('public-map-v10', location.pathname === '/map');
+    document.body.classList.toggle('public-map-v10', location.pathname === '/map' || location.pathname === '/embed');
     document.body.classList.toggle('map-embed-active', isEmbedRoute);
     document.body.classList.toggle('map-picker-active', isPickerRoute);
     document.body.classList.toggle('halo-map-active', isHaloRoute);

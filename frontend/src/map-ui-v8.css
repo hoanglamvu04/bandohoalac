@@ -1,5 +1,5 @@
 /* HOLA-P1-136 — Desktop Map V8. Loaded with the lazy /map route, not the
-   global bundle. Keep legacy mobile/embed layout and V3 map-safe-area rules. */
+   global bundle. Share desktop discovery UI with /embed; retain V3 map-safe-area rules. */
 @media (min-width: 761px) {
   body.map-route-active .map-ui-v8 {
     --hm-v8-rail: 0px;
@@ -588,3 +588,69 @@
   }
 }
 
+
+/* The native desktop header offers map modes. Embedded desktop has no
+   header, so expose the same mode selector in its existing filter popover. */
+@media (min-width:761px) {
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes {
+    margin-bottom: 12px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid #dce4ed;
+  }
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes h3 {
+    font-size: 14px;
+    margin: 0 0 8px;
+    color: #1e293b;
+  }
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes > small {
+    display: block;
+    margin-top: 8px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes .hm-mobile-filter-tiles {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
+  }
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes .hm-mobile-filter-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 64px;
+    padding: 6px 3px;
+    border: 1px solid #dce4ed;
+    border-radius: 9px;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes .hm-mobile-filter-tile[aria-pressed=true] {
+    border-color: #9dc4f7;
+    background: #eff6ff;
+    color: #145fc3;
+  }
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes .hm-mobile-filter-swatch {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  body.map-embed-active .map-ui-v8 .hm-mobile-map-modes .hm-mobile-layer-check {
+    position: absolute;
+    right: -5px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #1467d5;
+    color: #fff;
+  }
+}

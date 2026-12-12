@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clipboard, MapPin, Navigation, Plus, Share2, X } from 'lucide-react';
 import * as maplibre from 'maplibre-gl';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getHolaMapInstance } from '../mapInteractionBridge.js';
 import {shareMapPinPath} from '../lib/mapSavedViews.js';
 
@@ -10,6 +10,7 @@ function formatCoordinate(value) {
 }
 
 export default function MapPinOverlay() {
+  const embedded = useLocation().pathname === '/embed';
   const [pin, setPin] = useState(null);
   const [shareState,setShareState]=useState(null);
   const markerRef = useRef(null);
@@ -119,7 +120,7 @@ export default function MapPinOverlay() {
       <div className="hm-pin-actions">
         <button type="button" onClick={copyCoordinates}><Clipboard size={15} /> Sao chép</button>
         <button type="button" onClick={openDirections}><Navigation size={15} /> Chỉ đường</button>
-        <Link to={'/contribute?lat=' + encodeURIComponent(pin.lat) + '&lng=' + encodeURIComponent(pin.lng)}>
+        <Link target={embedded ? '_blank' : undefined} rel={embedded ? 'noopener noreferrer' : undefined} to={'/contribute?lat=' + encodeURIComponent(pin.lat) + '&lng=' + encodeURIComponent(pin.lng)}>
           <Plus size={15} /> {pin.basemapPoi ? "Đóng góp" : "Thêm địa điểm"}
         </Link>
       </div>

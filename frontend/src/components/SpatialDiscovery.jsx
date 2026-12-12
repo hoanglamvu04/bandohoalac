@@ -1,11 +1,12 @@
 import { useEffect,useRef,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ChartNoAxesColumnIncreasing, ChevronDown, TriangleAlert } from 'lucide-react';
 import { searchRouteCorridor,getMapAreaSummary,getMapLayers } from '../services/api.js';
 import { ACTIVITY_TYPES, ACTIVITY_LABELS, localActivityItems, validActivityBounds } from '../lib/localActivity.js';
 import '../spatial-discovery.css';
 
 export function RouteNearbyPlaces({route}){
+ const embedded=useLocation().pathname==='/embed';
  const [distance,setDistance]=useState(500),[category,setCategory]=useState(''),[result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const sequence=useRef(0);
  useEffect(()=>{sequence.current++;setResult(null);setBusy(false);setError('');return()=>{sequence.current++;};},[route]);
@@ -25,7 +26,7 @@ export function RouteNearbyPlaces({route}){
  <label>Danh mục <select value={category} onChange={e=>{setCategory(e.target.value);setResult(null);}} disabled={busy}><option value="">Tất cả tiện ích</option><option value="an-uong">Ăn uống</option><option value="cafe">Cà phê</option><option value="y-te">Y tế</option><option value="nhien-lieu-sac">Nhiên liệu / sạc</option></select></label>
  <button type="button" onClick={search} disabled={busy||coordinates.length>4000}>{busy?'Đang tìm…':'Tìm dọc tuyến'}</button>
  {coordinates.length>4000&&<p>Tuyến quá chi tiết; hãy tìm trên chặng ngắn hơn.</p>}
- {error&&<p role="alert">{error}</p>}{result&&<><p>{result.items.length} địa điểm{result.hasMore?' đầu tiên':''}</p><ul>{result.items.map(x=><li key={x.id}><Link to={'/place/'+x.id}>{x.name}</Link> · {x.distanceMeters} m</li>)}</ul></>}
+ {error&&<p role="alert">{error}</p>}{result&&<><p>{result.items.length} địa điểm{result.hasMore?' đầu tiên':''}</p><ul>{result.items.map(x=><li key={x.id}><Link target={embedded?'_blank':undefined} rel={embedded?'noopener noreferrer':undefined} to={'/place/'+x.id}>{x.name}</Link> · {x.distanceMeters} m</li>)}</ul></>}
  </details>;
 }
 
@@ -46,8 +47,9 @@ export function AreaProfile({viewport,mobile=false}){
 }
 
 export function HousingAreaResults({result,onClear}){
+ const embedded=useLocation().pathname==='/embed';
  if(!result)return null;
- return <div className="hm-spatial-panel"><b>Kết quả khoanh vùng · {result.meta?.total??result.items.length} tin</b><p>Hiển thị tối đa 30 tin phù hợp bộ lọc lúc tra cứu.</p><button type="button" onClick={onClear}>Xóa vùng</button><ul>{result.items.map(x=><li key={x.id}><Link to={'/place/'+x.id}>{x.name}</Link></li>)}</ul>{result.items.length===0&&<p>Chưa có tin phù hợp.</p>}</div>;
+ return <div className="hm-spatial-panel"><b>Kết quả khoanh vùng · {result.meta?.total??result.items.length} tin</b><p>Hiển thị tối đa 30 tin phù hợp bộ lọc lúc tra cứu.</p><button type="button" onClick={onClear}>Xóa vùng</button><ul>{result.items.map(x=><li key={x.id}><Link target={embedded?'_blank':undefined} rel={embedded?'noopener noreferrer':undefined} to={'/place/'+x.id}>{x.name}</Link></li>)}</ul>{result.items.length===0&&<p>Chưa có tin phù hợp.</p>}</div>;
 }
 
 export function LocalActivityFeed({mapData,viewport,mobile=false}){

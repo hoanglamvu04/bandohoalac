@@ -148,7 +148,7 @@ export default function MapSearchV2({allowBasemap=true}) {
   const verticalIntent = useMemo(() => inferVerticalIntent(query), [query]);
   const activeVertical = params.get('vertical') || '';
   const categoryFilter=params.get('category')||'all';
-  const canSearchBasemap=allowBasemap&&pathname==='/map'&&!activeVertical&&categoryFilter==='all'&&!params.get('rating')&&params.get('open')!=='1'&&verticalIntent!=='housing'&&!requiresUserLocation(query)&&isBasemapTextQuery(query);
+  const canSearchBasemap=allowBasemap&&(pathname==='/map'||pathname==='/embed')&&!activeVertical&&categoryFilter==='all'&&!params.get('rating')&&params.get('open')!=='1'&&verticalIntent!=='housing'&&!requiresUserLocation(query)&&isBasemapTextQuery(query);
 
   useEffect(() => {
     if (params.get('q')) return;
