@@ -1,3 +1,4 @@
+import {readLocalProfile} from '../controllers/localPlaceProfile.controller.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
@@ -45,6 +46,7 @@ router.put('/:id/review', authenticate, validateBody(reviewSchema), saveReview);
 router.delete('/:id/review', authenticate, removeReview);
 router.post('/:id/favorite', authenticate, favorite);
 router.delete('/:id/favorite', authenticate, unfavorite);
+router.get('/:id/local-profile',readLocalProfile);
 router.get('/:id', getPlace);
 router.get('/', validateQuery(listPlacesQuerySchema), getPlaces);
 

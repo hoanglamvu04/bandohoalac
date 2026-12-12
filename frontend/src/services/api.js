@@ -1046,3 +1046,8 @@ export function getAdminPoiSources(){return unwrap(client.get('/admin/place-impo
 export function createAdminPoiSource(payload){return unwrap(client.post('/admin/place-imports/sources',payload));}
 export function setAdminPoiSourceStatus(id,enabled){return unwrap(client.patch('/admin/place-imports/sources/'+encodeURIComponent(id)+'/status',{enabled}));}
 export function removeAdminPoiSource(id){return unwrap(client.delete('/admin/place-imports/sources/'+encodeURIComponent(id)));}
+
+// Local First: one detail request, never include menu JSON in map marker lists.
+export function getLocalPlaceProfile(id,options={}){return unwrap(client.get('/places/'+encodeURIComponent(id)+'/local-profile',options));}
+export function getAdminLocalPlaceProfile(id,options={}){return unwrap(client.get('/admin/places/'+encodeURIComponent(id)+'/local-profile',options));}
+export function saveAdminLocalPlaceProfile(id,payload){return unwrap(client.put('/admin/places/'+encodeURIComponent(id)+'/local-profile',payload));}

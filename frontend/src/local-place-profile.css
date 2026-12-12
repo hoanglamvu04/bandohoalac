@@ -1,0 +1,24 @@
+.local-profile{margin:16px 0;min-width:0;box-sizing:border-box}
+.local-profile-admin{border:1px solid #dce4ed;border-radius:12px;padding:14px;background:#f8fafc;color:#1e293b}
+.local-profile h2,.local-profile h3,.local-profile h4{margin:0 0 10px;line-height:1.35}
+.local-profile p{font-size:13px;color:#64748b;line-height:1.5;margin:0 0 10px}
+.local-profile fieldset{border:0;padding:0;margin:0;min-width:0}
+.local-profile-grid,.local-profile-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.local-profile label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;min-width:0}
+.local-profile input,.local-profile select{box-sizing:border-box;max-width:100%;width:100%;min-width:0;min-height:40px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#1e293b;font-size:16px}
+.local-menu-editor{margin:16px 0;padding-top:12px;border-top:1px solid #dce4ed}
+.local-menu-edit-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin:8px 0}
+.local-profile-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.local-profile-actions span{color:#166534;font-size:13px}
+.local-profile [role=alert]{color:#b42318}
+.local-profile-facts>div{display:flex;flex-direction:column;padding:10px;border:1px solid #e2e8f0;border-radius:8px;gap:4px;min-width:0}
+.local-profile-facts small,.local-profile-source{color:#64748b;font-size:12px}
+.local-profile-facts strong{font-size:15px;color:#1e293b;overflow-wrap:anywhere}
+.local-menu-public{margin-top:18px}
+.local-menu-public h4{font-size:13px;color:#64748b;margin:12px 0 4px}
+.local-menu-public ul{list-style:none;padding:0;margin:0}
+.local-menu-public li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:14px}
+.local-menu-public li span{min-width:0;overflow-wrap:anywhere}
+.local-menu-public li strong{color:#1e293b;text-align:right;flex-shrink:0;font-size:13px}
+.local-profile-source{display:block;line-height:1.5;margin-top:12px}
+@media(max-width:520px){.local-menu-edit-row{grid-template-columns:repeat(2,minmax(0,1fr))}.local-menu-edit-row label:first-child{grid-column:1/-1}.local-profile-grid{grid-template-columns:1fr}.local-profile-admin{padding:12px}}

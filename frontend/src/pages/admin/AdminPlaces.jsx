@@ -1,3 +1,4 @@
+import {AdminLocalPlaceProfile} from '../../components/LocalPlaceProfile.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
@@ -478,6 +479,8 @@ export default function AdminPlaces() {
                 </label>
               </div>
 
+              {!creating&&selectedId&&String(detail?.id)===String(selectedId)&&detail?.categorySlug===form.categorySlug&&<AdminLocalPlaceProfile placeId={selectedId} categorySlug={detail.categorySlug} disabled={saving}/>}
+              {(!creating&&selectedId&&detail?.categorySlug!==form.categorySlug)&&<small>Lưu danh mục chính trước khi chỉnh hồ sơ chuyên sâu.</small>}
               <div className="admin-place-location">
                 <div className="admin-place-location-head">
                   <div>

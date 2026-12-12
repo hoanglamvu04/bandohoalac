@@ -1,3 +1,4 @@
+import {PublicLocalPlaceProfile} from '../components/LocalPlaceProfile.jsx';
 import { ROOM_LABEL } from '../lib/propertyDetails.js';
 import { PlaceQA } from '../components/CommunityTools.jsx';
 import { EventProposalForm } from '../components/ReviewWorkflows.jsx';
@@ -903,6 +904,7 @@ export default function PlaceDetailV2() {
         </section>
       )}
 
+      <PublicLocalPlaceProfile key={place.id} placeId={place.id} categorySlug={place.categorySlug}/>
       <section className="place-v2-section place-v2-community-tools">
         <PlaceReviews placeId={place.id} />
         <PlaceContributionPanel key={place.id} place={place} onChanged={() => {}} />

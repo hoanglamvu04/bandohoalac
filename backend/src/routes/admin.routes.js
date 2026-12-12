@@ -1,3 +1,4 @@
+import {readLocalProfileAdmin,writeLocalProfileAdmin} from '../controllers/localPlaceProfile.controller.js';
 import { Router } from 'express';
 import { getAdminHousing, patchAdminHousing } from '../controllers/adminHousing.controller.js';
 import { searchContactsAdmin,getContactAdmin,createContactAdmin,patchContactAdmin,searchAssetsAdmin,getAssetAdmin,linkContactAdmin,updateInventoryAdmin } from '../controllers/adminHousingOps.controller.js';
@@ -272,6 +273,8 @@ router.patch('/housing/assets/:id/rooms',adminOnly,housingOpsWriteLimiter,update
 router.patch('/housing/:id', adminOnly, patchAdminHousing);
 
 router.get('/places', ctvStaff, listPlacesAdmin);
+router.get('/places/:id/local-profile',adminOnly,readLocalProfileAdmin);
+router.put('/places/:id/local-profile',adminOnly,rateLimit({windowMs:60000,limit:20,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'local-profile-'+req.user.id}),writeLocalProfileAdmin);
 router.get('/places/:id', ctvStaff, getPlaceAdmin);
 router.post('/places', ctvStaff, requireCtvLevel(2), validateBody(adminCreatePlaceSchema), createPlaceAdmin);
 router.patch('/places/:id', ctvStaff, requireCtvLevel(2), validateBody(adminUpdatePlaceSchema), updatePlaceAdmin);
