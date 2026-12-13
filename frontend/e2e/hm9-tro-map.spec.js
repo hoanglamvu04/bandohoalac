@@ -51,7 +51,25 @@ for(const width of [390,1440])test('HM9 grouped price markers, source details an
  // deep link used by map selection, without calling the native contact API.
  await frame.goto('/embed?key='+key+'&'+filter+'&place='+a.id);
  await expect(embed.getByRole('link',{name:'Xem tại TRỌ HÒA LẠC'})).toHaveAttribute('href',a.detailUrl);
- await expect(embed.locator('.hm-hm9-facility')).toContainText('2 tin cùng cơ sở');
- await expect(embed.getByRole('link',{name:/HM9 phòng B/})).toHaveAttribute('href',b.detailUrl);
+ const group=embed.getByRole('region',{name:'Các tin cùng cơ sở'});
+ await expect(group).toContainText('2 tin cùng cơ sở');
+ if(width<=760){
+  await embed.getByRole('button',{name:'Mở rộng xem nhanh',exact:true}).click();
+  await expect(embed.getByRole('button',{name:'Thu gọn xem nhanh',exact:true})).toHaveAttribute('aria-expanded','true');
+ }
+ const links=group.getByRole('link');
+ await expect(links).toHaveCount(2);
+ for(const offer of [a,b]){
+  const link=group.getByRole('link',{name:offer.name,exact:true});
+  await expect(link).toHaveAttribute('href',offer.detailUrl);
+  await expect(link).toHaveAttribute('target','_blank');
+  await expect(link).toBeVisible();
+  await expect(link).toContainText(offer.name);
+  await expect(link).toContainText(offer.housing.monthlyRent/1000000+' triệu/tháng');
+ }
+ // Check that the second offer really is reachable, not just present in DOM.
+ const second=group.getByRole('link',{name:b.name,exact:true});
+ await second.scrollIntoViewIfNeeded();
+ await second.click({trial:true});
 });
 function assertFrame(frame){if(!frame)throw Error('Embed iframe missing');}

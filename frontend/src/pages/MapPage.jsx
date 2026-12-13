@@ -4534,7 +4534,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
 
         return (
           <section
-            className={['hm-place-inspector discovery-v3', selectedImages.length ? 'has-gallery' : 'no-gallery', compactInspector ? 'hm-inspector-v9' : '', mobileV10 && inspectorExpanded ? 'hm-inspector-expanded' : ''].filter(Boolean).join(' ')}
+            className={['hm-place-inspector discovery-v3', selectedImages.length ? 'has-gallery' : 'no-gallery', compactInspector ? 'hm-inspector-v9' : '', isTroListing(selectedPlace) ? 'hm-inspector-hm9' : '', mobileV10 && inspectorExpanded ? 'hm-inspector-expanded' : ''].filter(Boolean).join(' ')}
             aria-label="Xem nhanh địa điểm"
           >
             {mobileV10 && (
@@ -4752,10 +4752,17 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
               </div>
               {isTroListing(selectedPlace)?(()=>{
                 const matches=filteredPlaces.filter(p=>troGroupKey(p)===troGroupKey(selectedPlace)&&troDetailUrl(p));
-                return matches.length>1?<div className="hm-hm9-facility"><b>{matches.length} tin cùng cơ sở và vị trí</b>
+                return matches.length>1?<section className="hm-hm9-facility" aria-label="Các tin cùng cơ sở">
+                  <b>{matches.length} tin cùng cơ sở và vị trí</b>
                   <small>Giá và số phòng/chỗ trống theo từng tin, không cộng gộp.</small>
-                  {matches.map(p=><a key={p.id} href={troDetailUrl(p)} target="_blank" rel="noopener noreferrer"><span>{p.name}</span><span>{formatHousingPrice(p.housing)} · {troAvailability(p)}</span></a>)}
-                </div>:null;
+                  {matches.map(p=>{
+                    const url=troDetailUrl(p);
+                    return <a className="hm-hm9-offer" key={p.id} href={url} target="_blank" rel="noopener noreferrer" aria-label={p.name}>
+                      <span className="hm-hm9-offer-name">{p.name}</span>
+                      <span className="hm-hm9-offer-meta">{formatHousingPrice(p.housing)} · {troAvailability(p)}</span>
+                    </a>;
+                  })}
+                </section>:null;
               })():<div className="hm-inspector-secondary-actions">
               <button
                 type="button"
