@@ -54,7 +54,7 @@ export default function MapPowerOverlay() {
   const selectedPlaceId = useMemo(() => {
     if (!onMap) return '';
     const value = new URLSearchParams(route.search).get('place') || '';
-    return value.startsWith('map:') ? '' : value;
+    return value.startsWith('map:') || /^-\d+$/.test(value) ? '' : value;
   }, [onMap, route.search]);
 
   useEffect(() => {
@@ -64,6 +64,7 @@ export default function MapPowerOverlay() {
     }
     if (!selectedPlaceId || selectedPlaceId === dismissedPlaceId) {
       setPlace(null);
+      setPlaceLoading(false);
       return;
     }
 

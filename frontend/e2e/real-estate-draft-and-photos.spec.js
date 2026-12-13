@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.use({serviceWorkers:'block'});
+
 async function mockSignedInOwner(page, onSubmit = null) {
   await page.route('**/api/**', (route) => {
     const url = new URL(route.request().url());
@@ -141,7 +143,7 @@ test('photo uploader appends paste and dropped files, previews locally and prese
     dt.items.add(new File([bytes],'clipboard.png',{type:'image/png'}));
     return dt;
   },{png});
-  await zone.dispatchEvent('paste',{clipboardData:transfer});
+  await zone.evaluate((el,dt)=>el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true})),transfer);
   await expect(page.locator('.estate-photo-files li')).toHaveCount(2);
   await expect(page.locator('input[name="imageRightsConfirmed"]')).not.toBeChecked();
   const dropped=await page.evaluateHandle(({png})=>{
@@ -150,8 +152,8 @@ test('photo uploader appends paste and dropped files, previews locally and prese
     dt.items.add(new File([bytes],'dropped.png',{type:'image/png'}));
     return dt;
   },{png});
-  await zone.dispatchEvent('dragover',{dataTransfer:dropped});
-  await zone.dispatchEvent('drop',{dataTransfer:dropped});
+  await zone.evaluate((el,dt)=>el.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true})),dropped);
+  await zone.evaluate((el,dt)=>el.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true})),dropped);
   await expect(page.locator('.estate-photo-files li')).toHaveCount(3);
   await expect(page.getByText('3/8 ảnh đã chọn')).toBeVisible();
   await expect(page.getByAltText('Xem trước dropped.png')).toBeVisible();

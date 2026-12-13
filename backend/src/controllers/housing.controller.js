@@ -9,14 +9,20 @@ import {
 
 export const listHousing = asyncHandler(async (req, res) => {
   const result = await listHousingListings(req.query);
-  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  // A mirror snapshot can withdraw or expire at any instant.
+  res.set('Cache-Control', 'no-store');
   res.json(result);
+});
+
+export const listTroMapHousing=asyncHandler(async(req,res)=>{
+  const result=await listHousingListings({...req.query,source:'trohoalac',fullMirror:true,limit:500,offset:0});
+  res.set('Cache-Control','no-store');res.json(result);
 });
 
 export const getHousing = asyncHandler(async (req, res) => {
   const item = await getHousingListingByPlaceId(Number(req.params.placeId));
   if (!item) throw new AppError('Không tìm thấy phòng trọ.', 404);
-  res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
+  res.set('Cache-Control',item.externalSource==='trohoalac'?'no-store':'public, max-age=120, stale-while-revalidate=600');
   res.json({ item });
 });
 

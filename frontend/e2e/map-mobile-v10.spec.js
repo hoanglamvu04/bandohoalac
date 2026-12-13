@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.use({serviceWorkers:'block'});
+
 const image = '/__mobile_v10_test.svg';
 const place = {
   id:9201, name:'Cafe kiểm thử mobile', slug:'cafe-kiem-thu-mobile', category:'Cafe',
@@ -704,16 +706,11 @@ for (const width of [390, 1440]) {
     await page.goto('/map?'+filters);
     await expect.poll(()=>markerPrice(page),{timeout:20000}).toBe('2,5 tr/th');
     const nativeRequest = requests[requests.length-1];
-    // Mount an actual iframe in a blank host, not an intercepted SPA route.
-    const embedUrl = new URL('/embed?key='+key+'&'+filters,page.url()).href;
-    await page.goto('about:blank');
+    // Use a real same-origin host document, with SW disabled for API mocks.
+    const embedUrl = '/embed?key='+key+'&'+filters;
     requests.length=0;
-    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{display:block;width:100%;height:100vh;border:0}</style>');
-    await page.evaluate(url=>{
-      const iframe=document.createElement('iframe');
-      iframe.title='HOLA Maps';iframe.src=url;iframe.allow='geolocation';
-      document.body.appendChild(iframe);
-    },embedUrl);
+    await page.route('**/__embed_test_host',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{display:block;width:100%;height:100vh;border:0}</style><iframe title="HOLA Maps" allow="geolocation" src="'+embedUrl+'"></iframe>'}));
+    await page.goto('/__embed_test_host');
     const embed=page.frameLocator('iframe');
     await expect(embed.locator('.map-ui-v8')).toBeVisible();
     await expect(embed.locator('body')).toHaveClass(/public-map-v10/);

@@ -1,3 +1,5 @@
+import {isTroListing,isTroId,troFresh,troDetailUrl,troGroupKey,troAvailability,troOfferLabel,groupTroMapPlaces} from '../lib/trohoalacMap.js';
+import '../hm9-tro-map.css';
 import { decodeSharedMapView,decodeSharedMapPin } from '../lib/mapSavedViews.js';
 import { SUBTYPES, FURNISHINGS, ROOM_LABEL } from '../lib/propertyDetails.js';
 import { AreaProfile,HousingAreaResults,RouteNearbyPlaces,LocalActivityFeed } from '../components/SpatialDiscovery.jsx';
@@ -66,6 +68,7 @@ import {
   getTripDirections,
   getHousingListings,
   getHousingListing,
+  getTroMapHousing,
   getMapLayers,
   getLocalSeoPage,
   getNearbyPlaces,
@@ -894,6 +897,12 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   const discoveryBounds = isHousingMode || discoveryNeedle ? null : viewport;
   const discoverySort = isHousingMode ? sortMode : '';
   const housingListingType = searchParams.get('listingType') || '';
+  const housingSource = ['native','trohoalac'].includes(searchParams.get('source'))?searchParams.get('source'):'';
+  const housingRoomType = (searchParams.get('roomType')||'').slice(0,100);
+  const housingOfferKind = ['rent','transfer','roommate','bed'].includes(searchParams.get('offerKind'))?searchParams.get('offerKind'):'';
+  const housingMinAvailableRooms = /^\d+$/.test(searchParams.get('minAvailableRooms')||'')?searchParams.get('minAvailableRooms'):'';
+  const [mirrorView,setMirrorView]=useState(null);
+  const [mirrorClock,setMirrorClock]=useState(Date.now);
   const housingPropertyType = searchParams.get('propertyType') || '';
   useEffect(()=>{setMarketGrid(null);},[isHousingMode,housingListingType,housingPropertyType]);
   const housingSubtype = searchParams.get('subtype') || '';
@@ -915,7 +924,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   const housingPrivateBathroom = searchParams.get('privateBathroom') === 'true';
   const housingParking = searchParams.get('parking') === 'true';
   const housingFilterSignature = [
-    housingListingType, housingPropertyType, housingSubtype, housingFurnishing, housingMinArea, housingMaxArea,
+    housingListingType,housingSource,housingRoomType,housingOfferKind,housingMinAvailableRooms, housingPropertyType, housingSubtype, housingFurnishing, housingMinArea, housingMaxArea,
     housingMinRent,
     housingMaxRent,
     housingMinPrice,
@@ -939,6 +948,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     Boolean(minRating),
     sortMode !== 'relevant',
     isHousingMode && Boolean(housingListingType),
+    isHousingMode&&Boolean(housingSource),isHousingMode&&Boolean(housingRoomType),isHousingMode&&Boolean(housingOfferKind),isHousingMode&&Boolean(housingMinAvailableRooms),
     isHousingMode && Boolean(housingPropertyType),
     isHousingMode && Boolean(housingSubtype),
     isHousingMode && Boolean(housingFurnishing),
@@ -964,6 +974,9 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     sortMode !== 'relevant' && ['sort', ({nearest:'Gần vị trí tôi',rating:'Đánh giá cao',recent:'Mới cập nhật','rent-asc':'Giá thuê thấp trước','rent-desc':'Giá thuê cao trước','price-asc':'Giá bán thấp trước','price-desc':'Giá bán cao trước','fpt-distance':'Gần ĐH FPT trước'})[sortMode] || 'Sắp xếp riêng', () => handleSortChange('relevant')],
     ...(isHousingMode ? [
       ['listingType',housingListingType,({SALE:'Cần bán',RENT:'Cho thuê'})[housingListingType] || 'Giao dịch riêng'],
+      ['source',housingSource,housingSource==='trohoalac'?'TRỌ HÒA LẠC':'Nguồn HOLA khác'],
+      ['roomType',housingRoomType,'Loại phòng: '+housingRoomType],['offerKind',housingOfferKind,troOfferLabel(housingOfferKind)],
+      ['minAvailableRooms',housingMinAvailableRooms,'Ít nhất '+housingMinAvailableRooms+' phòng còn'],
       ['propertyType',housingPropertyType,realEstatePropertyLabel(housingPropertyType)],
       ['subtype',housingSubtype,SUBTYPES.find(item=>item[0]===housingSubtype)?.[1] || 'Loại hình chi tiết'],
       ['furnishing',housingFurnishing,FURNISHINGS.find(item=>item[0]===housingFurnishing)?.[1] || 'Nội thất'],
@@ -1008,6 +1021,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     return {
       q: cleanQuery || undefined,
       listingType: housingListingType || undefined,
+      source:housingSource||undefined,roomType:housingRoomType||undefined,offerKind:housingOfferKind||undefined,minAvailableRooms:housingMinAvailableRooms||undefined,
       propertyType: housingPropertyType || undefined,
       subtype: housingSubtype || undefined,
       furnishing: housingFurnishing || undefined,
@@ -1027,6 +1041,37 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
       limit: PLACE_PAGE_SIZE
     };
   }
+
+  // Full bounded mirror in the same filters, independent of native pagination.
+  const mirrorParams=isHousingMode&&!localSeoSlug&&placeScope==='viewport'&&housingSource!=='native'&&housingListingType!=='SALE'
+    ? housingRequestParams()
+    : isCommonMode&&!localSeoSlug&&placeScope==='viewport'&&!discoveryNeedle&&viewport&&
+      viewport.east>viewport.west&&viewport.north>viewport.south&&viewport.east-viewport.west<=0.6&&viewport.north-viewport.south<=0.6
+      ? {west:viewport.west,east:viewport.east,south:viewport.south,north:viewport.north,listingType:'RENT'}:null;
+  const mirrorKey=mirrorParams?JSON.stringify(mirrorParams):'';
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setMirrorClock(Date.now()),15000);
+    const tick=()=>setMirrorClock(Date.now());
+    document.addEventListener('visibilitychange',tick);
+    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',tick);};
+  },[]);
+  useEffect(()=>{
+    if(!mirrorKey)return;
+    const controller=new AbortController();let inFlight=false;
+    async function refresh(){
+      if(inFlight||controller.signal.aborted)return;
+      inFlight=true;
+      try{
+        const data=await getTroMapHousing(JSON.parse(mirrorKey),{signal:controller.signal});
+        if(!controller.signal.aborted&&Array.isArray(data?.items))setMirrorView({key:mirrorKey,items:data.items.filter(isTroListing)});
+      }catch{/* Do not extend snapshot expiry on error. */}
+      finally{inFlight=false;if(!controller.signal.aborted)setMirrorClock(Date.now());}
+    }
+    const start=window.setTimeout(refresh,300),timer=window.setInterval(refresh,60000);
+    const visible=()=>{if(document.visibilityState==='visible')void refresh();};
+    document.addEventListener('visibilitychange',visible);
+    return()=>{controller.abort();window.clearTimeout(start);window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
+  },[mirrorKey]);
 
   function foodCategorySlugs() {
     if (category === 'cafe' || category === 'an-uong') return [category];
@@ -1170,7 +1215,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
 
     let active = true;
 
-    getPlace(requestedPlaceId)
+    (isTroId(requestedPlaceId)?getHousingListing(requestedPlaceId).then(data=>data?.item):getPlace(requestedPlaceId))
       .then((place) => {
         if (!active || !place?.id) return;
 
@@ -1672,12 +1717,19 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     };
   }, [viewport, activeLayers, statusRefreshKey]);
 
+  const placesWithSync=useMemo(()=>{
+    const base=places.filter(p=>!isTroListing(p)||((isHousingMode||isCommonMode)&&housingSource!=='native'&&troFresh(p,mirrorClock)));
+    if(mirrorKey&&mirrorView?.key===mirrorKey){
+      return mergeUniquePlaces([base.filter(p=>!isTroListing(p)),mirrorView.items.filter(p=>troFresh(p,mirrorClock))]);
+    }
+    return base;
+  },[places,mirrorKey,mirrorView,mirrorClock,isHousingMode,isCommonMode,housingSource]);
   const filteredPlaces = useMemo(() => {
     const needle = isHousingMode
       ? stripHousingIntent(query).toLowerCase()
       : query.trim().toLowerCase();
 
-    return places
+    return placesWithSync
       .filter((place) => {
         if (needle && !isHousingMode) {
           const haystack = [
@@ -1718,7 +1770,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
           )
         };
       });
-  }, [places, query, openNow, userLocation, minRating, isHousingMode]);
+  }, [placesWithSync, query, openNow, userLocation, minRating, isHousingMode]);
 
   const viewportPlaceCount = useMemo(() => {
     if (!viewport || query.trim() || placeScope !== 'viewport') {
@@ -1833,8 +1885,8 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
     }));
 
   const selectedPlace = useMemo(
-    () => places.find((place) => String(place.id) === String(selectedId)) || null,
-    [places, selectedId]
+    () => placesWithSync.find((place) => String(place.id) === String(selectedId)) || null,
+    [placesWithSync, selectedId]
   );
 
   // A generic result (search/nearby/deep link) may not have housing details.
@@ -1897,8 +1949,8 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
       visible.push(selectedPlace);
     }
 
-    return visible;
-  }, [filteredPlaces, viewport, selectedPlace, localSeoSlug]);
+    return groupTroMapPlaces(visible,selectedId);
+  }, [filteredPlaces, viewport, selectedPlace, localSeoSlug,selectedId]);
 
   const selectedImages = useMemo(() => {
     const preferred = selectedPlace?.cardImages?.length
@@ -1918,7 +1970,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   }, [selectedId]);
 
   useEffect(() => {
-    if (!user || !selectedId) {
+    if (!user || !selectedId || isTroId(selectedId)) {
       setFavorite(false);
       return undefined;
     }
@@ -2009,7 +2061,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   }
 
   async function toggleSelectedFavorite() {
-    if (!selectedPlace) return;
+    if (!selectedPlace || isTroListing(selectedPlace)) return;
     if (!user) {
       showToast('Đăng nhập để lưu địa điểm.', 'info');
       return;
@@ -2687,6 +2739,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
       sort: null,
       place: null,
       listingType: null,
+      source:null,roomType:null,offerKind:null,minAvailableRooms:null,
       propertyType: null,
       subtype: null,
       furnishing: null,
@@ -2860,6 +2913,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
         sort: null,
         minRent: null, maxRent: null, minPrice: null, maxPrice: null,
         availability: null, availableOnly: null,
+        offerKind:null,roomType:null,minAvailableRooms:null,
         privateBathroom: null, parking: null
       } : {}),
       ...(key==='propertyType'?{subtype:value==='ROOM'?'ROOM':null}:{}),
@@ -2870,7 +2924,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
 
   function applySavedHousingFilters(filters = {}) {
     const keys = [
-      'listingType', 'propertyType', 'subtype', 'furnishing', 'minRent', 'maxRent',
+      'listingType','source','roomType','offerKind','minAvailableRooms', 'propertyType', 'subtype', 'furnishing', 'minRent', 'maxRent',
       'minPrice', 'maxPrice', 'minArea', 'maxArea',
       'availability', 'availableOnly', 'partnerOnly', 'privateBathroom',
       'parking', 'maxDistanceFpt'
@@ -2943,6 +2997,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
       rating: null,
       sort: null,
       listingType: null,
+      source:null,roomType:null,offerKind:null,minAvailableRooms:null,
       propertyType: null,
       subtype: null,
       furnishing: null,
@@ -3637,6 +3692,22 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                         onChange={(value) => handleHousingFilterChange('listingType', value)}
                       />
                       )}
+                      <MapFilterSelect label="Nguồn dữ liệu" value={housingSource}
+                        options={[{value:'',label:'Tất cả nguồn'},{value:'trohoalac',label:'TRỌ HÒA LẠC'},{value:'native',label:'Nguồn HOLA khác'}]}
+                        onChange={value=>handleHousingFilterChange('source',value)}/>
+                      {housingListingType!=='SALE'&&housingSource!=='native'&&<>
+                        <MapFilterSelect label="Hình thức thuê" value={housingOfferKind}
+                          options={[{value:'',label:'Mọi hình thức'},{value:'rent',label:'Thuê phòng'},{value:'transfer',label:'Nhượng phòng'},{value:'roommate',label:'Ở ghép'},{value:'bed',label:'Giường/chỗ ở'}]}
+                          onChange={value=>handleHousingFilterChange('offerKind',value)}/>
+                        <label className="hm-hm9-room-type">Loại phòng TRỌ HÒA LẠC
+                          <input key={housingRoomType} defaultValue={housingRoomType} maxLength={100} placeholder="Ví dụ: Khép kín"
+                            onBlur={e=>{const v=e.target.value.trim();if(v!==housingRoomType)handleHousingFilterChange('roomType',v||null);}}
+                            onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur();}}}/>
+                        </label>
+                      </>}
+                      {housingListingType!=='SALE'&&<MapFilterSelect label="Số phòng còn tối thiểu" value={housingMinAvailableRooms}
+                        options={[{value:'',label:'Không giới hạn'},...['1','2','3','5','10'].map(value=>({value,label:'≥ '+value+' phòng'}))]}
+                        onChange={value=>handleHousingFilterChange('minAvailableRooms',value)}/>}
                       <MapFilterSelect
                         label="Loại bất động sản"
                         value={housingSubtype==='ROOM'&&(!housingPropertyType||housingPropertyType==='HOUSE')?'ROOM':housingPropertyType}
@@ -4282,7 +4353,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                 </span>
                 <span className="hm-place-copy">
                   <span className="hm-place-topline">
-                    <small>{place.category || 'Địa điểm'}</small>
+                    <small>{isTroListing(place)?'TRỌ HÒA LẠC':place.category || 'Địa điểm'}</small>
                     {place.lastVerifiedAt && (
                       <i className="hm-place-verified-mini"><BadgeCheck size={11} /> Đã xác minh</i>
                     )}
@@ -4316,7 +4387,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                       <i className={'availability ' + String(place.housing.availabilityStatus || 'UNKNOWN').toLowerCase()}>
                         {place.housing.listingType === 'SALE'
                           ? 'Cần bán · ' + realEstatePropertyLabel(place.housing.propertyType)
-                          : housingAvailabilityLabel(place.housing.availabilityStatus)}
+                          : (isTroListing(place)?troAvailability(place):housingAvailabilityLabel(place.housing.availabilityStatus))}
                       </i>
                       {Number(place.distanceToFptM) > 0 && <i>{formatDistance(place.distanceToFptM)} tới FPT</i>}
                     </span>
@@ -4550,14 +4621,17 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                 <p><MapPin size={14} /> {selectedPlace.address || 'Hòa Lạc, Hà Nội'}</p>
               </div>
 
-              <div className={'hm-inspector-trust ' + freshness.tone}
+              {isTroListing(selectedPlace)?<div className="hm-inspector-trust"><div>
+                <b>TRỌ HÒA LẠC · {troOfferLabel(selectedPlace.offerKind)}</b>
+                <small>{selectedPlace.roomType||'Loại phòng chưa cập nhật'} · Dữ liệu từ Trọ Hòa Lạc</small>
+              </div></div>:<div className={'hm-inspector-trust ' + freshness.tone}
                 title={freshness.verified ? 'Thông tin đã được Hola Maps kiểm tra' : 'Dữ liệu có thể được cộng đồng tiếp tục cập nhật'}>
                 {freshness.verified ? <BadgeCheck size={15} /> : <Clock3 size={15} />}
                 <div>
                   <b>{freshness.label}</b>
                   <small>{freshness.verified ? 'Thông tin đã được Hola Maps kiểm tra' : 'Dữ liệu có thể được cộng đồng tiếp tục cập nhật'}</small>
                 </div>
-              </div>
+              </div>}
 
               {compactInspector ? (
                 <div className="hm-inspector-facts" aria-label="Thông tin nhanh">
@@ -4605,8 +4679,8 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                       <House size={14} />
                       {selectedPlace.housing.listingType === 'SALE'
                         ? 'Cần bán · ' + realEstatePropertyLabel(selectedPlace.housing.propertyType)
-                        : housingAvailabilityLabel(selectedPlace.housing.availabilityStatus)}
-                      {selectedPlace.housing.listingType !== 'SALE' && Number(selectedPlace.housing.availableRooms) > 0
+                        : (isTroListing(selectedPlace)?troAvailability(selectedPlace):housingAvailabilityLabel(selectedPlace.housing.availabilityStatus))}
+                      {!isTroListing(selectedPlace)&&selectedPlace.housing.listingType !== 'SALE' && Number(selectedPlace.housing.availableRooms) > 0
                         ? ' · ' + selectedPlace.housing.availableRooms + ' phòng'
                         : ''}
                     </span>
@@ -4623,7 +4697,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                   )}
                   <div className="hm-inspector-housing-foot">
                     <span>
-                      {selectedPlace.housing.lastVerifiedAt
+                      {isTroListing(selectedPlace)?'Tình trạng do TRỌ HÒA LẠC cung cấp':selectedPlace.housing.lastVerifiedAt
                         ? 'Xác minh ' + formatPlaceAge(selectedPlace.housing.lastVerifiedAt)
                         : 'Chưa xác minh gần đây'}
                     </span>
@@ -4632,7 +4706,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                 </div>
               )}
 
-              {housingInfo && (
+              {housingInfo && !isTroListing(selectedPlace) && (
                 <HousingContactReveal
                   key={selectedPlace.id}
                   placeId={selectedPlace.id}
@@ -4658,15 +4732,15 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                 <button className="primary" type="button" onClick={() => startDirections(selectedPlace)}>
                   <Navigation size={16} /> Chỉ đường
                 </button>
-                <button
+                {!isTroListing(selectedPlace)&&<button
                   className={favorite ? 'save active' : 'save'}
                   type="button"
                   onClick={toggleSelectedFavorite}
                   disabled={favoriteBusy}
                 >
                   <Heart size={16} fill={favorite ? 'currentColor' : 'none'} /> {favorite ? 'Đã lưu' : 'Lưu'}
-                </button>
-                {inEmbed ? (
+                </button>}
+                {isTroListing(selectedPlace)?<a className="details" target="_blank" rel="noopener noreferrer" href={troDetailUrl(selectedPlace)}>Xem tại TRỌ HÒA LẠC <ChevronRight size={15}/></a>:inEmbed ? (
                   <a className="details" target="_blank" rel="noopener noreferrer" href={selectedPlace.slug ? '/dia-diem/' + encodeURIComponent(selectedPlace.slug) : '/place/' + selectedPlace.id}>
                     Chi tiết <ChevronRight size={15} />
                   </a>
@@ -4676,7 +4750,13 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
                 </Link>
                 )}
               </div>
-              <div className="hm-inspector-secondary-actions">
+              {isTroListing(selectedPlace)?(()=>{
+                const matches=filteredPlaces.filter(p=>troGroupKey(p)===troGroupKey(selectedPlace)&&troDetailUrl(p));
+                return matches.length>1?<div className="hm-hm9-facility"><b>{matches.length} tin cùng cơ sở và vị trí</b>
+                  <small>Giá và số phòng/chỗ trống theo từng tin, không cộng gộp.</small>
+                  {matches.map(p=><a key={p.id} href={troDetailUrl(p)} target="_blank" rel="noopener noreferrer"><span>{p.name}</span><span>{formatHousingPrice(p.housing)} · {troAvailability(p)}</span></a>)}
+                </div>:null;
+              })():<div className="hm-inspector-secondary-actions">
               <button
                 type="button"
                 className={tripStops.some((stop) => String(stop.id) === String(selectedPlace.id))
@@ -4702,7 +4782,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
               >
                 <BookmarkPlus size={15} /> Thêm vào bộ sưu tập
               </button>
-              </div>
+              </div>}
             </div>
           </section>
         );

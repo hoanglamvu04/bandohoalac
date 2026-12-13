@@ -1,3 +1,4 @@
+import {troSyncAdminStatus,troSyncAdminIssue,troSyncAdminRevoke} from '../controllers/trohoalacSync.controller.js';
 import {readLocalProfileAdmin,writeLocalProfileAdmin} from '../controllers/localPlaceProfile.controller.js';
 import { Router } from 'express';
 import { getAdminHousing, patchAdminHousing } from '../controllers/adminHousing.controller.js';
@@ -193,6 +194,10 @@ router.use(requireAdminSecurity);
 
 // Restricted to ADMIN + enforced 2FA by the shared admin router.
 router.get('/operations/overview', adminOnly, adminOperationsOverview);
+const troKeyLimiter=rateLimit({windowMs:60000,limit:5,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'hm9-admin-'+req.user.id});
+router.get('/trohoalac-sync',adminOnly,troSyncAdminStatus);
+router.post('/trohoalac-sync/key',adminOnly,troKeyLimiter,troSyncAdminIssue);
+router.delete('/trohoalac-sync/key',adminOnly,troKeyLimiter,troSyncAdminRevoke);
 router.get('/soft-launch/feedback', adminOnly, validateQuery(feedbackListSchema), adminListFeedback);
 router.patch('/soft-launch/feedback/:id', adminOnly, validateBody(feedbackReviewSchema), adminReviewFeedback);
 router.get('/soft-launch/vitals', adminOnly, adminVitalOverview);

@@ -1051,3 +1051,10 @@ export function removeAdminPoiSource(id){return unwrap(client.delete('/admin/pla
 export function getLocalPlaceProfile(id,options={}){return unwrap(client.get('/places/'+encodeURIComponent(id)+'/local-profile',options));}
 export function getAdminLocalPlaceProfile(id,options={}){return unwrap(client.get('/admin/places/'+encodeURIComponent(id)+'/local-profile',options));}
 export function saveAdminLocalPlaceProfile(id,payload){return unwrap(client.put('/admin/places/'+encodeURIComponent(id)+'/local-profile',payload));}
+
+export function getTroMapHousing(params={},options={}){
+ return unwrap(client.get('/housing/trohoalac-map',{params:cleanParams(params),signal:options.signal}));
+}
+export function getTroSyncStatus(){return unwrap(client.get('/admin/trohoalac-sync'));}
+export function issueTroSyncKey(){return unwrap(client.post('/admin/trohoalac-sync/key',{}));}
+export function revokeTroSyncKey(){return unwrap(client.delete('/admin/trohoalac-sync/key'));}

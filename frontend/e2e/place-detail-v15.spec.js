@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+
+test.use({serviceWorkers:'block'});
 import { renderPlaceSeoPage } from '../../backend/src/services/seoHtml.service.js';
 import { loadBuiltPlaceAppEntry } from '../../backend/src/services/placeAppEntry.service.js';
 
