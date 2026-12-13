@@ -1718,12 +1718,12 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   }, [viewport, activeLayers, statusRefreshKey]);
 
   const placesWithSync=useMemo(()=>{
-    const base=places.filter(p=>!isTroListing(p)||((isHousingMode||isCommonMode)&&housingSource!=='native'&&troFresh(p,mirrorClock)));
+    const base=places.filter(p=>!isTroListing(p)||((isHousingMode||isCommonMode)&&housingSource!=='native'&&housingListingType!=='SALE'&&troFresh(p,mirrorClock)));
     if(mirrorKey&&mirrorView?.key===mirrorKey){
       return mergeUniquePlaces([base.filter(p=>!isTroListing(p)),mirrorView.items.filter(p=>troFresh(p,mirrorClock))]);
     }
     return base;
-  },[places,mirrorKey,mirrorView,mirrorClock,isHousingMode,isCommonMode,housingSource]);
+  },[places,mirrorKey,mirrorView,mirrorClock,isHousingMode,isCommonMode,housingSource,housingListingType]);
   const filteredPlaces = useMemo(() => {
     const needle = isHousingMode
       ? stripHousingIntent(query).toLowerCase()
