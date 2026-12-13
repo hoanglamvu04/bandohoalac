@@ -137,7 +137,7 @@ export default function MapMobilePlaceFallback() {
   }, [mobile]);
 
   useEffect(() => {
-    if (!mobile || !activePlaceId || activePlaceId === dismissedPlaceId || nativeDetailVisible) {
+    if (!mobile || !activePlaceId || /^-\d+$/.test(activePlaceId) || activePlaceId === dismissedPlaceId || nativeDetailVisible) {
       return undefined;
     }
 
@@ -157,7 +157,7 @@ export default function MapMobilePlaceFallback() {
     return () => { active = false; };
   }, [mobile, activePlaceId, dismissedPlaceId, nativeDetailVisible]);
 
-  if (!mobile || !activePlaceId || activePlaceId === dismissedPlaceId || nativeDetailVisible) {
+  if (!mobile || !activePlaceId || /^-\d+$/.test(activePlaceId) || activePlaceId === dismissedPlaceId || nativeDetailVisible) {
     return null;
   }
 

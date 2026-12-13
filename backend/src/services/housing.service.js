@@ -45,6 +45,16 @@ function mapHousingRow(row) {
     cardImages: Array.isArray(row.card_images) ? row.card_images : [],
     distanceToFptM: Number(row.distance_to_fpt_m) || 0,
     updatedAt: row.updated_at,
+    ...(row.mirror_external_id ? {
+      externalSource:'trohoalac', sourceLabel:'TRỌ HÒA LẠC',
+      externalId:row.mirror_external_id, facilityId:row.mirror_facility_id,
+      detailUrl:row.mirror_detail_url, roomType:row.mirror_room_type,
+      offerKind:row.mirror_offer_kind, sourceStatus:row.mirror_status,
+      availableSpots:numberOrNull(row.mirror_available_spots)??0,
+      snapshotExpiresAt:row.mirror_expires_at,
+      facilityListingCount:Number(row.mirror_facility_count)||1,
+      facilityMinRent:numberOrNull(row.mirror_facility_min_rent)
+    } : {}),
     housing: hasStructuredHousing ? {
       listingType: row.listing_type || 'RENT',
       listingStatus: row.listing_status || 'ACTIVE',
@@ -177,6 +187,49 @@ const BASE_SELECT = `
   LEFT JOIN housing_listings hl ON hl.place_id = p.id
 `;
 
+
+ // Read model only. Negative virtual IDs are disjoint from real place IDs.
+ // The mirror never enters native owner, contact, claims, stats or moderation tables.
+ const MAP_CTE = `
+ WITH hm9_active AS MATERIALIZED (
+   SELECT * FROM trohoalac_rentals WHERE source='trohoalac' AND active AND expires_at>NOW()
+ ), housing_map_places AS (
+   SELECT id,name,slug,description,address,phone,website,price_level,opening_hours,
+     rating_avg,rating_count,updated_at,location,category_id,status,source,external_source,created_by
+   FROM places
+   UNION ALL
+   SELECT -r.id,r.title,NULL::text,r.room_type,r.area,NULL::text,NULL::text,NULL::text,NULL::text,
+     0::numeric,0::integer,r.updated_at,r.location,c.id,'PUBLISHED','INTEGRATION','trohoalac',NULL::bigint
+   FROM hm9_active r JOIN categories c ON c.slug='bat-dong-san'
+ ), housing_map_rows AS (
+   SELECT place_id,listing_type,listing_status,last_confirmed_at,expires_at,property_type,property_details,room_types,
+     total_price_vnd,contact_name,advertiser_role,monthly_rent,deposit_amount,area_m2,availability_status,available_rooms,total_rooms,
+     electricity_price_per_kwh,water_price_per_person_month,parking_fee_monthly,has_air_conditioner,has_water_heater,
+     has_private_bathroom,has_loft,has_balcony,has_parking,allows_pets,curfew_note,availability_note,contact_zalo,
+     available_from,last_verified_at,verification_source FROM housing_listings
+   UNION ALL
+   SELECT -r.id,'RENT','ACTIVE',NULL::timestamptz,r.expires_at,'HOUSE','{"subtype":"ROOM"}'::jsonb,'[]'::jsonb,
+     NULL::bigint,NULL::text,NULL::text,r.price_vnd,NULL::integer,r.area_m2,
+     CASE WHEN r.status='available' AND (r.available_rooms>0 OR r.available_spots>0) THEN 'AVAILABLE' ELSE 'UNKNOWN' END,
+     r.available_rooms,NULL::integer,NULL::integer,NULL::integer,NULL::integer,
+     NULL::boolean,NULL::boolean,NULL::boolean,NULL::boolean,NULL::boolean,NULL::boolean,NULL::boolean,
+     NULL::text,r.room_type,NULL::text,NULL::date,NULL::timestamptz,'SOURCE'
+   FROM hm9_active r
+ ) `;
+ const MAP_SELECT = BASE_SELECT
+   .replace('FROM places p','FROM housing_map_places p')
+   .replace('LEFT JOIN housing_listings hl ON hl.place_id = p.id','LEFT JOIN housing_map_rows hl ON hl.place_id = p.id LEFT JOIN hm9_active tr ON p.id=-tr.id')
+   .replace(/COALESCE\(\(\s*SELECT json_agg\(pi\.url[\s\S]*?AS images,/, "COALESCE(tr.images::json, (SELECT json_agg(pi.url ORDER BY pi.is_cover DESC, pi.id ASC) FROM place_images pi WHERE pi.place_id=p.id), '[]'::json) AS images,")
+   .replace(/COALESCE\(\(\s*SELECT json_agg\(COALESCE\(pi\.thumbnail_url[\s\S]*?AS thumbnails,/, "COALESCE(tr.images::json, (SELECT json_agg(COALESCE(pi.thumbnail_url,pi.url) ORDER BY pi.is_cover DESC,pi.id ASC) FROM place_images pi WHERE pi.place_id=p.id), '[]'::json) AS thumbnails,")
+   .replace(/COALESCE\(\(\s*SELECT json_agg\(COALESCE\(pi\.card_url[\s\S]*?AS card_images,/, "COALESCE(tr.images::json, (SELECT json_agg(COALESCE(pi.card_url,pi.thumbnail_url,pi.url) ORDER BY pi.is_cover DESC,pi.id ASC) FROM place_images pi WHERE pi.place_id=p.id), '[]'::json) AS card_images,")
+   .replace('hl.verification_source\n',`hl.verification_source,
+     tr.external_id::text AS mirror_external_id,tr.facility_id::text AS mirror_facility_id,
+     tr.detail_url AS mirror_detail_url,tr.room_type AS mirror_room_type,tr.offer_kind AS mirror_offer_kind,
+     tr.status AS mirror_status,tr.available_spots AS mirror_available_spots,tr.expires_at AS mirror_expires_at,
+     CASE WHEN tr.id IS NOT NULL THEN COUNT(*) OVER(PARTITION BY tr.facility_id,ST_X(tr.location),ST_Y(tr.location)) END AS mirror_facility_count,
+     CASE WHEN tr.id IS NOT NULL THEN MIN(tr.price_vnd) OVER(PARTITION BY tr.facility_id,ST_X(tr.location),ST_Y(tr.location)) END AS mirror_facility_min_rent
+ `);
+
 export async function listHousingListings(filters = {}, db = pool) {
   const conditions = [
     "p.status = 'PUBLISHED'",
@@ -185,12 +238,18 @@ export async function listHousingListings(filters = {}, db = pool) {
     "(hl.expires_at IS NULL OR hl.expires_at > NOW())"
   ];
   const params = [];
-  // Internal-only polygon, supplied by validated POST area-search; not a query field.
+  // Internal-only polygon, supplied by validated POST area-search.
   if (filters.areaPolygon) {
     params.push(filters.areaPolygon, SERVICE_AREA_GEOJSON_STRING);
     conditions.push('ST_Covers(ST_SetSRID(ST_GeomFromGeoJSON($1),4326),p.location)');
     conditions.push('ST_Intersects(p.location,ST_SetSRID(ST_GeomFromGeoJSON($2),4326))');
   }
+  if(filters.source==='trohoalac')conditions.push('tr.id IS NOT NULL');
+  if(filters.source==='native')conditions.push('tr.id IS NULL');
+  if(filters.mirrorId!==undefined){params.push(filters.mirrorId);conditions.push('tr.id = $'+params.length);}
+  if(filters.offerKind){params.push(filters.offerKind);conditions.push('tr.offer_kind = $'+params.length);}
+  if(filters.roomType){params.push(filters.roomType);conditions.push("lower(public.hola_unaccent(tr.room_type)) = lower(public.hola_unaccent($"+params.length+"))");}
+
 
   if (filters.listingType) {
     params.push(filters.listingType);
@@ -279,7 +338,7 @@ export async function listHousingListings(filters = {}, db = pool) {
 
   if (booleanValue(filters.availableOnly) === true) {
     conditions.push("hl.availability_status IN ('AVAILABLE', 'LIMITED')");
-    conditions.push('COALESCE(hl.available_rooms, 1) > 0');
+    conditions.push("(COALESCE(hl.available_rooms, 1) > 0 OR (tr.status='available' AND tr.available_spots>0))");
   }
 
   if (booleanValue(filters.partnerOnly) === true) {
@@ -325,7 +384,7 @@ export async function listHousingListings(filters = {}, db = pool) {
     freshest: 'hl.last_verified_at DESC NULLS LAST, p.updated_at DESC'
   };
 
-  const safeLimit = Math.min(Math.max(Number(filters.limit) || 30, 1), 100);
+  const safeLimit = Math.min(Math.max(Number(filters.limit) || 30, 1), filters.fullMirror===true&&filters.source==='trohoalac'?500:100);
   const safeOffset = Math.max(Number(filters.offset) || 0, 0);
   const sort = orderMap[filters.sort] || orderMap.recommended;
 
@@ -334,11 +393,11 @@ export async function listHousingListings(filters = {}, db = pool) {
   params.push(safeOffset);
   const offsetRef = '$' + params.length;
 
-  const pagedBaseSelect = BASE_SELECT.replace(
-    /^SELECT/,
+  const pagedBaseSelect = MAP_SELECT.replace(
+    /^\s*SELECT/,
     'SELECT COUNT(*) OVER() AS total_count,'
   );
-  const sql = pagedBaseSelect +
+  const sql = MAP_CTE + pagedBaseSelect +
     ' WHERE ' + conditions.join(' AND ') +
     ' ORDER BY ' + sort + ', p.id DESC' +
     ' LIMIT ' + limitRef +
@@ -369,6 +428,10 @@ export async function listHousingListings(filters = {}, db = pool) {
 }
 
 export async function getHousingListingByPlaceId(placeId) {
+  if(Number.isSafeInteger(placeId)&&placeId<0){
+    const result=await listHousingListings({source:'trohoalac',mirrorId:-placeId,limit:1});
+    return result.items[0]||null;
+  }
   const { rows } = await pool.query(
     BASE_SELECT +
       " WHERE p.id = $1 AND p.status = 'PUBLISHED' AND c.slug = 'bat-dong-san' AND (hl.listing_status IS NULL OR hl.listing_status = 'ACTIVE') AND (hl.expires_at IS NULL OR hl.expires_at > NOW()) LIMIT 1",

@@ -29,6 +29,7 @@ import {
 import { useToast } from '../../context/ToastContext.jsx';
 import IntegrationSecretsPanel from '../../components/admin/IntegrationSecretsPanel.jsx';
 import EmbedPlatformPanel from '../../components/admin/EmbedPlatformPanel.jsx';
+import TroSyncPanel from '../../components/admin/TroSyncPanel.jsx';
 
 const TABS = [
   ['overview', 'Tổng quan'],
@@ -36,6 +37,7 @@ const TABS = [
   ['keys', 'API Keys'],
   ['embed', 'Nhúng bản đồ'],
   ['integrations', 'Nguồn ngoài'],
+  ['tro-sync','Đồng bộ TRỌ HÒA LẠC'],
   ['endpoints', 'Endpoint'],
   ['logs', 'Nhật ký'],
   ['docs', 'Tài liệu']
@@ -398,6 +400,7 @@ export default function AdminDeveloperApi() {
           )}
 
           {tab === 'integrations' && <IntegrationSecretsPanel />}
+          {tab === 'tro-sync' && <TroSyncPanel />}
 
           {tab === 'endpoints' && (
             <section className="devapi-section">

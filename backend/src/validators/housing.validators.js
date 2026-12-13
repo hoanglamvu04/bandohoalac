@@ -6,6 +6,9 @@ const booleanString = z.enum(['true', 'false']);
 
 export const housingListQuerySchema = z.object({
   q: z.string().trim().max(160).optional(),
+  source:z.enum(['native','trohoalac']).optional(),
+  roomType:z.string().trim().min(1).max(100).optional(),
+  offerKind:z.enum(['rent','transfer','roommate','bed']).optional(),
   minRent: numericString.optional(),
   maxRent: numericString.optional(),
   minPrice: numericString.optional(),

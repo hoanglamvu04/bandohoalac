@@ -1,3 +1,4 @@
+import trohoalacSyncRoutes from './routes/trohoalacSync.routes.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -120,6 +121,9 @@ export function createApp() {
 
   // Fixed-cardinality, anonymous request metrics for soft-launch operations.
   app.use(observeApiRequests);
+
+  // HM9 has its own pre-authentication, raw-byte parser and no browser CORS.
+  app.use('/api/integrations/v1/trohoalac', trohoalacSyncRoutes);
 
   const appCors = cors({ origin: resolveCorsOrigin, credentials: true });
   const publicApiCors = cors({

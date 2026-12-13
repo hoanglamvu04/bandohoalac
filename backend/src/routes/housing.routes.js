@@ -9,7 +9,7 @@ import {
   getHousing,
   revealHousingContact,
   recordHousingDetailView,
-  listHousing
+  listHousing,listTroMapHousing
 } from '../controllers/housing.controller.js';
 import { listMyHousing, manageMyHousing } from '../controllers/housingLifecycle.controller.js';
 import {
@@ -51,6 +51,7 @@ router.get('/market-insights', housingInsightsLimiter,
 router.get('/:placeId/amenities', housingInsightsLimiter,
   validateQuery(housingAmenitiesQuerySchema), getPublicHousingAmenities);
 
+router.get('/trohoalac-map',validateQuery(housingListQuerySchema),listTroMapHousing);
 router.get('/', validateQuery(housingListQuerySchema), listHousing);
 router.get('/compare', validateQuery(housingCompareQuerySchema), compareHousing);
 router.get('/saved-searches', authenticate, listMySavedHousingSearches);
