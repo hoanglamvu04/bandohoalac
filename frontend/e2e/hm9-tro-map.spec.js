@@ -21,6 +21,8 @@ for(const width of [390,1440])test('HM9 grouped price markers, source details an
    requests.push(Object.fromEntries(u.searchParams));
    return r.fulfill({json:{items,meta:{total:items.length,count:items.length,hasMore:false}}});
   }
+  if(u.pathname==='/api/housing/'+a.id)return r.fulfill({json:{item:a}});
+  if(u.pathname==='/api/housing/'+b.id)return r.fulfill({json:{item:b}});
   if(u.pathname.startsWith('/api/map-layers'))return r.fulfill({json:{type:'FeatureCollection',features:[]}});
   return r.fulfill({json:{items:[],total:0,ok:true}});
  });

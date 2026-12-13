@@ -67,7 +67,7 @@ test('HM9 atomic PostgreSQL lifecycle, source filters and key rotation',async()=
  assert.equal(process.env.NODE_ENV,'test','Integration test must run only in test environment');
  const db=await pool.connect();
  try{
-  await db.query('BEGIN');
+  await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
   const nativeBefore=(await db.query('SELECT count(*)::int AS n FROM places')).rows[0].n;
   const {key}=await issueTroKeyInTransaction(null,db);
   assert.match(key,/^hs_live_/);await authenticateTroKey(key,db);

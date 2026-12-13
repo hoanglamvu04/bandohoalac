@@ -1050,7 +1050,7 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
       ? {west:viewport.west,east:viewport.east,south:viewport.south,north:viewport.north,listingType:'RENT'}:null;
   const mirrorKey=mirrorParams?JSON.stringify(mirrorParams):'';
   useEffect(()=>{
-    const timer=window.setInterval(()=>setMirrorClock(Date.now()),15000);
+    const timer=window.setInterval(()=>setMirrorClock(Date.now()),1000);
     const tick=()=>setMirrorClock(Date.now());
     document.addEventListener('visibilitychange',tick);
     return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',tick);};
