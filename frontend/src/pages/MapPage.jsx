@@ -1049,11 +1049,21 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
       viewport.east>viewport.west&&viewport.north>viewport.south&&viewport.east-viewport.west<=0.6&&viewport.north-viewport.south<=0.6
       ? {west:viewport.west,east:viewport.east,south:viewport.south,north:viewport.north,listingType:'RENT'}:null;
   const mirrorKey=mirrorParams?JSON.stringify(mirrorParams):'';
+  // Wake at the next actual expiry instead of rebuilding every marker and
+  // inspector each second. Expired rows must disappear even offline.
   useEffect(()=>{
-    const timer=window.setInterval(()=>setMirrorClock(Date.now()),1000);
+    const deadlines=[...places,...(mirrorView?.items||[])]
+      .filter(isTroListing).map(p=>Date.parse(p.snapshotExpiresAt))
+      .filter(t=>Number.isFinite(t)&&t>mirrorClock);
+    const next=deadlines.length?Math.min(...deadlines):null;
+    if(next===null)return;
+    const timer=window.setTimeout(()=>setMirrorClock(Date.now()),Math.max(0,next-Date.now())+1);
+    return()=>window.clearTimeout(timer);
+  },[places,mirrorView,mirrorClock]);
+  useEffect(()=>{
     const tick=()=>setMirrorClock(Date.now());
     document.addEventListener('visibilitychange',tick);
-    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',tick);};
+    return()=>document.removeEventListener('visibilitychange',tick);
   },[]);
   useEffect(()=>{
     if(!mirrorKey)return;
@@ -1362,8 +1372,12 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
             if (!active) return;
             lastPlacesRequestKeyRef.current = requestKey;
             const items = Array.isArray(data?.items) ? data.items : [];
+            // A deep link or a selected HM9 marker can resolve before this
+            // paginated request. Replacing the list must not dismiss it.
+            // Explicit filter/selection actions still clear the inspector;
+            // the authoritative full mirror/TTL decides if the item remains visible.
             setPlaces(items);
-            setSelectedId(null);
+            setSelectedId(current=>isTroId(current)?current:null);
             setListPagination({
               kind: 'housing',
               offset: items.length,
@@ -1718,9 +1732,10 @@ export default function MapPage({ routeDestination, setRouteDestination }) {
   }, [viewport, activeLayers, statusRefreshKey]);
 
   const placesWithSync=useMemo(()=>{
-    const base=places.filter(p=>!isTroListing(p)||((isHousingMode||isCommonMode)&&housingSource!=='native'&&housingListingType!=='SALE'&&troFresh(p,mirrorClock)));
+    const now=Date.now();
+    const base=places.filter(p=>!isTroListing(p)||((isHousingMode||isCommonMode)&&housingSource!=='native'&&housingListingType!=='SALE'&&troFresh(p,now)));
     if(mirrorKey&&mirrorView?.key===mirrorKey){
-      return mergeUniquePlaces([base.filter(p=>!isTroListing(p)),mirrorView.items.filter(p=>troFresh(p,mirrorClock))]);
+      return mergeUniquePlaces([base.filter(p=>!isTroListing(p)),mirrorView.items.filter(p=>troFresh(p,now))]);
     }
     return base;
   },[places,mirrorKey,mirrorView,mirrorClock,isHousingMode,isCommonMode,housingSource,housingListingType]);

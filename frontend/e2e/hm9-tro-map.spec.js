@@ -13,12 +13,17 @@ for(const width of [390,1440])test('HM9 grouped price markers, source details an
  test.setTimeout(60000);
  const a=room(-101,2000000,'HM9 phòng A'),b=room(-102,3000000,'HM9 phòng B'),expired={...room(-103,1000000,'HM9 hết hạn'),snapshotExpiresAt:new Date(Date.now()-1000).toISOString()};
  const items=[a,b,expired],requests=[];
+ // Delay the ordinary paged listing response only on the deep-link load.
+ // This reproduces the regression: the detail and full mirror arrive first.
+ let delayHousing=false, releaseHousing;
+ const housingGate=new Promise(resolve=>{releaseHousing=resolve;});
  await page.setViewportSize({width,height:844});
- await page.route('**/api/**',r=>{
+ await page.route('**/api/**',async r=>{
   const u=new URL(r.request().url());
   if(u.pathname==='/api/auth/refresh')return r.fulfill({status:401,json:{}});
   if(['/api/housing','/api/housing/trohoalac-map'].includes(u.pathname)){
    requests.push(Object.fromEntries(u.searchParams));
+   if(delayHousing&&u.pathname==='/api/housing')await housingGate;
    return r.fulfill({json:{items,meta:{total:items.length,count:items.length,hasMore:false}}});
   }
   if(u.pathname==='/api/housing/'+a.id)return r.fulfill({json:{item:a}});
@@ -49,10 +54,20 @@ for(const width of [390,1440])test('HM9 grouped price markers, source details an
  await expect(embed.getByText('HM9 hết hạn')).toHaveCount(0);
  // Clicking a marker's selected listing is represented by the same public
  // deep link used by map selection, without calling the native contact API.
- await frame.goto('/embed?key='+key+'&'+filter+'&place='+a.id);
- await expect(embed.getByRole('link',{name:'Xem tại TRỌ HÒA LẠC'})).toHaveAttribute('href',a.detailUrl);
+ delayHousing=true;
+ const latePageResponse=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/housing'&&r.frame()===frame);
  const group=embed.getByRole('region',{name:'Các tin cùng cơ sở'});
- await expect(group).toContainText('2 tin cùng cơ sở');
+ try{
+  await frame.goto('/embed?key='+key+'&'+filter+'&place='+a.id);
+  await expect(embed.getByRole('link',{name:'Xem tại TRỌ HÒA LẠC'})).toHaveAttribute('href',a.detailUrl);
+  await expect(group).toContainText('2 tin cùng cơ sở');
+ }finally{releaseHousing();}
+ await (await latePageResponse).finished();
+ // Give the response handler/React render a turn, then exercise the actual
+ // inspector, including the second link after the delayed list replacement.
+ await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await expect(group).toBeVisible();
+ await expect(embed.getByRole('link',{name:'Xem tại TRỌ HÒA LẠC'})).toHaveAttribute('href',a.detailUrl);
  if(width<=760){
   await embed.getByRole('button',{name:'Mở rộng xem nhanh',exact:true}).click();
   await expect(embed.getByRole('button',{name:'Thu gọn xem nhanh',exact:true})).toHaveAttribute('aria-expanded','true');
