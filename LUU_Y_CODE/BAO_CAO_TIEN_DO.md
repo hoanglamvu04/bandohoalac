@@ -1,5 +1,13 @@
 # BÁO CÁO TIẾN ĐỘ & TRẠNG THÁI — HOLA Maps
 
+## 14/12/2026 11:47 GMT+7 — HOLA-P1-314.02 / AI06–AI10: ĐÃ MERGE — CHƯA XÁC MINH DEPLOY
+
+- [PR #176](https://github.com/hoanglamvu04/bandohoalac/pull/176) đã merge bình thường vào `main` tại `bc4c33a4549520d4d9f83f658868c0dd8ea1ce00`; xác minh trạng thái merged và ref `main` sau thao tác. Head đã kiểm thử: `486be22d09724e70ceaa7223051428845bc4b975`.
+- [Hola Maps CI 49213795633](https://github.com/hoanglamvu04/bandohoalac/actions/runs/49213795633) PASS: backend migration/test và restore database CI cách ly, frontend build, repository safety, handoff, E2E **199/199 PASS** (gồm so sánh/bổ sung, hoàn tác, duyệt nhóm và lịch sử AI V2). [Security 49213795682](https://github.com/hoanglamvu04/bandohoalac/actions/runs/49213795682) PASS cả ba jobs. Đây là kết quả trên head PR; không gán kết quả này cho workflow push sau merge khi chưa kiểm tra.
+- Phạm vi phát hành: AI06 bổ sung trường trống có xác nhận; AI07 xem trước tọa độ; AI08 tối đa 20 hồ sơ tạo PENDING; AI09 lịch sử/mở lại/hoàn tác trường chưa bị sửa tiếp; AI10 prompt nhân sự. Giữ JSON `schemaVersion:1`. Migration bổ sung `20261214_460_ai_place_review.sql`; không thay đổi hợp đồng HM9.
+- Bàn giao VPS: `/var/www/bandohoalac`, pull fast-forward `main`, cài dependencies, xem `db:migrate:plan`, chạy `NODE_ENV=production npm run db:migrate` từ `backend`, build frontend và reload đúng backend PM2. Script migrate đã gọi backup trước; production buộc backup thành công. Plan hiện là replay schema và toàn bộ migration, không phải danh sách migration chưa chạy. Không seed. Xác minh đúng tiến trình PM2 theo đường dẫn vì repo không ghi tên/ID cố định.
+- Agent chỉ merge và cập nhật tài liệu; không kết nối VPS, backup/migrate DB thật, import, upload hay xuất bản. Chưa có bằng chứng deploy hoặc nghiệm thu production. Bước tiếp: kiểm tra `/api/health`, `/api/ready`, Admin/2FA, JSON preview, tọa độ trên nền HOLA, tạo nháp, bổ sung/hoàn tác và lịch sử với dữ liệu được phép sử dụng.
+
 > **Chốt kiểm tra:** 16:57 25/11/2026 GMT+7. Xác minh `main` tại `c02640c9ec5399c003f3e1a7fd9115921e5a25d5` sau [PR #113](https://github.com/hoanglamvu04/bandohoalac/pull/113). [Hola Maps CI](https://github.com/hoanglamvu04/bandohoalac/actions/runs/45589817673) và [Security Scan](https://github.com/hoanglamvu04/bandohoalac/actions/runs/45589817721) PASS trên head PR.
 
 
