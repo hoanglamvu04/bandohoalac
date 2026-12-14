@@ -1,5 +1,11 @@
 # NHẬT KÝ CODE & BÀN GIAO
 
+## 14/12/2026 14:18 GMT+7 — HOLA-P1-314.03: chuyển sang PR, main chưa đổi
+
+- Kiểm tra tĩnh độc lập không thấy lỗi chặn về JSX/import/route/role; giữ nguyên panel thu gọn và hợp đồng test AI. Chưa có kết quả build/E2E cho thay đổi mới.
+- Automatic approval review từ chối cập nhật ref `main`: bản sửa điều hướng chưa có CI mới và yêu cầu hiện tại chưa nêu rõ quyền xuất bản trực tiếp lên nhánh chính. Không retry hoặc đi vòng để đổi main; chuyển sang nhánh `fix/ai-import-navigation-20261214` và PR có thể review.
+- `main` vẫn ở `ebf936011628e0c596a6c0cbf5ea2b380386a3c0`. Người dùng có thể truy cập ngay `/admin/place-imports`, hoặc chọn ô cũ "Duyệt dữ liệu mới" rồi "Mở nhập JSON". Tiếp theo: CI của PR và xác nhận gộp; chưa triển khai VPS.
+
 ## 14/12/2026 14:16 GMT+7 — HOLA-P1-314.03 / Lối vào HOLA AI Import
 
 - Phản hồi: người dùng không tìm thấy "Nhập địa điểm hàng loạt" trên `/admin` và đang tìm ở `/admin/places`. Đối chiếu `main` `ebf936011628e0c596a6c0cbf5ea2b380386a3c0`: module thực tế tên "Duyệt dữ liệu mới", trỏ `/admin/place-imports`; AI panel nằm đầu trang, ADMIN-only, thu gọn mặc định. Hai ảnh không đủ để kết luận VPS thiếu bản build hoặc migration.
