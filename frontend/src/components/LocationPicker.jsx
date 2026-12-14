@@ -71,7 +71,7 @@ function hasStreetStyleContract(map) {
   return Boolean(map?.getSource?.('protomaps')) && hasRoadLayer && hasLabelLayer;
 }
 
-export default function LocationPicker({ lat, lng, onChange }) {
+export default function LocationPicker({ lat, lng, onChange, readOnly = false }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const protocolRef = useRef(null);
@@ -184,6 +184,7 @@ export default function LocationPicker({ lat, lng, onChange }) {
           maxTileCacheSize: 18,
           dragRotate: false,
           pitchWithRotate: false,
+          interactive: !readOnly,
           attributionControl: false
         });
 
@@ -307,8 +308,10 @@ export default function LocationPicker({ lat, lng, onChange }) {
           resizeTimers.push(window.setTimeout(resizeMap, delay));
         });
 
-        map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
-        map.touchZoomRotate.disableRotation();
+        if (!readOnly) {
+          map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
+          map.touchZoomRotate.disableRotation();
+        }
 
         map.on('load', () => {
           resizeMap();
@@ -488,11 +491,11 @@ export default function LocationPicker({ lat, lng, onChange }) {
         <div className="location-picker-center-pin" aria-hidden="true">
           <span />
         </div>
-        <span className="location-picker-mode">Di chuyển bản đồ để chỉnh vị trí</span>
+        <span className="location-picker-mode">{readOnly?'Xem trước tọa độ':'Di chuyển bản đồ để chỉnh vị trí'}</span>
         {mapError ? <div className="location-picker-map-error">{mapError}</div> : null}
       </div>
       <span className="location-picker-hint">
-        {moving
+        {readOnly ? 'Chỉ xem vị trí đã nhập; không xác minh tọa độ.' : moving
           ? 'Thả tay để chốt vị trí ở tâm bản đồ…'
           : 'Pin được giữ ở giữa màn hình. Kéo bản đồ tới đúng cổng hoặc vị trí cần đánh dấu.'}
       </span>
