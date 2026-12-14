@@ -1,0 +1,26 @@
+.ai-place-import{min-width:0;display:flex;flex-direction:column;gap:12px}
+.ai-import-header,.ai-import-record-head,.ai-import-queue-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ai-import-header>div,.ai-import-record-head>div{flex:1;min-width:150px}
+.ai-import-header h3,.ai-import-queue-head h4,.ai-import-editor h4{margin:0}
+.ai-import-header p,.ai-import-record p,.ai-import-editor p{margin:4px 0;font-size:13px;line-height:1.5}
+.ai-import-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-import-file{position:relative;display:inline-flex;cursor:pointer;align-items:center;gap:6px}
+.ai-import-file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.ai-import-file:focus-within{outline:2px solid #2563eb;outline-offset:2px}
+.ai-import-editor{display:flex;flex-direction:column;gap:9px;min-width:0}
+.ai-import-editor label{display:flex;flex-direction:column;gap:4px}
+.ai-import-editor textarea,.ai-import-editor select,.ai-import-editor input:not([type=checkbox]),.ai-import-queue-head select{box-sizing:border-box;width:100%;max-width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;color:#1e293b;background:white;font-size:14px}
+.ai-import-editor textarea{font-family:ui-monospace,monospace;resize:vertical;min-height:100px}
+.ai-import-editor .ai-import-check{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-size:13px;line-height:1.5}
+.ai-import-check input{margin-top:3px;flex-shrink:0}
+.ai-import-record,.ai-import-preview>div{border:1px solid #e2e8f0;border-radius:9px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.ai-import-record{display:flex;flex-direction:column;gap:8px}
+.ai-import-record-head small,.ai-import-preview small{display:block;color:#64748b}
+.ai-import-record-head a,.ai-import-matches a{color:#1d4ed8}
+.ai-import-preview{display:grid;gap:6px;max-height:440px;overflow:auto;margin-top:8px}
+.ai-import-queue-head{padding-top:12px;border-top:1px solid #e2e8f0}
+.ai-import-queue-head h4{flex:1}
+.ai-import-queue-head select{width:auto;max-width:100%}
+.ai-import-error{color:#b42318}
+.ai-import-matches{padding-left:18px;font-size:13px;margin:4px 0}
+@media(max-width:600px){.ai-import-header>div{min-width:100px}.ai-import-actions button{min-height:40px}.ai-import-editor textarea,.ai-import-editor input,.ai-import-editor select{font-size:16px}}
