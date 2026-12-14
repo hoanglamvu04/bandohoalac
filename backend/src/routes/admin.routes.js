@@ -1,3 +1,4 @@
+import {reviewAiPlaceAdmin,enrichAiPlaceAdmin,rollbackAiPlaceAdmin,reopenAiPlaceAdmin,previewAiBatchAdmin,createAiBatchAdmin,aiPlaceHistoryAdmin} from '../controllers/aiPlaceReview.controller.js';
 import {previewAiPlaceImport,stageAiPlaceImport,listAiPlaceImport,draftAiPlaceImport,rejectAiPlaceImport,uploadAiPlacePhotos} from '../controllers/aiPlaceImport.controller.js';
 import {troSyncAdminStatus,troSyncAdminIssue,troSyncAdminRevoke} from '../controllers/trohoalacSync.controller.js';
 import {readLocalProfileAdmin,writeLocalProfileAdmin} from '../controllers/localPlaceProfile.controller.js';
@@ -242,6 +243,13 @@ router.post('/ai-place-imports/preview',adminOnly,aiImportLimiter,previewAiPlace
 router.post('/ai-place-imports',adminOnly,aiImportLimiter,stageAiPlaceImport);
 router.post('/ai-place-imports/:id/draft',adminOnly,aiImportLimiter,draftAiPlaceImport);
 router.post('/ai-place-imports/:id/reject',adminOnly,aiImportLimiter,rejectAiPlaceImport);
+router.get('/ai-place-imports/history',adminOnly,aiPlaceHistoryAdmin);
+router.post('/ai-place-imports/batch-preview',adminOnly,aiImportLimiter,previewAiBatchAdmin);
+router.post('/ai-place-imports/batch-draft',adminOnly,aiImportLimiter,createAiBatchAdmin);
+router.post('/ai-place-imports/:id/review',adminOnly,aiImportLimiter,reviewAiPlaceAdmin);
+router.post('/ai-place-imports/:id/enrich',adminOnly,aiImportLimiter,enrichAiPlaceAdmin);
+router.post('/ai-place-imports/:id/rollback',adminOnly,aiImportLimiter,rollbackAiPlaceAdmin);
+router.post('/ai-place-imports/:id/reopen',adminOnly,aiImportLimiter,reopenAiPlaceAdmin);
 router.post('/ai-place-imports/:id/photos',adminOnly,aiImportLimiter,uploadPhotos,uploadAiPlacePhotos);
 router.get('/place-imports', ctvStaff, requireCtvLevel(2), listPlaceImportsAdmin);
 router.get('/place-imports/runs', ctvStaff, requireCtvLevel(2), listPlaceImportRunsAdmin);

@@ -2,11 +2,13 @@ import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {FileJson,Upload,RefreshCw,Check,AlertTriangle} from 'lucide-react';
 import {previewAiPlaceImport,stageAiPlaceImport,getAiPlaceImports,createAiPlaceDraft,rejectAiPlaceImport,uploadAiPlacePhotos} from '../../services/api.js';
+import {AiPlaceComparison,AiPlaceMapPreview,AiPlaceBatchReview,AiPlaceHistory,AiPlaceStaffGuide,aiIssueLabel} from './AiPlaceReviewTools.jsx';
+import {reviewAiPlaceImport,enrichAiPlaceImport,rollbackAiPlaceImport,reopenAiPlaceImport} from '../../services/api.js';
 import './ai-place-import.css';
 
 const MAX_ROWS=100,MAX_BYTES=512*1024;
 const labels={MISSING_CATEGORY:'Thiếu danh mục',MISSING_COORDINATES:'Thiếu tọa độ',OUTSIDE_COVERAGE:'Ngoài vùng phục vụ',MISSING_OBSERVATION_DATE:'Thiếu ngày ghi nhận',MISSING_EVIDENCE:'Thiếu nguồn xác minh/quyền sử dụng',PROFILE_SOURCE_MISMATCH:'Nguồn hồ sơ chuyên sâu không khớp',POSSIBLE_DUPLICATE:'Nghi trùng'};
-const statusLabels={REVIEW:'Chờ kiểm tra',DRAFT_CREATED:'Đã tạo địa điểm chờ duyệt',REJECTED:'Đã bỏ qua'};
+const statusLabels={REVIEW:'Chờ kiểm tra',DRAFT_CREATED:'Đã tạo địa điểm chờ duyệt',REJECTED:'Đã bỏ qua',ENRICHED:'Đã bổ sung địa điểm',ROLLED_BACK:'Đã hoàn tác bổ sung'};
 const example={schemaVersion:1,places:[{name:'Tên địa điểm thực tế',categorySlug:null,subtype:null,address:null,commune:null,lat:null,lng:null,phone:null,website:null,facebook:null,openingHours:null,description:null,priceLevel:null,referenceUrl:null,sources:[],images:[],observedOn:null,localProfile:null,verificationStatus:'UNVERIFIED',status:'PENDING'}]};
 const pretty=v=>JSON.stringify(v,null,2);
 function parseBatch(value){
@@ -24,15 +26,28 @@ function Matches({matches=[]}){
 function ReviewCard({item,onChanged}){
  const [editing,setEditing]=useState(false),[draft,setDraft]=useState(()=>pretty(item.reviewedData||item.data)),[confirmed,setConfirmed]=useState(false),[queueReviewed,setQueueReviewed]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[check,setCheck]=useState(null),[notice,setNotice]=useState('');
+ const [mapOpen,setMapOpen]=useState(false);
  const [photos,setPhotos]=useState([]),[rights,setRights]=useState(''),[permission,setPermission]=useState('');
  const fileRef=useRef(null);
  async function run(fn){setBusy(true);setError('');setNotice('');setCheck(null);try{await fn();}catch(e){setError(e.message);setCheck(e.details||null);}finally{setBusy(false);}}
  function parseDraft(){let p;try{p=JSON.parse(draft);}catch{throw Error('JSON hồ sơ không hợp lệ.');}return p;}
- function edit(value){setDraft(value);setConfirmed(false);setQueueReviewed(false);setCheck(null);}
- async function verify(){await run(async()=>{const result=await previewAiPlaceImport({schemaVersion:1,places:[parseDraft()]});const row=result.rows[0];if(!row.valid)throw Error(row.error);setCheck(row);setNotice('Đã kiểm tra cấu trúc và dữ liệu hiện có. Chưa xác minh nguồn thay cho nhân sự.');});}
+ function edit(value){setDraft(value);setConfirmed(false);setQueueReviewed(false);setCheck(null);setMapOpen(false);}
+ async function verify(){await run(async()=>{const row=await reviewAiPlaceImport(item.id,{place:parseDraft()});setCheck(row);setNotice('Đã đối chiếu dữ liệu hiện có. Chưa xác minh nguồn thay cho nhân sự.');});}
  async function create(){
   if(!confirmed||!window.confirm('Tạo địa điểm PENDING từ hồ sơ đã đối chiếu? Chưa công khai lên bản đồ.'))return;
   await run(async()=>{const r=await createAiPlaceDraft(item.id,{place:parseDraft(),confirmed:true,queueMatchesReviewed:queueReviewed});setNotice('Đã tạo địa điểm #'+r.placeId+' ở trạng thái chờ duyệt.');onChanged();});
+ }
+ async function enrich(target,fields){
+  if(!confirmed||!fields.length||!window.confirm('Bổ sung các trường còn trống đã chọn vào địa điểm #'+target.placeId+'? Không ghi đè trường đã có.'))return;
+  await run(async()=>{await enrichAiPlaceImport(item.id,{place:parseDraft(),placeId:target.placeId,fields,version:target.version,confirmed:true});onChanged();});
+ }
+ async function rollback(){
+  if(!window.confirm('Hoàn tác đúng các trường đã bổ sung? Hệ thống sẽ chặn nếu địa điểm đã thay đổi.'))return;
+  await run(async()=>{await rollbackAiPlaceImport(item.id);onChanged();});
+ }
+ async function reopen(){
+  if(!window.confirm('Mở lại hồ sơ đã bỏ qua?'))return;
+  await run(async()=>{await reopenAiPlaceImport(item.id);onChanged();});
  }
  async function reject(){if(!window.confirm('Bỏ qua hồ sơ này? Không xóa địa điểm khác.'))return;await run(async()=>{await rejectAiPlaceImport(item.id);onChanged();});}
  async function upload(){
@@ -41,9 +56,11 @@ function ReviewCard({item,onChanged}){
   await run(async()=>{const result=await uploadAiPlacePhotos(item.id,photos,{rights,permissionRef:permission.trim()});setPhotos([]);setRights('');setPermission('');if(fileRef.current)fileRef.current.value='';setNotice('Đã lưu '+result.count+' ảnh vào hồ sơ.');});
  }
  const p=item.reviewedData||item.data;
+ let draftPoint=null;try{draftPoint=JSON.parse(draft);}catch{}
  return <article className="ai-import-record">
   <div className="ai-import-record-head"><div><strong>{p.name}</strong><small>#{item.id} · {statusLabels[item.status]||item.status} · {p.categorySlug||'Chưa phân loại'}</small></div>
    {item.placeId&&<Link to={'/admin/places?place='+item.placeId}>Mở địa điểm #{item.placeId}</Link>}
+   {item.enrichedPlaceId&&<Link to={'/admin/places?place='+item.enrichedPlaceId}>Địa điểm đã bổ sung #{item.enrichedPlaceId}</Link>}
   </div>
   <p>{p.address||'Chưa có địa chỉ'} · {p.lat==null?'Chưa có tọa độ':p.lat+', '+p.lng}</p>
   <small>Nguồn: {p.sources?.length||0} · Ảnh tham khảo: {p.images?.length||0} · Ghi nhận: {p.observedOn||'Chưa rõ'}</small>
@@ -51,6 +68,8 @@ function ReviewCard({item,onChanged}){
   {notice&&<p role="status">{notice}</p>}
   {check&&<><p>{(check.issues||[]).map(i=>labels[i]||i).join(' · ')||'Không có lỗi bắt buộc'}</p>
    {!!check.missingEvidence?.length&&<small>Thiếu căn cứ: {check.missingEvidence.join(', ')}</small>}<Matches matches={check.matches}/></>}
+  {item.status==='ENRICHED'&&<div className="ai-import-actions"><small>Trường đã bổ sung: {item.enrichedFields?.join(', ')||'—'}</small><button type="button" className="secondary-action" disabled={busy||!item.enrichedPlaceId} onClick={rollback}>Hoàn tác bổ sung</button></div>}
+  {item.status==='REJECTED'&&<div className="ai-import-actions"><button type="button" className="secondary-action" disabled={busy} onClick={reopen}>Mở lại hồ sơ</button></div>}
   {item.status==='REVIEW'&&<>
    <div className="ai-import-actions">
     <button type="button" className="secondary-action" disabled={busy} onClick={()=>setEditing(x=>!x)}>{editing?'Đóng hồ sơ':'Xem & bổ sung'}</button>
@@ -59,7 +78,10 @@ function ReviewCard({item,onChanged}){
    {editing&&<div className="ai-import-editor">
     <label>JSON hồ sơ đã đối chiếu<textarea rows={12} value={draft} disabled={busy} onChange={e=>edit(e.target.value)}/></label>
     <p>Điền tọa độ thực tế, nguồn được phép sử dụng và ngày ghi nhận. Giữ null nếu chưa biết. Các URL tham khảo không tự chứng minh quyền sử dụng.</p>
-    <button type="button" className="secondary-action" disabled={busy} onClick={verify}>Kiểm tra lại hồ sơ</button>
+    <div className="ai-import-actions"><button type="button" className="secondary-action" disabled={busy} onClick={verify}>Kiểm tra lại hồ sơ</button><button type="button" className="secondary-action" disabled={busy} aria-expanded={mapOpen} onClick={()=>setMapOpen(x=>!x)}>{mapOpen?'Đóng bản đồ':'Xem trước vị trí'}</button></div>
+    {mapOpen&&<AiPlaceMapPreview place={draftPoint}/>}
+    {check?.targets?.length>0&&<AiPlaceComparison targets={check.targets} confirmed={confirmed} busy={busy} onApply={enrich}/>}
+
     <label className="ai-import-check"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Tôi đã kiểm tra thông tin, tọa độ, nguồn độc lập và quyền sử dụng; dữ liệu không lấy trái phép từ Google Maps hay nguồn khác.</label>
     <label className="ai-import-check"><input type="checkbox" checked={queueReviewed} disabled={busy} onChange={e=>setQueueReviewed(e.target.checked)}/> Tôi đã đối chiếu các hồ sơ nghi trùng trong hàng chờ (nếu có).</label>
     <button type="button" className="primary-action" disabled={busy||!confirmed} onClick={create}>Tạo địa điểm chờ duyệt</button>
@@ -123,7 +145,10 @@ export default function AiPlaceImportPanel(){
    {preview&&<div role="status"><strong>{preview.validCount} hợp lệ · {preview.newCount} hồ sơ mới</strong><div className="ai-import-preview">{preview.rows.map(r=><div key={r.index}><b>{r.index+1}. {r.name||'Hồ sơ lỗi'}</b>
     <small>{r.valid?r.alreadyStaged?'Đã có / trùng trong file':r.issues.length?r.issues.map(i=>labels[i]||i).join(' · '):'Đủ cấu trúc, cần nhân sự đối chiếu':r.error}</small>{r.zone&&<small>Vùng sản phẩm: {r.zone.name}</small>}<Matches matches={r.matches}/></div>)}</div></div>}
    {result&&<div role="status"><Check size={16}/> Đã lưu {result.stagedCount} hồ sơ; {result.rows.filter(r=>r.status==='EXISTS').length} đã có; {result.rows.filter(r=>r.status==='INVALID').length} lỗi. Chưa công khai.</div>}
-   <div className="ai-import-queue-head"><h4>Hàng chờ AI</h4><select aria-label="Trạng thái hàng chờ AI" value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="REVIEW">Chờ kiểm tra</option><option value="DRAFT_CREATED">Đã tạo địa điểm</option><option value="REJECTED">Đã bỏ qua</option><option value="ALL">Tất cả</option></select><button type="button" className="secondary-action" onClick={()=>setRefresh(x=>x+1)}><RefreshCw size={15}/> Làm mới</button></div>
+   <div className="ai-import-queue-head"><h4>Hàng chờ AI</h4><select aria-label="Trạng thái hàng chờ AI" value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="REVIEW">Chờ kiểm tra</option><option value="DRAFT_CREATED">Đã tạo địa điểm</option><option value="REJECTED">Đã bỏ qua</option><option value="ENRICHED">Đã bổ sung</option><option value="ROLLED_BACK">Đã hoàn tác</option><option value="ALL">Tất cả</option></select><button type="button" className="secondary-action" onClick={()=>setRefresh(x=>x+1)}><RefreshCw size={15}/> Làm mới</button></div>
+   <AiPlaceStaffGuide/>
+   <AiPlaceHistory refresh={refresh}/>
+   {!loading&&!loadError&&items.some(item=>item.status==='REVIEW')&&<AiPlaceBatchReview key={status+':'+offset+':'+refresh} items={items.filter(item=>item.status==='REVIEW')} onChanged={()=>{setStatus('ALL');setOffset(0);setRefresh(x=>x+1);}}/>}
    {loadError&&<p role="alert"><AlertTriangle size={16}/> {loadError}</p>}
    {loading?<p>Đang tải…</p>:items.length?items.map(item=><ReviewCard key={item.id+':'+item.status} item={item} onChanged={()=>{setStatus('ALL');setOffset(0);setRefresh(x=>x+1);}}/>):<p>Chưa có hồ sơ.</p>}
    <div className="ai-import-actions"><button type="button" className="secondary-action" disabled={loading||offset===0} onClick={()=>setOffset(x=>Math.max(0,x-25))}>Trang trước</button><small>Trang {offset/25+1}</small><button type="button" className="secondary-action" disabled={loading||!more} onClick={()=>setOffset(x=>x+25)}>Trang sau</button></div>

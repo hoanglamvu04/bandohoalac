@@ -171,9 +171,9 @@ export async function stageAiPlacesInTransaction(input,actor,db){
  return {rows,stagedCount};
 }
 export const stageAiPlaces=(input,actor)=>withTransaction(db=>stageAiPlacesInTransaction(input,actor,db));
-function mapRow(r){return {id:String(r.id),data:r.data,reviewedData:r.reviewed_data||null,status:r.status,placeId:r.place_id?String(r.place_id):null,placeStatus:r.place_status||null,createdAt:r.created_at,reviewedAt:r.reviewed_at};}
+function mapRow(r){return {id:String(r.id),data:r.data,reviewedData:r.reviewed_data||null,status:r.status,placeId:r.place_id?String(r.place_id):null,placeStatus:r.place_status||null,enrichedPlaceId:r.enriched_place_id?String(r.enriched_place_id):null,enrichedFields:r.enriched_fields||[],createdAt:r.created_at,reviewedAt:r.reviewed_at};}
 export async function listAiPlaces({status='REVIEW',offset=0}={},db=pool){
- if(!['ALL','REVIEW','DRAFT_CREATED','REJECTED'].includes(status)||!/^\d{1,8}$/.test(String(offset)))throw error('Bộ lọc không hợp lệ.');
+ if(!['ALL','REVIEW','DRAFT_CREATED','REJECTED','ENRICHED','ROLLED_BACK'].includes(status)||!/^\d{1,8}$/.test(String(offset)))throw error('Bộ lọc không hợp lệ.');
  const {rows}=await db.query(`SELECT a.*,p.status AS place_status FROM ai_place_intakes a LEFT JOIN places p ON p.id=a.place_id
  WHERE ($1='ALL' OR a.status=$1) ORDER BY a.id DESC LIMIT 26 OFFSET $2`,[status,Number(offset)]);
  return {items:rows.slice(0,25).map(mapRow),hasMore:rows.length>25};
@@ -235,3 +235,5 @@ export async function attachAiPhotoAssets(id,assets,rights,actor,db){
  await writeAuditLog({client:db,actorUserId:actor,action:'AI_POI_PHOTOS',entityType:'AI_PLACE_INTAKE',entityId:r.id,metadata:{placeId:String(r.place_id),rights:permission.rights,permissionRef:permission.permissionRef,count:assets.length,assetIds:assets.map(a=>a.publicId||a.filename||null)}});
  return {placeId:String(r.place_id),count:assets.length};
 }
+
+export {inspectRow as inspectAiRow};
