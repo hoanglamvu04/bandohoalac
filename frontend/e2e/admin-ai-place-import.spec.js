@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test.use({serviceWorkers:'block'});
 test('AI place imports merge JSON files, preview, stage, review and upload authorized photo',async({page})=>{
- let staged=null,draft=null,preview=null,uploaded=0,queue=[];
+ let staged=null,draft=null,preview=null,uploaded=0,photoRequest=null,queue=[];
  const first={name:'QA trường học',categorySlug:'truong-hoc',lat:21.015,lng:105.515,observedOn:'2026-01-01',sources:[{kind:'FIELD_SURVEY',permissionRef:'QA survey',fields:['name','coordinates']}],images:[]};
  const second={name:'QA quán ăn',categorySlug:'an-uong',lat:null,lng:null,sources:[],images:[]};
  const doc=places=>({schemaVersion:1,places});
@@ -21,7 +21,8 @@ test('AI place imports merge JSON files, preview, stage, review and upload autho
    return r.fulfill({json:{id:'1',placeId:'999'}});
   }
   if(u.pathname==='/api/admin/ai-place-imports/1/photos'){
-   uploaded++;return r.fulfill({json:{count:1,placeId:'999'}});
+   uploaded++;photoRequest={type:r.request().headers()['content-type'],body:r.request().postDataBuffer()?.toString('utf8')};
+   return r.fulfill({json:{count:1,placeId:'999'}});
   }
   if(u.pathname==='/api/admin/ai-place-imports')return r.fulfill({json:{items:queue,hasMore:false}});
   return r.fulfill({json:{items:[],stats:{readyHighConfidence:0}}});
@@ -55,9 +56,20 @@ test('AI place imports merge JSON files, preview, stage, review and upload autho
  await expect(row.getByRole('link',{name:'Mở địa điểm #999'})).toHaveAttribute('href','/admin/places?place=999');
  await row.getByLabel('Chọn ảnh',{exact:true}).setInputFiles({name:'qa.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS3sAAAAASUVORK5CYII=','base64')});
  await expect(row.getByRole('button',{name:'Lưu 1 ảnh'})).toBeDisabled();
- await row.getByLabel('Quyền sử dụng',{exact:true}).selectOption('SELF_CREATED');
+ const rightsSelect=row.getByRole('combobox',{name:'Quyền sử dụng',exact:true});
+ await expect(rightsSelect).toBeVisible();
+ await expect(rightsSelect).toBeEnabled();
+ await rightsSelect.selectOption('SELF_CREATED');
+ await expect(rightsSelect).toHaveValue('SELF_CREATED');
+ await expect(row.getByRole('button',{name:'Lưu 1 ảnh'})).toBeDisabled();
  await row.getByLabel(/Căn cứ quyền/).fill('QA survey photo');
+ await expect(row.getByRole('button',{name:'Lưu 1 ảnh'})).toBeEnabled();
  await row.getByRole('button',{name:'Lưu 1 ảnh'}).click();
  await expect(row.getByText('Đã lưu 1 ảnh vào hồ sơ.')).toBeVisible();
  expect(uploaded).toBe(1);
+ expect(photoRequest.type).toMatch(/^multipart\/form-data;\s*boundary=/i);
+ expect(photoRequest.body).toMatch(/name="rights"\r\n\r\nSELF_CREATED\r\n/);
+ expect(photoRequest.body).toMatch(/name="permissionRef"\r\n\r\nQA survey photo\r\n/);
+ expect(photoRequest.body).toContain('name="photos"; filename="qa.png"');
+ expect(photoRequest.body).toContain('Content-Type: image/png');
 });

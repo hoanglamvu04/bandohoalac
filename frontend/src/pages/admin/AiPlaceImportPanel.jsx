@@ -70,7 +70,7 @@ function ReviewCard({item,onChanged}){
    <p>Chọn tối đa 5 file JPG, PNG hoặc WEBP mỗi lượt. Không tải từ URL, không ảnh chưa được cấp quyền.</p>
    {!!p.images?.length&&<details><summary>URL ảnh tham khảo ({p.images.length})</summary><ul>{p.images.map((image,i)=><li key={i}><small>{image.url} — {image.rights}</small></li>)}</ul></details>}
    <label>Chọn ảnh<input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,.webp" multiple disabled={busy} onChange={e=>{const f=Array.from(e.target.files||[]);if(f.length>5){setError('Tối đa 5 ảnh/lượt.');e.target.value='';setPhotos([]);}else{setError('');setPhotos(f);}}}/></label>
-   <label>Quyền sử dụng<select value={rights} disabled={busy} onChange={e=>setRights(e.target.value)}><option value="">Chọn căn cứ</option><option value="SELF_CREATED">Ảnh tự chụp</option><option value="OWNER_PERMISSION">Chủ sở hữu cho phép</option><option value="LICENSED">Giấy phép sử dụng phù hợp</option></select></label>
+   <label>Quyền sử dụng<select aria-label="Quyền sử dụng" value={rights} disabled={busy} onChange={e=>setRights(e.target.value)}><option value="">Chọn căn cứ</option><option value="SELF_CREATED">Ảnh tự chụp</option><option value="OWNER_PERMISSION">Chủ sở hữu cho phép</option><option value="LICENSED">Giấy phép sử dụng phù hợp</option></select></label>
    <label>Căn cứ quyền (không nhập thông tin riêng tư)<input value={permission} maxLength={240} disabled={busy} onChange={e=>setPermission(e.target.value)} placeholder="Ví dụ: mã biên bản bàn giao ảnh"/></label>
    <button className="primary-action" type="button" disabled={busy||!photos.length||!rights||!permission.trim()} onClick={upload}><Upload size={16}/> Lưu {photos.length||''} ảnh</button>
   </div>}
