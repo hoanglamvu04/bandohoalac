@@ -1,5 +1,13 @@
 # BÁO CÁO TIẾN ĐỘ & TRẠNG THÁI — HOLA Maps
 
+## 14/12/2026 14:16 GMT+7 — HOLA-P1-314.03 / Lối vào HOLA AI Import
+
+- Phản hồi: người dùng không tìm thấy "Nhập địa điểm hàng loạt" trên `/admin` và đang tìm ở `/admin/places`. Đối chiếu `main` `ebf936011628e0c596a6c0cbf5ea2b380386a3c0`: module thực tế tên "Duyệt dữ liệu mới", trỏ `/admin/place-imports`; AI panel nằm đầu trang, ADMIN-only, thu gọn mặc định. Hai ảnh không đủ để kết luận VPS thiếu bản build hoặc migration.
+- Phạm vi: đổi đúng tên module thành "Nhập địa điểm hàng loạt", mô tả HOLA AI dành cho quản trị viên; thêm nút "HOLA AI Import" trong tiêu đề Quản lý địa điểm chỉ với ADMIN. Giữ route, quyền staff duyệt nguồn, ADMIN/2FA của AI, trạng thái thu gọn và toàn bộ luồng nhập/duyệt hiện có.
+- Tệp: `frontend/src/pages/admin/AdminDashboard.jsx`, `frontend/src/pages/admin/AdminPlaces.jsx`, hướng dẫn `docs/HOLA_AI_DATA_IMPORT_V1.md` và `docs/HOLA_AI_DATA_IMPORT_V2.md`, cùng ba sổ bàn giao. Hướng dẫn có URL trực tiếp, tên ô cũ và bước "Mở nhập JSON". Không đổi API, database, migration, dữ liệu, dependency hoặc cấu hình triển khai.
+- Phụ thuộc/nghiệm thu: AI01–AI10 đã merge PR #175/#176; kiểm tra từ dashboard và Quản lý địa điểm mở đúng `/admin/place-imports`, ADMIN thấy panel và mở nhập JSON, staff vẫn duyệt nguồn theo quyền hiện hữu. Baseline CI 49214872296 và Security 49214872376 đều PASS. Chưa có kết quả build/CI cho bản sửa này tại lúc tạo commit; không chạy suite local cho thay đổi điều hướng nhỏ.
+- Trạng thái: chuẩn bị fast-forward main theo quy trình 02/12/2026 sau kiểm tra phạm vi; xác minh ref và bổ sung kết quả trong mục tiếp theo. Chưa deploy VPS. Bước tiếp: frontend build trên CI/VPS và người dùng kiểm tra nút. Bản sửa điều hướng chỉ cần build frontend; không tự chạy lại migration hoặc restart backend. Kế hoạch AI V2, LF02 và WA-005 giữ nguyên.
+
 ## 14/12/2026 11:47 GMT+7 — HOLA-P1-314.02 / AI06–AI10: ĐÃ MERGE — CHƯA XÁC MINH DEPLOY
 
 - [PR #176](https://github.com/hoanglamvu04/bandohoalac/pull/176) đã merge bình thường vào `main` tại `bc4c33a4549520d4d9f83f658868c0dd8ea1ce00`; xác minh trạng thái merged và ref `main` sau thao tác. Head đã kiểm thử: `486be22d09724e70ceaa7223051428845bc4b975`.

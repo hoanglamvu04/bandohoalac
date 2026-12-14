@@ -1,10 +1,11 @@
-import {useSearchParams} from 'react-router-dom';
+import {Link, useSearchParams} from 'react-router-dom';
 import {AdminLocalPlaceProfile} from '../../components/LocalPlaceProfile.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   ArrowLeft,
   Check,
+  FileJson,
   ImagePlus,
   LocateFixed,
   MapPin,
@@ -27,6 +28,7 @@ import {
   uploadAdminPlaceImages
 } from '../../services/api.js';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import LocationPicker from '../../components/LocationPicker.jsx';
 import { DEFAULT_CENTER, isInsideServiceCoverage } from '../../mapConfig.js';
 
@@ -93,6 +95,7 @@ function toForm(place) {
 
 export default function AdminPlaces() {
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [searchParams]=useSearchParams();
   const requestedPlaceId=searchParams.get('place')||'';
   const [items, setItems] = useState([]);
@@ -329,6 +332,11 @@ export default function AdminPlaces() {
           <span className="eyebrow">PLACE MANAGEMENT</span>
           <h2>Quản lý địa điểm</h2>
           <p>Thêm, sửa, ẩn và quản lý ảnh của mọi địa điểm trên Hola Maps.</p>
+          {user?.role === 'ADMIN' && (
+            <Link to="/admin/place-imports" className="secondary-action" style={{ marginTop: 10 }}>
+              <FileJson size={16} aria-hidden="true" /> HOLA AI Import
+            </Link>
+          )}
         </div>
         <button className="primary-action" type="button" onClick={startCreate}>
           <Plus size={17} /> Thêm địa điểm

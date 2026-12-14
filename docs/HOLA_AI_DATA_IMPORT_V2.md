@@ -11,7 +11,7 @@ Builds on V1, same schemaVersion:1, same intake queue and ADMIN + 2FA. No new pa
 | AI10 | Staff prompt embedded in panel with copy button, same JSON V1 schema and taxonomy. |
 
 ## Operating
-1. Admin → Nhập địa điểm hàng loạt → HOLA AI Data Import.
+1. Admin → Nhập địa điểm hàng loạt → HOLA AI Data Import → Mở nhập JSON. Before the navigation fix the dashboard card was named **Duyệt dữ liệu mới**. Direct URL: [/admin/place-imports](https://maps.dothihoalac.vn/admin/place-imports). ADMIN can also use **HOLA AI Import** in the Quản lý địa điểm header; the panel requires ADMIN and remains collapsed until opened.
 2. Paste or upload files, preview and stage. Review each record or open Duyệt nhóm. To compare, open Xem & bổ sung → Kiểm tra lại hồ sơ; select missing fields only after real verification. To view coordinates, Xem trước vị trí.
 3. Choose matching target and explicit confirmation; fill only selected blanks. Duplicate matches too weak for enrichment require manual editor. No automatic merge.
 4. Batch eligible original records only; confirm source rights for every included item. Review PENDING drafts in existing Admin Places before publication; upload authorized files via V1 flow. Refresh queue after batch result.
