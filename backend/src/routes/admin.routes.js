@@ -1,3 +1,4 @@
+import {previewAiPlaceImport,stageAiPlaceImport,listAiPlaceImport,draftAiPlaceImport,rejectAiPlaceImport,uploadAiPlacePhotos} from '../controllers/aiPlaceImport.controller.js';
 import {troSyncAdminStatus,troSyncAdminIssue,troSyncAdminRevoke} from '../controllers/trohoalacSync.controller.js';
 import {readLocalProfileAdmin,writeLocalProfileAdmin} from '../controllers/localPlaceProfile.controller.js';
 import { Router } from 'express';
@@ -235,6 +236,13 @@ router.get('/places/:id/revisions', ctvStaff, listPlaceRevisionsAdmin);
 router.post('/places/:id/verify-quality', ctvStaff, requireCtvLevel(2), verifyPlaceQualityAdmin);
 router.post('/places/:id/revisions/:revisionId/rollback', dataStaff, rollbackPlaceRevisionAdmin);
 
+const aiImportLimiter=rateLimit({windowMs:60000,limit:15,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>'ai-poi-'+req.user.id});
+router.get('/ai-place-imports',adminOnly,listAiPlaceImport);
+router.post('/ai-place-imports/preview',adminOnly,aiImportLimiter,previewAiPlaceImport);
+router.post('/ai-place-imports',adminOnly,aiImportLimiter,stageAiPlaceImport);
+router.post('/ai-place-imports/:id/draft',adminOnly,aiImportLimiter,draftAiPlaceImport);
+router.post('/ai-place-imports/:id/reject',adminOnly,aiImportLimiter,rejectAiPlaceImport);
+router.post('/ai-place-imports/:id/photos',adminOnly,aiImportLimiter,uploadPhotos,uploadAiPlacePhotos);
 router.get('/place-imports', ctvStaff, requireCtvLevel(2), listPlaceImportsAdmin);
 router.get('/place-imports/runs', ctvStaff, requireCtvLevel(2), listPlaceImportRunsAdmin);
 router.get('/place-imports/stats', ctvStaff, requireCtvLevel(2), getPlaceImportStatsAdmin);

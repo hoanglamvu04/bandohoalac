@@ -1,3 +1,4 @@
+import AiPlaceImportPanel from './AiPlaceImportPanel.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -347,6 +348,8 @@ export default function AdminPlaceImports() {
           </button>
         </div>
       </div>
+
+      {canScan&&<AiPlaceImportPanel/>}
 
       {bulkResult&&<section className="admin-import-panel admin-bulk-result" role="status" aria-label="Kết quả duyệt hàng loạt">
         <div className="admin-import-history-head"><div><b>Kết quả duyệt Overture</b><span>Đối chiếu tại thời điểm duyệt, không phải chỉ dựa vào điểm tin cậy.</span></div><button type="button" className="secondary-action" onClick={()=>setBulkResult(null)}>Đóng</button></div>

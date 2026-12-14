@@ -1,3 +1,4 @@
+import {useSearchParams} from 'react-router-dom';
 import {AdminLocalPlaceProfile} from '../../components/LocalPlaceProfile.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -92,6 +93,8 @@ function toForm(place) {
 
 export default function AdminPlaces() {
   const { showToast } = useToast();
+  const [searchParams]=useSearchParams();
+  const requestedPlaceId=searchParams.get('place')||'';
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState('ALL');
@@ -143,6 +146,11 @@ export default function AdminPlaces() {
       showToast(error.message, 'error');
     }
   }
+
+  // AI intake links open the existing editor (including pending places).
+  useEffect(()=>{
+    if(/^[1-9]\d{0,14}$/.test(requestedPlaceId))void openPlace(requestedPlaceId);
+  },[requestedPlaceId]);
 
   function startCreate() {
     setCreating(true);

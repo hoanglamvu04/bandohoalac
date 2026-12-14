@@ -1058,3 +1058,14 @@ export function getTroMapHousing(params={},options={}){
 export function getTroSyncStatus(){return unwrap(client.get('/admin/trohoalac-sync'));}
 export function issueTroSyncKey(){return unwrap(client.post('/admin/trohoalac-sync/key',{}));}
 export function revokeTroSyncKey(){return unwrap(client.delete('/admin/trohoalac-sync/key'));}
+
+export const previewAiPlaceImport=payload=>unwrap(client.post('/admin/ai-place-imports/preview',payload));
+export const stageAiPlaceImport=payload=>unwrap(client.post('/admin/ai-place-imports',payload));
+export const getAiPlaceImports=params=>unwrap(client.get('/admin/ai-place-imports',{params:cleanParams(params)}));
+export const createAiPlaceDraft=(id,payload)=>unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/draft',payload));
+export const rejectAiPlaceImport=id=>unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/reject',{}));
+export function uploadAiPlacePhotos(id,photos,rights){
+ const body=new FormData();body.append('rights',rights.rights);body.append('permissionRef',rights.permissionRef);
+ photos.forEach(file=>body.append('photos',file));
+ return unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/photos',body));
+}
