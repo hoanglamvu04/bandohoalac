@@ -1,5 +1,10 @@
 # KẾ HOẠCH CODE TIẾP THEO — HOLA Maps
 
+## 15/12/2026 — HOLA-P1-314.04: AI11–AI20 V3 đã merge
+
+- PR #180 đã merge vào main tại `f4558a22f7e0b77c877b1541c1936d115b6795c0`, bao gồm bản sửa lối vào từ #177. Head V3 `6e51ff209511433f49aad8de3809a5d476378b34` có Hola Maps CI [49502388855](https://github.com/hoanglamvu04/bandohoalac/actions/runs/49502388855) và Security Scan [49502388752](https://github.com/hoanglamvu04/bandohoalac/actions/runs/49502388752) đều success theo GitHub. Chưa xác minh deploy VPS, không có migration mới (cần 450/460 hiện hữu).
+- Chủ dự án xác nhận ưu tiên làm nhanh: code xong, cập nhật main, gửi lệnh kéo/build/reload ngay cho các thay đổi thông thường; không chờ toàn bộ CI mỗi đợt. Giữ nguyên CI tự động và kiểm tra bắt buộc của GitHub; không vô hiệu hóa kiểm tra, không merge khi biết lỗi nghiêm trọng hoặc nguy cơ mất dữ liệu/sai quyền. Thay đổi dữ liệu, bảo mật hoặc migration vẫn giữ quy trình an toàn. Sửa lỗi phát sinh theo phản hồi trên VPS.
+
 ## 15/12/2026 — HOLA-P1-314.04 / HOLA AI Data Import V3 — AI11–AI20
 
 - Phạm vi: form trực quan, trường bắt buộc và căn cứ bằng tiếng Việt, chọn vị trí thật trên nền HOLA (không tự ghi tâm mặc định), dán cặp tọa độ, nguồn theo trường, lưu REVIEW đang bổ sung, dán/kéo thả/chọn ảnh cho PENDING, phân loại trên trang hiện tại, prompt V3 giữ schemaVersion 1, duyệt nhóm tối đa 20 từ bản đã lưu. Kế thừa bản sửa lối vào #177 (CI và Security đã PASS theo kiểm tra GitHub); nhánh V3 chứa cả sửa điều hướng này, không coi #177 là đã merge.
