@@ -43,3 +43,24 @@
 .ai-review-map .location-picker-map{height:100%}
 .ai-review-map>small{display:block;padding:4px 0}
 @media(max-width:600px){.ai-review-field{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ai-review-field>div:first-child{grid-column:1/-1}.ai-review-box{padding:9px}.ai-review-guide textarea{font-size:16px}}
+
+/* V3: form-first editor, readable source cards and responsive layout. */
+.ai-v3-editor{display:grid;gap:14px;padding:14px;background:#f5f8fc;border:1px solid #dce5ef;border-radius:10px;min-width:0}
+.ai-v3-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.ai-v3-editor label{min-width:0;font-size:14px;font-weight:600}
+.ai-v3-editor input:not([type=checkbox]),.ai-v3-editor select{min-height:42px;padding:10px;background:#fff;border-radius:6px}
+.ai-v3-editor textarea{font-family:inherit;line-height:1.5}
+.ai-v3-editor .ai-review-box{background:white;border-color:#dce5ef;padding:14px}
+.ai-v3-editor details>summary,.ai-import-editor details>summary{cursor:pointer;font-weight:650;padding:8px 0}
+.ai-v3-editor details[open]>summary{margin-bottom:8px}
+.ai-v3-source{display:grid;gap:10px;padding:12px;border:1px solid #dce5ef;background:#f8fafc;border-radius:8px}
+.ai-v3-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ai-v3-fields label{font-weight:400}
+.ai-v3-checklist{border:1px solid #d6e2ef;background:#edf5fb;padding:12px;border-radius:8px;line-height:1.5}
+.ai-v3-checklist ul{margin:6px 0;padding-left:22px}
+.ai-v3-readiness{color:#1e475f!important;background:#eaf1f6;padding:5px 9px;border-radius:5px;font-weight:600}
+.ai-v3-warning{background:#fff7df;border:1px solid #f4d991;border-radius:7px;padding:10px;color:#79540a}
+.ai-v3-drop{border:2px dashed #b0c6da;border-radius:8px;padding:16px;background:#f6f9fd}
+.ai-v3-drop:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
+.ai-v3-drop input{background:white}
+@media(max-width:700px){.ai-v3-grid,.ai-v3-fields{grid-template-columns:minmax(0,1fr)}.ai-v3-editor{padding:10px}.ai-v3-source{padding:9px}.ai-v3-editor input:not([type=checkbox]),.ai-v3-editor select{font-size:16px}}

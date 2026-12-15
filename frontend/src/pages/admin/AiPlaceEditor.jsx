@@ -6,14 +6,21 @@ const subtypes={'an-uong':'rice,pho,bun,hotpot,grill,snack,banhmi,restaurant,oth
 export const evidenceLabels={name:'Tên địa điểm',coordinates:'Tọa độ',address:'Địa chỉ',commune:'Xã',phone:'Điện thoại cơ sở',website:'Website',facebook:'Facebook',openingHours:'Giờ mở cửa',description:'Mô tả',priceLevel:'Mức giá',localProfile:'Hồ sơ chuyên sâu'};
 const kinds={REFERENCE_ONLY:'Chỉ tham khảo',FIELD_SURVEY:'Khảo sát thực tế',BUSINESS_PROVIDED:'Cơ sở cung cấp',AUTHORIZED_PUBLIC_SOURCE:'Nguồn công khai được phép sử dụng'};
 const limits={name:160,address:300,commune:120,phone:30,website:2000,facebook:2000,openingHours:120,description:2000,priceLevel:120,referenceUrl:2000};
+export function editablePlace(p){
+ return !!p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(limits).concat(['categorySlug','subtype','observedOn']).every(k=>p[k]==null||typeof p[k]==='string')&&['lat','lng'].every(k=>p[k]==null||typeof p[k]==='number')&&(p.sources==null||(Array.isArray(p.sources)&&p.sources.every(s=>s&&typeof s==='object'&&!Array.isArray(s)&&['kind','url','permissionRef'].every(k=>s[k]==null||typeof s[k]==='string')&&(s.fields==null||(Array.isArray(s.fields)&&s.fields.every(k=>typeof k==='string'))))))&&(p.localProfile==null||(typeof p.localProfile==='object'&&!Array.isArray(p.localProfile)));
+}
 export function localIssues(p){
- if(!p||typeof p!=='object'||Array.isArray(p))return ['JSON hồ sơ chưa hợp lệ'];
+ if(!editablePlace(p))return ['JSON hồ sơ chưa hợp lệ'];
  const issues=[];
  if(typeof p.name!=='string'||p.name.trim().length<2)issues.push('Thiếu tên địa điểm');
- if(!p.categorySlug)issues.push('Thiếu danh mục');
+ if(!p.categorySlug||!Object.hasOwn(categories,p.categorySlug))issues.push('Thiếu hoặc sai danh mục');
  if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng))issues.push('Thiếu tọa độ');
  else if(!isInsideServiceCoverage(p.lng,p.lat))issues.push('Ngoài vùng phục vụ');
  if(!p.observedOn)issues.push('Thiếu ngày ghi nhận');
+ else if(!/^\d{4}-\d{2}-\d{2}$/.test(p.observedOn))issues.push('Ngày ghi nhận chưa hợp lệ');
+ const sourceList=p.sources||[];
+ if(sourceList.some(s=>!Object.hasOwn(kinds,s.kind)))issues.push('Loại nguồn chưa hợp lệ');
+ if(sourceList.some(s=>s.kind!=='REFERENCE_ONLY'&&(!s.permissionRef?.trim()||!s.fields?.length||(s.kind==='AUTHORIZED_PUBLIC_SOURCE'&&!s.url))))issues.push('Nguồn xác nhận cần căn cứ, trường dữ liệu và URL nếu là nguồn công khai');
  const covered=new Set((Array.isArray(p.sources)?p.sources:[]).filter(s=>s&&s.kind!=='REFERENCE_ONLY'&&s.permissionRef?.trim()).flatMap(s=>s.fields||[]));
  const required=['name','coordinates',...Object.keys(evidenceLabels).filter(k=>!['name','coordinates'].includes(k)&&p[k]!=null&&p[k]!=='')];
  const missing=required.filter(k=>!covered.has(k));
@@ -28,14 +35,13 @@ function coordinatePair(raw){
 }
 export default function AiPlaceEditor({place:p,onChange,busy}){
  const [pair,setPair]=useState(''),[pairError,setPairError]=useState(''),[map,setMap]=useState(false),[candidate,setCandidate]=useState(null);
- const [latText,setLatText]=useState(null),[lngText,setLngText]=useState(null);
- if(!p||typeof p!=='object'||Array.isArray(p))return <p>Hãy sửa JSON nâng cao thành một đối tượng hợp lệ.</p>;
+ 
+ if(!editablePlace(p))return <p role="alert">JSON nâng cao có trường sai kiểu dữ liệu. Hãy sửa lại hoặc khôi phục bản đã lưu.</p>;
  const update=(patch)=>onChange({...p,...patch});
  const sources=Array.isArray(p.sources)?p.sources:[];
  const setSource=(i,patch)=>update({sources:sources.map((s,j)=>j===i?{...s,...patch}:s)});
- function setPoint(point){update(point);setLatText(null);setLngText(null);}
+ function setPoint(point){update(point);}
  function changeCoord(key,value){
-  const setter=key==='lat'?setLatText:setLngText;setter(value);
   const n=value.trim()===''?null:Number(value);
   if(n===null||Number.isFinite(n))update({[key]:n});
  }
@@ -49,12 +55,12 @@ export default function AiPlaceEditor({place:p,onChange,busy}){
    <label>Ngày ghi nhận<input type="date" disabled={busy} value={p.observedOn||''} onChange={e=>{const date=e.target.value||null;update({observedOn:date,...(p.localProfile?{localProfile:{...p.localProfile,observedOn:date}}:{})});}}/></label>
   </div>
   <section className="ai-review-box"><h4>Vị trí địa điểm</h4><div className="ai-v3-grid">
-   <label>Vĩ độ<input type="number" step="any" disabled={busy} value={latText??p.lat??''} onChange={e=>changeCoord('lat',e.target.value)}/></label>
-   <label>Kinh độ<input type="number" step="any" disabled={busy} value={lngText??p.lng??''} onChange={e=>changeCoord('lng',e.target.value)}/></label>
+   <label>Vĩ độ<input type="number" step="any" disabled={busy} value={p.lat??''} onChange={e=>changeCoord('lat',e.target.value)}/></label>
+   <label>Kinh độ<input type="number" step="any" disabled={busy} value={p.lng??''} onChange={e=>changeCoord('lng',e.target.value)}/></label>
   </div><label>Dán cặp tọa độ (vĩ độ, kinh độ)<input disabled={busy} value={pair} onChange={e=>setPair(e.target.value)} placeholder="21.015, 105.515"/></label>
   {pairError&&<p role="alert">{pairError}</p>}
-  <div className="ai-import-actions"><button type="button" className="secondary-action" disabled={busy||!pair.trim()} onClick={applyPair}>Áp dụng tọa độ</button><button type="button" className="secondary-action" disabled={busy} onClick={()=>{setMap(v=>!v);setCandidate(null);}}>{map?'Đóng chọn vị trí':'Chọn vị trí trên bản đồ'}</button><button type="button" className="secondary-action" disabled={busy} onClick={()=>setPoint({lat:null,lng:null})}>Xóa tọa độ</button></div>
-  {map&&<div className="ai-review-map"><p>Di chuyển bản đồ đến đúng vị trí thực tế, sau đó xác nhận. Tâm mặc định không được tự lưu.</p><Suspense fallback={<p>Đang tải bản đồ…</p>}><LocationPicker lat={p.lat} lng={p.lng} onChange={v=>{if(!v.initial&&Number.isFinite(v.lat)&&Number.isFinite(v.lng)&&isInsideServiceCoverage(v.lng,v.lat))setCandidate({lat:v.lat,lng:v.lng});}}/></Suspense><button type="button" className="secondary-action" disabled={busy||!candidate} onClick={()=>{setPoint(candidate);setMap(false);setCandidate(null);}}>Dùng vị trí đã chọn</button></div>}
+  <div className="ai-import-actions"><button type="button" className="secondary-action" disabled={busy||!pair.trim()} onClick={applyPair}>Áp dụng tọa độ</button><button type="button" className="secondary-action" disabled={busy} onClick={()=>{setMap(v=>!v);setCandidate(Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&isInsideServiceCoverage(p.lng,p.lat)?{lat:p.lat,lng:p.lng}:null);}}>{map?'Đóng chọn vị trí':'Chọn vị trí trên bản đồ'}</button><button type="button" className="secondary-action" disabled={busy} onClick={()=>setPoint({lat:null,lng:null})}>Xóa tọa độ</button></div>
+  {map&&<div className="ai-review-map"><p>Di chuyển bản đồ đến đúng vị trí thực tế, sau đó xác nhận. Tâm mặc định không được tự lưu.</p><Suspense fallback={<p>Đang tải bản đồ…</p>}><LocationPicker lat={candidate?.lat??p.lat} lng={candidate?.lng??p.lng} onChange={v=>{if(!v.initial&&Number.isFinite(v.lat)&&Number.isFinite(v.lng)&&isInsideServiceCoverage(v.lng,v.lat))setCandidate({lat:v.lat,lng:v.lng});}}/></Suspense><button type="button" className="secondary-action" disabled={busy||!candidate} onClick={()=>{setPoint(candidate);setMap(false);setCandidate(null);}}>Dùng vị trí đã chọn</button></div>}
   </section>
   <details><summary>Thông tin bổ sung</summary><div className="ai-v3-grid">{input('phone','Điện thoại cơ sở')}{input('website','Website')}{input('facebook','Facebook')}{input('openingHours','Giờ mở cửa')}{input('priceLevel','Mức giá')}{input('referenceUrl','Link tham khảo')}<label>Mô tả<textarea disabled={busy} rows={3} maxLength={2000} value={p.description||''} onChange={e=>update({description:e.target.value||null})}/></label></div></details>
   <section className="ai-review-box"><h4>Nguồn xác nhận thông tin</h4><p>Nguồn tham khảo không xác nhận dữ liệu. Chỉ chọn trường thực sự được nguồn xác minh; không tự tạo mã căn cứ.</p>
