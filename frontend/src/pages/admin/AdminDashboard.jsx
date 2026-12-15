@@ -54,8 +54,8 @@ const ctvLevel2Modules = [
   },
   {
     to: '/admin/place-imports',
-    title: 'Duyệt dữ liệu mới',
-    description: 'Kiểm tra và duyệt từng địa điểm từ nguồn import.',
+    title: 'Nhập địa điểm hàng loạt',
+    description: 'Duyệt dữ liệu mới; quản trị viên nhập JSON bằng HOLA AI Data Import.',
     icon: Database,
     tone: 'cyan'
   },

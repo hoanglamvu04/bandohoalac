@@ -127,7 +127,7 @@ async function matches(p,db,exclude=null){
    ORDER BY distance,id LIMIT 100`,[p.lng,p.lat]);
   for(const r of imports)if(fold(r.name)===key)results.push({kind:'SOURCE_QUEUE',id:String(r.id),name:r.name,status:r.import_status,distanceMeters:Math.round(Number(r.distance))});
  }
- const {rows}=await db.query(`SELECT id,data->>'name' AS name,status FROM ai_place_intakes WHERE name_key=$1 AND status='REVIEW'
+ const {rows}=await db.query(`SELECT id,COALESCE(reviewed_data,data)->>'name' AS name,status FROM ai_place_intakes WHERE name_key=$1 AND status='REVIEW'
   AND ($2::bigint IS NULL OR id<>$2::bigint)
   AND (location IS NULL OR $3::float8 IS NULL OR ST_DWithin(location::geography,ST_SetSRID(ST_MakePoint($3,$4),4326)::geography,150))
   ORDER BY id DESC LIMIT 12`,[key,exclude,p.lng,p.lat]);
@@ -171,24 +171,36 @@ export async function stageAiPlacesInTransaction(input,actor,db){
  return {rows,stagedCount};
 }
 export const stageAiPlaces=(input,actor)=>withTransaction(db=>stageAiPlacesInTransaction(input,actor,db));
-function mapRow(r){return {id:String(r.id),data:r.data,reviewedData:r.reviewed_data||null,status:r.status,placeId:r.place_id?String(r.place_id):null,placeStatus:r.place_status||null,enrichedPlaceId:r.enriched_place_id?String(r.enriched_place_id):null,enrichedFields:r.enriched_fields||[],createdAt:r.created_at,reviewedAt:r.reviewed_at};}
+export const aiIntakeVersion=r=>createHash('sha256').update(JSON.stringify([String(r.id),r.status,r.reviewed_data||r.data,r.reviewed_at||null])).digest('hex');
+export function assertAiIntakeVersion(row,version){
+ if(version==null&&!row.reviewed_data)return; // V1/V2 unsaved intake compatibility.
+ if(typeof version!=='string'||version!==aiIntakeVersion(row))throw error('Hồ sơ đã thay đổi. Làm mới hàng chờ trước khi tiếp tục.',409);
+}
+export function mapAiIntake(r){return {id:String(r.id),data:r.data,reviewedData:r.reviewed_data||null,dataVersion:aiIntakeVersion(r),status:r.status,placeId:r.place_id?String(r.place_id):null,placeStatus:r.place_status||null,enrichedPlaceId:r.enriched_place_id?String(r.enriched_place_id):null,enrichedFields:r.enriched_fields||[],createdAt:r.created_at,reviewedAt:r.reviewed_at};}
 export async function listAiPlaces({status='REVIEW',offset=0}={},db=pool){
  if(!['ALL','REVIEW','DRAFT_CREATED','REJECTED','ENRICHED','ROLLED_BACK'].includes(status)||!/^\d{1,8}$/.test(String(offset)))throw error('Bộ lọc không hợp lệ.');
  const {rows}=await db.query(`SELECT a.*,p.status AS place_status FROM ai_place_intakes a LEFT JOIN places p ON p.id=a.place_id
  WHERE ($1='ALL' OR a.status=$1) ORDER BY a.id DESC LIMIT 26 OFFSET $2`,[status,Number(offset)]);
- return {items:rows.slice(0,25).map(mapRow),hasMore:rows.length>25};
+ const items=[];
+ for(const row of rows.slice(0,25)){
+  const item=mapAiIntake(row);
+  if(row.status==='REVIEW')item.assessment=await inspectRow(row.reviewed_data||row.data,db,String(row.id));
+  items.push(item);
+ }
+ return {items,hasMore:rows.length>25};
 }
 async function locked(id,db){
  const {rows:[r]}=await db.query('SELECT * FROM ai_place_intakes WHERE id=$1 FOR UPDATE',[idOf(id)]);
  if(!r)throw error('Không tìm thấy hồ sơ.',404);return r;
 }
 export async function createAiDraftInTransaction(id,input,actor,db){
- if(input?.confirmed!==true||Object.keys(input||{}).some(k=>!['confirmed','place','queueMatchesReviewed'].includes(k)))throw error('Cần xác nhận đã kiểm tra dữ liệu và quyền sử dụng.');
+ if(input?.confirmed!==true||Object.keys(input||{}).some(k=>!['confirmed','place','queueMatchesReviewed','dataVersion'].includes(k)))throw error('Cần xác nhận đã kiểm tra dữ liệu và quyền sử dụng.');
  const p=normalizeAiPlace(input.place);
  await db.query('SELECT pg_advisory_xact_lock(864321,2)');
  const r=await locked(id,db);
  if(r.status==='DRAFT_CREATED'&&r.place_id)return {id:String(r.id),placeId:String(r.place_id),alreadyCreated:true};
  if(r.status!=='REVIEW')throw error('Hồ sơ không còn chờ duyệt.',409);
+ assertAiIntakeVersion(r,input.dataVersion);
  const check=await inspectRow(p,db,String(r.id));
  if(check.issues.some(i=>i!=='POSSIBLE_DUPLICATE'))throw new AppError('Hồ sơ chưa đủ thông tin hoặc căn cứ sử dụng.',400,check);
  if(check.matches.some(m=>m.kind==='PLACE'))throw new AppError('Nghi trùng địa điểm hiện có; hãy cập nhật địa điểm cũ thay vì tạo mới.',409,check);

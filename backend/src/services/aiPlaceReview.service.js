@@ -5,7 +5,7 @@ import {isInsideServiceCoverage} from '../config/mapCoverage.js';
 import {capturePlaceSnapshot,recordPlaceRevision} from './placeRevision.service.js';
 import {updatePlaceFields,invalidatePlaceBoundsCache} from './place.service.js';
 import {writeAuditLog} from './audit.service.js';
-import {normalizeAiPlace,inspectAiRow,createAiDraftInTransaction} from './aiPlaceImport.service.js';
+import {normalizeAiPlace,inspectAiRow,createAiDraftInTransaction,aiIntakeVersion,assertAiIntakeVersion,mapAiIntake} from './aiPlaceImport.service.js';
 
 const error=(message,status=400,details)=>new AppError(message,status,details);
 const idOf=v=>{const id=String(v);if(!/^[1-9]\d{0,14}$/.test(id))throw error('Mã hồ sơ không hợp lệ.');return id;};
@@ -53,8 +53,8 @@ async function targetComparison(p,id,db,{lock=false,check}={}){
 }
 function visibleComparison(c){if(!c)return null;const {current,revision,...view}=c;return view;}
 export async function reviewAiPlace(id,input,db=pool){
- if(!exact(input,['place']))throw error('Hồ sơ xem trước không hợp lệ.');
- const row=await intake(id,db);ensureReview(row);
+ if(!exact(input,['place','dataVersion']))throw error('Hồ sơ xem trước không hợp lệ.');
+ const row=await intake(id,db);ensureReview(row);assertAiIntakeVersion(row,input.dataVersion);
  const p=normalizeAiPlace(input.place),check=await inspectAiRow(p,db,String(row.id));
  const targets=[];
  for(const m of check.matches.filter(x=>x.kind==='PLACE').slice(0,5)){
@@ -63,11 +63,25 @@ export async function reviewAiPlace(id,input,db=pool){
  }
  return {...check,targets,coordinates:{lat:p.lat,lng:p.lng},canCreate:check.issues.length===0};
 }
+// Save partial REVIEW data only. Preserve the original payload and fingerprint.
+export async function saveAiReviewInTransaction(id,input,actor,db){
+ if(!exact(input,['place','dataVersion'])||!versionOk(input.dataVersion))throw error('Cần phiên bản hồ sơ hợp lệ để lưu.');
+ const p=normalizeAiPlace(input.place);
+ await db.query('SELECT pg_advisory_xact_lock(864321,2)');
+ const row=await intake(id,db,true);ensureReview(row);assertAiIntakeVersion(row,input.dataVersion);
+ const {rows:[saved]}=await db.query(`UPDATE ai_place_intakes SET reviewed_data=$2::jsonb,name_key=$3,
+  location=CASE WHEN $4::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($4,$5),4326) END,
+  reviewed_by=$6,reviewed_at=clock_timestamp() WHERE id=$1 RETURNING *`,[row.id,JSON.stringify(p),fold(p.name),p.lng,p.lat,actor]);
+ await writeAuditLog({client:db,actorUserId:actor,action:'AI_POI_SAVE_REVIEW',entityType:'AI_PLACE_INTAKE',entityId:row.id});
+ return {...mapAiIntake(saved),assessment:await inspectAiRow(p,db,String(row.id))};
+}
+export const saveAiReview=(id,input,actor)=>withTransaction(db=>saveAiReviewInTransaction(id,input,actor,db));
+
 export async function enrichAiPlaceInTransaction(id,input,actor,db){
- if(!exact(input,['place','placeId','version','fields','confirmed'])||input.confirmed!==true||!versionOk(input.version)||!Array.isArray(input.fields)||!input.fields.length||input.fields.length>keys.length||new Set(input.fields).size!==input.fields.length||input.fields.some(k=>!has(fieldMap,k)))throw error('Cần chọn trường còn thiếu và xác nhận đối chiếu.');
+ if(!exact(input,['place','placeId','version','fields','confirmed','dataVersion'])||input.confirmed!==true||!versionOk(input.version)||!Array.isArray(input.fields)||!input.fields.length||input.fields.length>keys.length||new Set(input.fields).size!==input.fields.length||input.fields.some(k=>!has(fieldMap,k)))throw error('Cần chọn trường còn thiếu và xác nhận đối chiếu.');
  const p=normalizeAiPlace(input.place),targetId=idOf(input.placeId);
  await db.query('SELECT pg_advisory_xact_lock(864321,2)');
- const row=await intake(id,db,true);ensureReview(row);
+ const row=await intake(id,db,true);ensureReview(row);assertAiIntakeVersion(row,input.dataVersion);
  // Lock the native row before building the comparison, then recompute all
  // eligibility signals. Never accept a client-supplied current value.
  await db.query('SELECT id FROM places WHERE id=$1 FOR UPDATE',[targetId]);
@@ -124,9 +138,9 @@ function batchIds(ids){
 async function batchItem(id,db,lock=false){
  const row=await intake(id,db,lock);
  if(row.status!=='REVIEW')return {id,name:row.data.name,eligible:false,issues:['NO_LONGER_REVIEW']};
- let p;try{p=normalizeAiPlace(row.data);}catch(e){if(!e.isOperational)throw e;return {id,name:row.data.name,eligible:false,issues:['INVALID']};}
+ let p;try{p=normalizeAiPlace(row.reviewed_data||row.data);}catch(e){if(!e.isOperational)throw e;return {id,name:row.data.name,eligible:false,issues:['INVALID']};}
  const check=await inspectAiRow(p,db,id);
- return {id,name:p.name,eligible:check.issues.length===0,issues:check.issues,missingEvidence:check.missingEvidence,matches:check.matches,version:digest({id,place:p}),place:p};
+ return {id,name:p.name,eligible:check.issues.length===0,issues:check.issues,missingEvidence:check.missingEvidence,matches:check.matches,version:digest({id,place:p,dataVersion:aiIntakeVersion(row)}),dataVersion:aiIntakeVersion(row),place:p};
 }
 export async function previewAiBatch(input,db=pool){
  if(!exact(input,['ids']))throw error('Yêu cầu duyệt nhóm không hợp lệ.');
@@ -148,7 +162,7 @@ export async function createAiBatchInTransaction(input,actor,db){
    const r=await batchItem(id,db,true);
    if(!r.eligible||r.version!==input.items[i].version){rows.push({id,name:r.name,status:'SKIPPED',issues:r.issues.length?r.issues:['STALE_PREVIEW']});}
    else{
-    const created=await createAiDraftInTransaction(id,{place:r.place,confirmed:true,queueMatchesReviewed:false},actor,db);
+    const created=await createAiDraftInTransaction(id,{place:r.place,confirmed:true,queueMatchesReviewed:false,dataVersion:r.dataVersion},actor,db);
     rows.push({id,name:r.name,status:'DRAFT_CREATED',placeId:created.placeId});
    }
    await db.query('RELEASE SAVEPOINT ai_batch_item');

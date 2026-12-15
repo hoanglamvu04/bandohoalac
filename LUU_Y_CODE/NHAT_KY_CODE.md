@@ -1,5 +1,26 @@
 # NHẬT KÝ CODE & BÀN GIAO
 
+## 15/12/2026 — HOLA-P1-314.04 / HOLA AI Data Import V3 — AI11–AI20
+
+- Phạm vi: form trực quan, trường bắt buộc và căn cứ bằng tiếng Việt, chọn vị trí thật trên nền HOLA (không tự ghi tâm mặc định), dán cặp tọa độ, nguồn theo trường, lưu REVIEW đang bổ sung, dán/kéo thả/chọn ảnh cho PENDING, phân loại trên trang hiện tại, prompt V3 giữ schemaVersion 1, duyệt nhóm tối đa 20 từ bản đã lưu. Kế thừa bản sửa lối vào #177 (CI và Security đã PASS theo kiểm tra GitHub); nhánh V3 chứa cả sửa điều hướng này, không coi #177 là đã merge.
+- API: POST /api/admin/ai-place-imports/:id/save-review dùng ADMIN, 2FA và limiter sẵn có; lưu reviewed_data trên hàng chờ, giữ data/fingerprint gốc. dataVersion kiểm soát phiên bản lưu/kiểm tra/tạo/bổ sung; batch kiểm tra lại dữ liệu đã lưu dưới transaction. Không migration mới, phụ thuộc migration 450/460; không thay đổi API public, BĐS, quyền hoặc tự xuất bản. Hạn chế: form lưu hồ sơ thiếu thông tin nhưng phải đúng schema; ảnh file chỉ tải khi đã tạo PENDING, bộ lọc theo trang, không xác minh nguồn thay nhân sự.
+- Tệp: AiPlaceEditor.jsx, AiPlaceImportPanel.jsx, AiPlaceReviewTools.jsx, ai-place-import.css, ai-place-staff-prompt.txt, services/api.js, aiPlaceImport/aiPlaceReview services, controller/route liên quan, backend/tests/aiPlaceReview.test.js, frontend/e2e/admin-ai-place-import.spec.js và admin-ai-place-review.spec.js, docs/HOLA_AI_DATA_IMPORT_V3.md. Đã thêm test lưu chưa hoàn chỉnh, giữ bản gốc, từ chối phiên bản cũ, batch dữ liệu đã lưu và kiểm tra UI không cho tạo khi thiếu căn cứ.
+- Trạng thái: chuẩn bị PR V3; chưa có kết quả CI/Security của V3, chưa xác nhận build local, chưa merge và chưa deploy VPS. Nghiệm thu: CI PG16/PostGIS, build, E2E và Security; sau merge kiểm tra VPS: hồ sơ thiếu tọa độ/ngày/nguồn lưu được, reload thấy bản sửa, tọa độ chọn/dán đúng, khóa tạo khi thiếu căn cứ, ảnh có quyền, batch và đối chiếu trùng. Tiếp theo: xử lý CI và nghiệm thu VPS trước khi mở đợt mới; giữ ưu tiên LF02 và WA-005, không tự chạy production migration.
+
+## 14/12/2026 14:18 GMT+7 — HOLA-P1-314.03: chuyển sang PR, main chưa đổi
+
+- Kiểm tra tĩnh độc lập không thấy lỗi chặn về JSX/import/route/role; giữ nguyên panel thu gọn và hợp đồng test AI. Chưa có kết quả build/E2E cho thay đổi mới.
+- Automatic approval review từ chối cập nhật ref `main`: bản sửa điều hướng chưa có CI mới và yêu cầu hiện tại chưa nêu rõ quyền xuất bản trực tiếp lên nhánh chính. Không retry hoặc đi vòng để đổi main; chuyển sang nhánh `fix/ai-import-navigation-20261214` và PR có thể review.
+- `main` vẫn ở `ebf936011628e0c596a6c0cbf5ea2b380386a3c0`. Người dùng có thể truy cập ngay `/admin/place-imports`, hoặc chọn ô cũ "Duyệt dữ liệu mới" rồi "Mở nhập JSON". Tiếp theo: CI của PR và xác nhận gộp; chưa triển khai VPS.
+
+## 14/12/2026 14:16 GMT+7 — HOLA-P1-314.03 / Lối vào HOLA AI Import
+
+- Phản hồi: người dùng không tìm thấy "Nhập địa điểm hàng loạt" trên `/admin` và đang tìm ở `/admin/places`. Đối chiếu `main` `ebf936011628e0c596a6c0cbf5ea2b380386a3c0`: module thực tế tên "Duyệt dữ liệu mới", trỏ `/admin/place-imports`; AI panel nằm đầu trang, ADMIN-only, thu gọn mặc định. Hai ảnh không đủ để kết luận VPS thiếu bản build hoặc migration.
+- Phạm vi: đổi đúng tên module thành "Nhập địa điểm hàng loạt", mô tả HOLA AI dành cho quản trị viên; thêm nút "HOLA AI Import" trong tiêu đề Quản lý địa điểm chỉ với ADMIN. Giữ route, quyền staff duyệt nguồn, ADMIN/2FA của AI, trạng thái thu gọn và toàn bộ luồng nhập/duyệt hiện có.
+- Tệp: `frontend/src/pages/admin/AdminDashboard.jsx`, `frontend/src/pages/admin/AdminPlaces.jsx`, hướng dẫn `docs/HOLA_AI_DATA_IMPORT_V1.md` và `docs/HOLA_AI_DATA_IMPORT_V2.md`, cùng ba sổ bàn giao. Hướng dẫn có URL trực tiếp, tên ô cũ và bước "Mở nhập JSON". Không đổi API, database, migration, dữ liệu, dependency hoặc cấu hình triển khai.
+- Phụ thuộc/nghiệm thu: AI01–AI10 đã merge PR #175/#176; kiểm tra từ dashboard và Quản lý địa điểm mở đúng `/admin/place-imports`, ADMIN thấy panel và mở nhập JSON, staff vẫn duyệt nguồn theo quyền hiện hữu. Baseline CI 49214872296 và Security 49214872376 đều PASS. Chưa có kết quả build/CI cho bản sửa này tại lúc tạo commit; không chạy suite local cho thay đổi điều hướng nhỏ.
+- Trạng thái: chuẩn bị fast-forward main theo quy trình 02/12/2026 sau kiểm tra phạm vi; xác minh ref và bổ sung kết quả trong mục tiếp theo. Chưa deploy VPS. Bước tiếp: frontend build trên CI/VPS và người dùng kiểm tra nút. Bản sửa điều hướng chỉ cần build frontend; không tự chạy lại migration hoặc restart backend. Kế hoạch AI V2, LF02 và WA-005 giữ nguyên.
+
 ## 14/12/2026 11:47 GMT+7 — HOLA-P1-314.02 / AI06–AI10: ĐÃ MERGE — CHƯA XÁC MINH DEPLOY
 
 - [PR #176](https://github.com/hoanglamvu04/bandohoalac/pull/176) đã merge bình thường vào `main` tại `bc4c33a4549520d4d9f83f658868c0dd8ea1ce00`; xác minh trạng thái merged và ref `main` sau thao tác. Head đã kiểm thử: `486be22d09724e70ceaa7223051428845bc4b975`.

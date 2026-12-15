@@ -1071,6 +1071,7 @@ export function uploadAiPlacePhotos(id,photos,rights){
 }
 
 export const reviewAiPlaceImport=(id,payload)=>unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/review',payload));
+export const saveAiPlaceReview=(id,payload)=>unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/save-review',payload));
 export const enrichAiPlaceImport=(id,payload)=>unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/enrich',payload));
 export const rollbackAiPlaceImport=id=>unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/rollback',{confirmed:true}));
 export const reopenAiPlaceImport=id=>unwrap(client.post('/admin/ai-place-imports/'+encodeURIComponent(id)+'/reopen',{confirmed:true}));
