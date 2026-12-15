@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {pool} from '../src/database/pool.js';
-import {stageAiPlacesInTransaction,rejectAiPlaceInTransaction} from '../src/services/aiPlaceImport.service.js';
-import {compareAiFields,reviewAiPlace,enrichAiPlaceInTransaction,rollbackAiEnrichmentInTransaction,reopenAiPlaceInTransaction,previewAiBatch,createAiBatchInTransaction,aiPlaceHistory} from '../src/services/aiPlaceReview.service.js';
+import {stageAiPlacesInTransaction,rejectAiPlaceInTransaction,listAiPlaces,createAiDraftInTransaction} from '../src/services/aiPlaceImport.service.js';
+import {compareAiFields,reviewAiPlace,enrichAiPlaceInTransaction,rollbackAiEnrichmentInTransaction,reopenAiPlaceInTransaction,previewAiBatch,createAiBatchInTransaction,aiPlaceHistory,saveAiReviewInTransaction} from '../src/services/aiPlaceReview.service.js';
 import {createPlace} from '../src/services/place.service.js';
 import {capturePlaceSnapshot} from '../src/services/placeRevision.service.js';
 
@@ -71,6 +71,39 @@ test('PG AI review: compare, explicit fill, stale preview, rollback guard, batch
   assert.ok(history.items.some(r=>r.action==='AI_POI_ENRICH_UNDO'&&r.intakeId===id));
   assert.ok(history.items.some(r=>r.action==='AI_POI_BATCH_DRAFT'));
   assert.ok(history.items.some(r=>r.action==='AI_POI_REOPEN'));
+ }finally{await db.query('ROLLBACK');db.release();}
+});
+test('PG V3 saves incomplete edits, preserves original, rejects stale writes and batches saved data',async t=>{
+ if(process.env.NODE_ENV!=='test'||!process.env.DATABASE_URL||!['localhost','127.0.0.1','postgres'].includes(new URL(process.env.DATABASE_URL).hostname)){t.skip('requires isolated migrated test database');return;}
+ const db=await pool.connect();
+ try{
+  await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+  const original=sample({lat:null,lng:null,observedOn:null,sources:[]});
+  const id=(await stageAiPlacesInTransaction(doc([original]),null,db)).rows[0].id;
+  const get=async()=> (await listAiPlaces({status:'REVIEW'},db)).items.find(x=>x.id===id);
+  const initial=await get();
+  const partial={...original,name:original.name+' revised'};
+  const saved=await saveAiReviewInTransaction(id,{place:partial,dataVersion:initial.dataVersion},null,db);
+  assert.equal(saved.status,'REVIEW');assert.equal(saved.data.name,original.name);assert.equal(saved.reviewedData.name,partial.name);
+  assert.ok(saved.assessment.issues.includes('MISSING_COORDINATES'));
+  assert.equal((await get()).dataVersion,saved.dataVersion);
+  await assert.rejects(saveAiReviewInTransaction(id,{place:partial,dataVersion:initial.dataVersion},null,db),e=>e.statusCode===409);
+  await assert.rejects(createAiDraftInTransaction(id,{place:partial,confirmed:true,dataVersion:saved.dataVersion},null,db),e=>e.statusCode===400);
+  assert.equal((await previewAiBatch({ids:[id]},db)).eligibleCount,0);
+  const complete={...partial,lat:21.015,lng:105.515,observedOn:'2026-01-01',sources:[{kind:'FIELD_SURVEY',permissionRef:'QA survey',fields:['name','coordinates']}]};
+  const ready=await saveAiReviewInTransaction(id,{place:complete,dataVersion:saved.dataVersion},null,db);
+  assert.deepEqual(ready.assessment.issues,[]);
+  const preview=await previewAiBatch({ids:[id]},db);
+  assert.equal(preview.eligibleCount,1);
+  const updated=await saveAiReviewInTransaction(id,{place:{...complete,address:'QA address',sources:[{kind:'FIELD_SURVEY',permissionRef:'QA survey',fields:['name','coordinates','address']}]},dataVersion:ready.dataVersion},null,db);
+  assert.equal((await createAiBatchInTransaction({items:[{id,version:preview.rows[0].version}],confirmed:true},null,db)).createdCount,0);
+  const fresh=await previewAiBatch({ids:[id]},db);
+  const result=await createAiBatchInTransaction({items:[{id,version:fresh.rows[0].version}],confirmed:true},null,db);
+  assert.equal(result.createdCount,1);
+  const place=await capturePlaceSnapshot(result.rows[0].placeId,db);
+  assert.equal(place.status,'PENDING');assert.equal(place.name,partial.name);assert.equal(place.address,'QA address');
+  await assert.rejects(saveAiReviewInTransaction(id,{place:complete,dataVersion:updated.dataVersion},null,db),e=>e.statusCode===409);
+  assert.ok((await aiPlaceHistory({},db)).items.some(x=>x.action==='AI_POI_SAVE_REVIEW'&&x.intakeId===id));
  }finally{await db.query('ROLLBACK');db.release();}
 });
 test.after(async()=>pool.end());

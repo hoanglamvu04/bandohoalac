@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test.use({serviceWorkers:'block'});
 test('AI V2 compares without overwriting, rolls back, batches pending records and shows history',async({page})=>{
- const p={name:'QA trường A',categorySlug:'truong-hoc',lat:21.015,lng:105.515,address:'Địa chỉ mới',description:'Mô tả mới'};
+ const p={name:'QA trường A',categorySlug:'truong-hoc',lat:21.015,lng:105.515,address:'Địa chỉ mới',description:'Mô tả mới',observedOn:'2026-01-01',sources:[{kind:'FIELD_SURVEY',permissionRef:'QA survey',fields:['name','coordinates','address','description']}]};
  const q={name:'QA trường B',categorySlug:'truong-hoc',lat:21.016,lng:105.516};
  const m={name:'QA chưa tọa độ',lat:null,lng:null};
  let queue=[{id:'1',status:'REVIEW',data:p},{id:'2',status:'REVIEW',data:q},{id:'3',status:'REVIEW',data:m}],enrich=null,undo=0,batch=null;
