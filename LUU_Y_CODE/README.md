@@ -1,5 +1,7 @@
 # LƯU Ý CODE — HOLA Maps
 
+**Vận hành VPS hiện hành (15/12/2026):** đọc [HOLA MAPS SentinelX HOT runbook](../docs/ops/HOLA_MAPS_CHATGPT_SENTINELX_VPS_RUNBOOK.md) trước khi yêu cầu SSH. Kết nối SentinelX đã kiểm chứng read-only; deploy chỉ sau khi có wrapper HOLA riêng được cấp quyền. Không áp dụng quyền X-HUB sang HOLA. Xem AGENTS và QUY_TAC_CHATGPT.
+
 **Điểm đọc bắt buộc trước khi code, và điểm cập nhật bắt buộc sau mỗi công việc.**
 
 Thư mục `LUU_Y_CODE/` là sổ bàn giao chung giữa chủ dự án, lập trình viên và những phiên ChatGPT/AI khác nhau. Tên đường dẫn dùng chữ không dấu, không khoảng trắng để chạy ổn định trên Git, Linux/VPS và script.

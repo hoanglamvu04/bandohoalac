@@ -1,5 +1,7 @@
 # QUY TẮC BÀN GIAO BẮT BUỘC CHO CHATGPT / AI CODING AGENTS
 
+**CHỈ ĐẠO CHỦ DỰ ÁN 15/12/2026 — SENTINELX / HOT RELEASE HOLA MAPS:** Đọc [runbook riêng HOLA MAPS](../docs/ops/HOLA_MAPS_CHATGPT_SENTINELX_VPS_RUNBOOK.md) trước mọi thao tác VPS. Quy trình ưu tiên: code → GitHub → main → SentinelX triển khai HOT bằng wrapper HOLA MAPS đã được cấp quyền → kiểm tra commit/build/API/website → vá lỗi. Không yêu cầu SSH/máy tính thường lệ, không đợi full CI cho thay đổi thông thường; giữ CI tự động, kiểm tra bắt buộc GitHub, build, kiểm tra schema chỉ đọc, backup/rollback và smoke. Không tự chạy migration/seed, đổi sudoers/allowlist/quyền, Nginx, hay thao tác ứng dụng khác. Chỉ phát hành code đã merge main khi phạm vi phát hành được owner cho phép. Tài liệu thuần không cần deploy. **Hiện trạng:** SentinelX host label `xhub-vps` online, đã kiểm tra HOLA MAPS read-only, nhưng chưa xác nhận wrapper/quyền triển khai HOLA riêng; HOT đang BỊ CHẶN cho tới khi DevOps cấp quyền riêng và kiểm chứng. Không gọi wrapper xhub-agent cho HOLA. Chỉ thị này thay phương thức SSH thủ công trước đây khi đủ điều kiện, không thay các ràng buộc an toàn. Xem runbook cho điều kiện và fallback.
+
 Tài liệu này dành cho bất kỳ ChatGPT, Codex hoặc lập trình viên nào tiếp tục phát triển [HOLA Maps](https://github.com/hoanglamvu04/bandohoalac). **Không coi nội dung chat cũ là nguồn xác nhận hiện trạng** nếu chưa đối chiếu Git, mã nguồn và CI.
 
 ## 1. Quy trình bắt buộc TRƯỚC KHI CODE

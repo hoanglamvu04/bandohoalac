@@ -1,5 +1,7 @@
 # HOLA Maps — BẮT BUỘC CHO MỌI CODING AGENT / CHATGPT
 
+**CHỈ ĐẠO CHỦ DỰ ÁN 15/12/2026 — SENTINELX / HOT RELEASE HOLA MAPS:** Đọc [runbook riêng HOLA MAPS](docs/ops/HOLA_MAPS_CHATGPT_SENTINELX_VPS_RUNBOOK.md) trước mọi thao tác VPS. Quy trình ưu tiên: code → GitHub → main → SentinelX triển khai HOT bằng wrapper HOLA MAPS đã được cấp quyền → kiểm tra commit/build/API/website → vá lỗi. Không yêu cầu SSH/máy tính thường lệ, không đợi full CI cho thay đổi thông thường; giữ CI tự động, kiểm tra bắt buộc GitHub, build, kiểm tra schema chỉ đọc, backup/rollback và smoke. Không tự chạy migration/seed, đổi sudoers/allowlist/quyền, Nginx, hay thao tác ứng dụng khác. Chỉ phát hành code đã merge main khi phạm vi phát hành được owner cho phép. Tài liệu thuần không cần deploy. **Hiện trạng:** SentinelX host label `xhub-vps` online, đã kiểm tra HOLA MAPS read-only, nhưng chưa xác nhận wrapper/quyền triển khai HOLA riêng; HOT đang BỊ CHẶN cho tới khi DevOps cấp quyền riêng và kiểm chứng. Không gọi wrapper xhub-agent cho HOLA. Chỉ thị này thay phương thức SSH thủ công trước đây khi đủ điều kiện, không thay các ràng buộc an toàn. Xem runbook cho điều kiện và fallback.
+
 **Trước bất kỳ tác vụ code nào:** mở `LUU_Y_CODE/README.md`, `LUU_Y_CODE/BAO_CAO_TIEN_DO.md`, `LUU_Y_CODE/KE_HOACH_TIEP_THEO.md`, `LUU_Y_CODE/NHAT_KY_CODE.md` và `LUU_Y_CODE/QUY_TAC_CHATGPT.md`. Đây là sổ giao ca chính thức của repository. Nếu tài liệu cũ hơn Git, xác minh Git/CI và cập nhật lại tài liệu.
 
 ## Luật bắt buộc

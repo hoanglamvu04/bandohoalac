@@ -1,5 +1,11 @@
 # NHẬT KÝ CODE & BÀN GIAO
 
+## 15/12/2026 16:55 GMT+7 — HOLA-P1-315.01: SentinelX / HOT release riêng HOLA MAPS
+
+- Owner yêu cầu áp dụng cách vận hành X-HUB cho web HOLA MAPS: code → GitHub → main → SentinelX HOT → kiểm tra → vá lỗi; không bắt SSH thường lệ, không đợi full CI với thay đổi thông thường. Giữ CI/branch protection, build, kiểm tra schema read-only, backup và rollback; không migration/seed/quyền/website khác.
+- Bằng chứng tại thời điểm kiểm tra: main `14af7ca3667f350df27c2016d36034f5b2b24b42`; SentinelX label `xhub-vps` operational=true, Free 1/1 host; thư mục `/var/www/bandohoalac` hiện diện; HTTPS `/`, `/map`, `/api/health`, `/api/ready` đều HTTP 200 qua SentinelX. Chỉ kiểm tra read-only, không xác nhận SHA runtime hay đã deploy AI V3. Không thấy wrapper trong 4 tên kiểm tra (hola-maps-agent, holamaps-agent, hola-agent, bandohoalac-agent tại /usr/local/sbin) và danh sách sudo không thấy rule riêng HOLA. Không đọc bí mật hoặc tác động X-HUB/website khác.
+- Đã bổ sung [runbook riêng](../docs/ops/HOLA_MAPS_CHATGPT_SENTINELX_VPS_RUNBOOK.md), liên kết trong AGENTS, README, QUY_TAC_CHATGPT và P0 runbook. Đây là thay đổi tài liệu, không chạy full suite/build/deploy. Quyền thực thi: **BỊ CHẶN — cần DevOps/owner provision và kiểm chứng wrapper HOLA riêng với quyền tối thiểu**. Không tự sửa sudoers hay dùng xhub-agent. Nghiệm thu tiếp: xác nhận wrapper status, nhận diện đúng backend PM2 theo path (không đoán ID), schema read-only, backup/rollback, deploy main đã duyệt, SHA frontend/backend đúng, HTTP 200 và log. Khi chưa đủ quyền chỉ kiểm tra read-only, báo blocker; SSH là fallback cuối cùng do owner thực hiện nếu thực sự cần. AI V3 chưa xác minh deploy; LF02, HM9 và WA-005 giữ nguyên.
+
 ## 15/12/2026 — HOLA-P1-314.04: AI11–AI20 V3 đã merge
 
 - PR #180 đã merge vào main tại `f4558a22f7e0b77c877b1541c1936d115b6795c0`, bao gồm bản sửa lối vào từ #177. Head V3 `6e51ff209511433f49aad8de3809a5d476378b34` có Hola Maps CI [49502388855](https://github.com/hoanglamvu04/bandohoalac/actions/runs/49502388855) và Security Scan [49502388752](https://github.com/hoanglamvu04/bandohoalac/actions/runs/49502388752) đều success theo GitHub. Chưa xác minh deploy VPS, không có migration mới (cần 450/460 hiện hữu).

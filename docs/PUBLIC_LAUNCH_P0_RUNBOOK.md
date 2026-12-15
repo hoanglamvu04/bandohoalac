@@ -1,5 +1,7 @@
 # HOLA Maps — P0 public launch hardening and operator runbook
 
+> **Cập nhật 15/12/2026:** quy trình vận hành ưu tiên [SentinelX HOT dành riêng HOLA MAPS](ops/HOLA_MAPS_CHATGPT_SENTINELX_VPS_RUNBOOK.md), chỉ khi wrapper HOLA được provision và cấp quyền rõ ràng. Hiện chưa xác nhận quyền triển khai; SSH là fallback cuối cùng. P0 backup/restore, schema, privacy, moderation và nghiệm thu vẫn giữ nguyên; HOT không tự chạy migration, cron installer hoặc seed. Không sử dụng wrapper X-HUB.
+
 ## Release policy
 
 Never confuse a green GitHub CI with a healthy VPS: PostgreSQL backups,
