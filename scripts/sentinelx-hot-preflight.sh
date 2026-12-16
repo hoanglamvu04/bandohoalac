@@ -24,8 +24,11 @@ if [[ "$remote_sha" =~ ^[a-f0-9]{40}$ ]]; then emit CACHED_ORIGIN_MAIN_SHA "$rem
 if [[ -n "$sha" && -n "$remote_sha" && "$sha" != "$remote_sha" ]]; then
   warn WORKTREE_DIFFERS_FROM_CACHED_MAIN
 fi
-dirty="$(git -c safe.directory="$ROOT" -c core.hooksPath=/dev/null -C "$ROOT" status --porcelain --untracked-files=no 2>/dev/null || true)"
-if [[ -n "$dirty" ]]; then warn DIRTY_TRACKED_WORKTREE; else emit TRACKED_WORKTREE_CLEAN YES; fi
+if dirty="$(git -c safe.directory="$ROOT" -c core.hooksPath=/dev/null -C "$ROOT" status --porcelain --untracked-files=no 2>/dev/null)"; then
+  if [[ -n "$dirty" ]]; then warn DIRTY_TRACKED_WORKTREE; else emit TRACKED_WORKTREE_CLEAN YES; fi
+else
+  warn WORKTREE_STATUS_UNREADABLE
+fi
 if [[ -d "$ROOT/frontend/dist" ]]; then emit DIST_PRESENT YES; else warn DIST_NOT_PRESENT; fi
 if [[ -d "$ROOT/backend/backups" ]]; then emit BACKUP_DIRECTORY_PRESENT YES; else warn BACKUP_DIRECTORY_MISSING; fi
 code="$(curl --proto '=https' --tlsv1.2 --max-redirs 0 --connect-timeout 5 --max-time 12 -sS -o /dev/null -w '%{http_code}' "$READY_URL" 2>/dev/null || true)"
