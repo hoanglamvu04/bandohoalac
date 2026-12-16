@@ -1,5 +1,12 @@
 # BÁO CÁO TIẾN ĐỘ & TRẠNG THÁI — HOLA Maps
 
+## 16/12/2026 — HOLA-P1-315.02: SentinelX HOT preflight chặn an toàn
+
+- Owner yêu cầu tiến tới Fetch/Deploy tự động qua VPS SentinelX xhub-vps. Đã thêm `scripts/sentinelx-hot-preflight.sh` chạy **chỉ đọc**, không sudo, không fetch, không restart, không thay database hoặc source live. Script kiểm tra origin, Git SHA, tracked worktree sạch, thư mục dist/backup, API HTTPS và **chặn** khi chưa có version runtime, verified restore, rollback hoặc wrapper deploy riêng.
+- **Thực thi trên VPS bằng SentinelX:** trả exit 1 / RESULT=BLOCKED đúng dự kiến. API HTTP 200, origin MATCH, tracked worktree CLEAN, dist/backup directory hiện diện. Git checkout và cached origin/main cùng 14af7ca (cached ref không chứng minh main GitHub hiện tại); runtime SHA chưa có bằng chứng, backup restore và rollback chưa diễn tập, wrapper hola-maps-agent chưa được cấp.
+- **QA:** preflight VPS đã chạy (EXPECTED BLOCK), full CI/unit/build chưa chạy; production vẫn giữ nguyên. Chỉ cấp quyền mới sau khi independent operator review root-owned script và rollback thật, không dùng quyền X-HUB cho web khác. Việc tiếp theo: xây release candidate staging không chạy npm/script source dưới root; xác minh DB ledger chỉ đọc và backup/rollback, rồi nghiệm thu wrapper.
+
+
 ## 15/12/2026 16:55 GMT+7 — HOLA-P1-315.01: SentinelX / HOT release riêng HOLA MAPS
 
 - Owner yêu cầu áp dụng cách vận hành X-HUB cho web HOLA MAPS: code → GitHub → main → SentinelX HOT → kiểm tra → vá lỗi; không bắt SSH thường lệ, không đợi full CI với thay đổi thông thường. Giữ CI/branch protection, build, kiểm tra schema read-only, backup và rollback; không migration/seed/quyền/website khác.
