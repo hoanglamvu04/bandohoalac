@@ -1,5 +1,12 @@
 # NHẬT KÝ CODE & BÀN GIAO
 
+## 16/12/2026 — HOLA-P1-315.02 / OPS-02: staging build độc lập và kiểm tra rollback artifact
+
+- PR #182 đang mở. Thêm `scripts/sentinelx-stage-build.sh COMMIT_SHA` (không chạy root, thư mục tạm, không lấy production .env, kiểm tra RAM/disk, khóa theo user, tự dọn sau khi chạy). Build staging bằng fetch đúng SHA vào thư mục tạm, npm ci backend + node --check, npm ci frontend + vite build, tar/SHA256/restore và diff dist. Remote anonymous truy cập được. Job staging của bản PR trước khi bổ sung script: job_14a3862d0ae2 đang chạy, chưa có kết quả tại thời điểm lập hồ sơ. Chưa có wrapper hola-maps-agent.
+- Sửa preflight để lỗi git status không bị ghi nhầm CLEAN. Bash syntax PASS trên bản script soạn. VPS 17 GiB trống, ~1 GiB RAM khả dụng lúc kiểm tra, không swap; chỉ build tuần tự. API readiness của cả hai site HTTP 200. Chủ dự án báo GitHub Actions hết quota; không tắt CI/branch protection.
+- Chỉ kiểm thử restore tệp build tạm (không phải backup database hay rollback production). DB backup/restore, schema/ledger chỉ đọc, SHA runtime, rollback cả frontend/backend, quyền wrapper và production deployment: chưa nghiệm thu. Không migration/seed, không restart, không cấp sudo. Bước tiếp: xác minh kết quả staging chính xác, rồi phát triển/kiểm chứng wrapper riêng và nghiệm thu restore trước khi cấp quyền.
+
+
 ## 16/12/2026 — HOLA-P1-315.02: SentinelX HOT preflight chặn an toàn
 
 - Owner yêu cầu tiến tới Fetch/Deploy tự động qua VPS SentinelX xhub-vps. Đã thêm `scripts/sentinelx-hot-preflight.sh` chạy **chỉ đọc**, không sudo, không fetch, không restart, không thay database hoặc source live. Script kiểm tra origin, Git SHA, tracked worktree sạch, thư mục dist/backup, API HTTPS và **chặn** khi chưa có version runtime, verified restore, rollback hoặc wrapper deploy riêng.
