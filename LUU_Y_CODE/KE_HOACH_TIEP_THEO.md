@@ -1,5 +1,11 @@
 # KẾ HOẠCH CODE TIẾP THEO — HOLA Maps
 
+## 29/12/2026 19:50 GMT+7 — HOLA-P1-316.01: ĐÃ MERGE — CHƯA DEPLOY
+
+- PR [#184](https://github.com/hoanglamvu04/bandohoalac/pull/184) merged tại `9e3419edeb7b5010927b3ccb99e6308e2e96d8f8`, verify ref main. Head kiểm thử `486f80c4d0dfd4b17a0a4822b45c1da763526469`: CI [52523386586](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52523386586) PASS toàn bộ: backend PG16/PostGIS migration+test và restore CI cách ly, build, repo safety, handoff, E2E **201/201 PASS** (native Admin và kiểm thử BĐS đã sửa đều PASS); Security [52523386644](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52523386644) PASS. Axios 1.22.0 đã vá audit high. Không tắt/skip cổng CI.
+- URL dự kiến sau deploy `/admin/viewpoints`, dashboard và Quản lý địa điểm có lối vào. Ảnh private khi DRAFT/HIDDEN, xác nhận quyền và tọa độ trước PUBLISHED, rollback bằng ẩn, source native tách HALO. Ảnh HALO có fallback, chưa nghiệm thu upstream live.
+- Kiểm tra SentinelX 29/12: xhub-vps vẫn offline connection_lost, host khác không nhãn đang dùng slot Free; không suy đoán host, chưa xác nhận wrapper HOLA riêng. Runtime SHA/API/website/build VPS: chưa xác minh; không deploy, không migration/seed, không thay quyền hay dịch vụ khác. Tiếp theo: xác nhận đúng host/reconnect, DevOps xác minh wrapper HOLA, operator duyệt backup/schema 470/cwebp, triển khai đúng main và smoke Admin+public/ẩn ảnh/đồng bộ cũ. Giữ nguyên các blocker OPS-02/LF02/HM9/WA-005.
+
 ## 29/12/2026 19:44 GMT+7 — HOLA-P1-316.01 / PR #184: kiểm thử native PASS, sửa selector E2E cũ
 
 - Head `c4b8b5e18ba9f8f6e7b1e83c1256bb6ef1a50d12`: CI [52522418450](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52522418450) backend migrate/test/backup restore, frontend build, repo safety, handoff PASS; E2E 200 PASS/1 FAIL: native Admin draft/upload/publish/hide PASS; bài cũ real-estate-publication-media.spec.js:72 strict locator 2 nút đăng nhập cùng tên (lần thử lại cũng fail). Security [52522418430](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52522418430) PASS cả CodeQL, dependency audit, shell checks. Baseline backend cùng native code 364/364; native PG test upload thật cwebp, 2FA/CTV, draft media 404, quyền ảnh/ẩn, version đều PASS.
