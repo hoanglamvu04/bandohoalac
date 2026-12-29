@@ -1,5 +1,12 @@
 # KẾ HOẠCH CODE TIẾP THEO — HOLA Maps
 
+## 29/12/2026 19:38 GMT+7 — HOLA-P1-316.01: Góc nhìn Hòa Lạc nội bộ V1
+
+- Trạng thái: đang chuẩn bị PR `feat/native-hola-viewpoints-v1`, chưa merge/deploy; baseline main `ac89949a954315c18235b3f3aea37c6b55399a8c`, CI/Security baseline PASS. Chủ dự án duyệt bổ sung module riêng, không phải danh mục POI.
+- Phạm vi: ADMIN + 2FA, `/admin/viewpoints`, lối vào dashboard và Quản lý địa điểm; tạo nháp, vị trí trong vùng, ngày chụp, mô tả, tác giả/căn cứ quyền ảnh, upload WebP đã sanitize, ảnh đại diện, xem trước, xuất bản xác nhận quyền, ẩn trước khi sửa; ảnh nháp chỉ truy cập qua Admin, version chống ghi đè, audit không ghi PII. Dữ liệu native riêng, không đổi bảng/pin HALO hoặc POI. Public /halo kết hợp nguồn; fallback media HALO host cũ, placeholder nếu không tải được; chưa xác minh upstream.
+- Migration additive `20261229_470_native_viewpoints.sql` tạo 2 bảng độc lập, phụ thuộc PG/PostGIS và cwebp; ảnh bytea giới hạn 10 x 2 MB mỗi điểm, giám sát backup/dung lượng. Không chạy migration/seed, không cấp quyền hoặc thao tác production. Local `node --check` các JS backend và E2E spec PASS; frontend build, PG integration/E2E, CI/Security bản mới chưa chạy tại lúc tạo commit. Thêm backend `nativeViewpoints.test.js`, frontend `admin-viewpoints.spec.js`; xem `docs/HOLA_NATIVE_VIEWPOINTS_V1.md`.
+- SentinelX `xhub-vps` offline, connection_lost (19/12); host online khác chưa có nhãn, không sử dụng. Không xác minh website/API/build runtime mới, không deploy. Tiếp theo: CI + Security PASS trước merge vì có migration và dữ liệu publish; sau đó operator backup/kiểm tra schema 470, cwebp, cấp wrapper riêng và smoke Admin + public + ảnh ẩn 404, HALO sync không đổi. Giữ nguyên ưu tiên LF02, HM9, WA-005/OPS.
+
 ## 16/12/2026 — HOLA-P1-315.02 / OPS-02: staging build độc lập và kiểm tra rollback artifact
 
 - PR #182 đang mở. Thêm `scripts/sentinelx-stage-build.sh COMMIT_SHA` (không chạy root, thư mục tạm, không lấy production .env, kiểm tra RAM/disk, khóa theo user, tự dọn sau khi chạy). Build staging bằng fetch đúng SHA vào thư mục tạm, npm ci backend + node --check, npm ci frontend + vite build, tar/SHA256/restore và diff dist. Remote anonymous truy cập được. Job staging của bản PR trước khi bổ sung script: job_14a3862d0ae2 đang chạy, chưa có kết quả tại thời điểm lập hồ sơ. Chưa có wrapper hola-maps-agent.

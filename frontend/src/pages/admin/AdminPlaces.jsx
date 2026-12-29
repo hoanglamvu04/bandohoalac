@@ -333,9 +333,10 @@ export default function AdminPlaces() {
           <h2>Quản lý địa điểm</h2>
           <p>Thêm, sửa, ẩn và quản lý ảnh của mọi địa điểm trên Hola Maps.</p>
           {user?.role === 'ADMIN' && (
-            <Link to="/admin/place-imports" className="secondary-action" style={{ marginTop: 10 }}>
-              <FileJson size={16} aria-hidden="true" /> HOLA AI Import
-            </Link>
+            <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10}}>
+              <Link to="/admin/place-imports" className="secondary-action"><FileJson size={16} aria-hidden="true" /> HOLA AI Import</Link>
+              <Link to="/admin/viewpoints" className="secondary-action"><ImagePlus size={16} aria-hidden="true" /> Thêm Góc nhìn</Link>
+            </div>
           )}
         </div>
         <button className="primary-action" type="button" onClick={startCreate}>
@@ -654,3 +655,4 @@ export default function AdminPlaces() {
     </main>
   );
 }
+

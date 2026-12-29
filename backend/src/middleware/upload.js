@@ -240,3 +240,18 @@ export const uploadPhotos = arrayMiddleware();
 export const uploadSingleImage = singleMiddleware();
 
 export { uploadRoot };
+
+
+// Editorial draft bytes must never touch the public /uploads directory.
+const privateViewpointUploader = multer({
+  storage: multer.memoryStorage(),
+  fileFilter,
+  limits: { fileSize: Math.min(5, env.maxUploadFileSizeMb) * 1024 * 1024, files: 1, fields: 1, fieldSize: 32, parts: 3 }
+}).single('image');
+export function uploadPrivateViewpointImage(req, res, next) {
+  privateViewpointUploader(req, res, error => {
+    if (error instanceof multer.MulterError) return next(new AppError('Chỉ tải một ảnh JPG, PNG hoặc WebP tối đa 5 MB mỗi lần.',400));
+    if (error) return next(error);
+    validateRequestFiles(req, next);
+  });
+}
