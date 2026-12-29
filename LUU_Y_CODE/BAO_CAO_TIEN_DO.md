@@ -1,5 +1,9 @@
 # BÁO CÁO TIẾN ĐỘ & TRẠNG THÁI — HOLA Maps
 
+## 29/12/2026 19:39 GMT+7 — HOLA-P1-316.01 / PR #184: vá gate Axios
+
+- PR #184 head `6c4359abfd9e6e1e9895060f2349947010617448`: CI [52522191264](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52522191264) frontend FAIL trước build tại npm audit vì Axios 1.20.0 (GHSA-6746-99mh-37fc và GHSA-26pv-57r2-4g6r). E2E skipped, handoff/safety PASS; backend đang chạy. Security [52522191269](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52522191269) audit FAIL cùng lỗi, CodeQL đang chạy; không tắt gate. Cập nhật duy nhất Axios 1.22.0 theo package metadata + integrity trong Dependabot PR #183; range và lock nhất quán, proxy-from-env không còn consumer, không nâng các dependency bản đồ/Playwright cùng đợt. CI mới chưa xác nhận; PR đang mở. Production chưa thay đổi, xhub-vps offline. Tiếp theo: kiểm tra CI/Security mới, rồi merge khi đủ cổng an toàn.
+
 ## 29/12/2026 19:38 GMT+7 — HOLA-P1-316.01: Góc nhìn Hòa Lạc nội bộ V1
 
 - Trạng thái: đang chuẩn bị PR `feat/native-hola-viewpoints-v1`, chưa merge/deploy; baseline main `ac89949a954315c18235b3f3aea37c6b55399a8c`, CI/Security baseline PASS. Chủ dự án duyệt bổ sung module riêng, không phải danh mục POI.
