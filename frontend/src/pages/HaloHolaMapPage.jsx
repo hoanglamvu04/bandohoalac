@@ -16,9 +16,21 @@ import {
 import { Link, useLocation } from 'react-router-dom';
 import MapView from '../components/MapView.jsx';
 import { getHaloSpot, getHaloSpots } from '../services/haloHolaApi.js';
+import { client } from '../services/api.js';
 
 const EMPTY_GEOJSON = { type: 'FeatureCollection', features: [] };
 const STORY_LIMIT = 20;
+
+function SafeHaloImage({src,alt='',loading}) {
+  const [attempt,setAttempt]=useState(0);
+  useEffect(()=>setAttempt(0),[src]);
+  const primary=src?.startsWith('/api/halo/v1/native-media/')?String(client.defaults.baseURL||'/api').replace(/\/$/,'')+src.slice(4):src;
+  const alternate=typeof src==='string'&&src.startsWith('https://halohola.xspace.vn/api/submissions/media/')&&src.endsWith('/halo')
+    ?src.replace('https://halohola.xspace.vn/','https://halohola.vn/'):null;
+  const url=attempt===0?primary:attempt===1?alternate:null;
+  return url?<img src={url} alt={alt} loading={loading} onError={()=>setAttempt(n=>n+1)}/>:<div className="halo-image-unavailable" role="img" aria-label="Ảnh chưa tải được"><Camera size={22}/></div>;
+}
+
 
 function spotsToPlaces(payload) {
   const features = Array.isArray(payload?.features) ? payload.features : [];
@@ -28,6 +40,7 @@ function spotsToPlaces(payload) {
     return {
       id: 'halo-' + String(props.haloSpotId || feature.id || ''),
       haloSpotId: String(props.haloSpotId || ''),
+      sourceLabel: props.sourceLabel || 'HALO HOLA',
       name: props.name || 'Điểm ảnh HALO HOLA',
       address: props.address || 'Hòa Lạc, Hà Nội',
       lat: Number(coordinates[1]),
@@ -53,6 +66,7 @@ function detailToPlace(detail) {
   return {
     id: 'halo-' + String(detail.id || ''),
     haloSpotId: String(detail.id || ''),
+    sourceLabel: detail.sourceLabel || 'HALO HOLA',
     name: detail.label || 'Điểm ảnh HALO HOLA',
     address: detail.address || 'Hòa Lạc, Hà Nội',
     lat,
@@ -336,14 +350,14 @@ export default function HaloHolaMapPage() {
               >
                 <div className="halo-story-card-media">
                   {place.image ? (
-                    <img src={place.image} alt="" loading="lazy" />
+                    <SafeHaloImage src={place.image} loading="lazy" />
                   ) : (
                     <Camera size={22} />
                   )}
                   {place.haloMediaCount > 1 && <span><Images size={11} /> {place.haloMediaCount}</span>}
                 </div>
                 <div className="halo-story-card-copy">
-                  <span>HALO HOLA</span>
+                  <span>{place.sourceLabel}</span>
                   <strong>{place.name}</strong>
                   <small><MapPin size={12} /> {place.address || 'Hòa Lạc'}</small>
                   <em>{place.haloPostCount || 1} câu chuyện · {place.haloMediaCount || 1} ảnh</em>
@@ -374,7 +388,7 @@ export default function HaloHolaMapPage() {
           </button>
 
           <div className="halo-gallery-heading">
-            <span><Sparkles size={14} /> HALO HOLA</span>
+            <span><Sparkles size={14} /> {detail?.sourceLabel || selectedPlace.sourceLabel || 'HALO HOLA'}</span>
             <h2>{detail?.label || selectedPlace.name}</h2>
             <p><MapPin size={14} /> {detail?.address || selectedPlace.address}</p>
           </div>
@@ -384,7 +398,7 @@ export default function HaloHolaMapPage() {
           ) : media.length ? (
             <>
               <div className="halo-gallery-hero">
-                <img src={activeMedia?.url || activeMedia?.thumbnailUrl} alt={mediaTitle(activeMedia)} />
+                <SafeHaloImage src={activeMedia?.url || activeMedia?.thumbnailUrl} alt={mediaTitle(activeMedia)} />
                 {media.length > 1 && (
                   <>
                     <button type="button" className="prev" onClick={previous} aria-label="Ảnh trước"><ChevronLeft size={20} /></button>
@@ -402,7 +416,7 @@ export default function HaloHolaMapPage() {
               <div className="halo-gallery-meta">
                 <div>
                   <b>{activeMedia?.user?.name || 'Thành viên HALO HOLA'}</b>
-                  <small>{formatDate(activeMedia?.postedAt)}</small>
+                  <small>{activeMedia?.metadata?.takenOn ? 'Ngày chụp: '+activeMedia.metadata.takenOn.split('-').reverse().join('/') : formatDate(activeMedia?.postedAt)}</small>
                 </div>
                 {activeMedia?.sourceUrl && (
                   <a href={activeMedia.sourceUrl} target="_blank" rel="noreferrer">
@@ -423,7 +437,7 @@ export default function HaloHolaMapPage() {
                       onClick={() => setGalleryIndex(index)}
                       aria-label={'Mở ảnh ' + (index + 1)}
                     >
-                      <img src={item.thumbnailUrl || item.url} alt="" loading="lazy" />
+                      <SafeHaloImage src={item.thumbnailUrl || item.url} loading="lazy" />
                     </button>
                   ))}
                 </div>
@@ -483,3 +497,4 @@ export default function HaloHolaMapPage() {
     </main>
   );
 }
+

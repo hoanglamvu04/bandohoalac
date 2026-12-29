@@ -79,6 +79,7 @@ const moderatorModules = [
 ];
 
 const adminModules = [
+  { to: '/admin/viewpoints', title: 'Quản lý Góc nhìn Hòa Lạc', description: 'Thêm ảnh, câu chuyện, vị trí; lưu nháp và xuất bản lên bản đồ.', icon: Images, tone: 'green' },
   {
     to: '/admin/housing',
     title: 'Quản lý bất động sản',
@@ -283,3 +284,4 @@ export default function AdminDashboard() {
     </main>
   );
 }
+

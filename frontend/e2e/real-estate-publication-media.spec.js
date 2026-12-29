@@ -69,7 +69,12 @@ test('all missing VPS images show fallback and require login before housing cont
   // Even a stale place API that accidentally sends a phone must not
   // create a public tel: link; only authenticated click-to-reveal is allowed.
   await expect(page.getByRole('link', { name: 'Gọi' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Đăng nhập để hiện số' })).toBeVisible();
+  // Desktop may render more than one login CTA. Verify every matching action
+  // is gated, not an arbitrary strict-mode single match.
+  const loginLinks = page.getByRole('link', { name: 'Đăng nhập để hiện số' });
+  await expect(loginLinks.first()).toBeVisible();
+  for (const link of await loginLinks.all()) await expect(link).toHaveAttribute('href', '/login');
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
   await expect(page.getByText('0987654321')).toHaveCount(0);
 });
 

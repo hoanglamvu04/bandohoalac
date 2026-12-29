@@ -29,6 +29,7 @@ const AdminContributions = lazy(() => import('./pages/admin/AdminContributions.j
 const AdminDataQualityV3 = lazy(() => import('./pages/admin/AdminDataQualityV3.jsx'));
 const AdminIngestion = lazy(() => import('./pages/admin/AdminIngestion.jsx'));
 const AdminHaloSync = lazy(() => import('./pages/admin/AdminHaloSync.jsx'));
+const AdminViewpoints = lazy(() => import('./pages/admin/AdminViewpoints.jsx'));
 const AdminCtvManagement = lazy(() => import('./pages/admin/AdminCtvManagement.jsx'));
 const MapEditor = lazy(() => import('./pages/admin/MapEditor.jsx'));
 const AdminPlaces = lazy(() => import('./pages/admin/AdminPlaces.jsx'));
@@ -225,6 +226,7 @@ export const router = createBrowserRouter([
       { path: 'admin/audit', element: withRole(AdminAudit, ['ADMIN']) },
       { path: 'admin/brand', element: withRole(AdminBranding, ['ADMIN']) },
       { path: 'admin/halo-sync', element: withRole(AdminHaloSync, ['ADMIN']) },
+      { path: 'admin/viewpoints', element: withRole(AdminViewpoints, ['ADMIN']) },
       { path: 'admin/developer-api', element: withRole(AdminDeveloperApi, ['ADMIN']) },
       { path: 'admin/local-seo', element: withRole(AdminLocalSeoPage, ['ADMIN']) }
     ]

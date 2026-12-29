@@ -37,7 +37,8 @@ export async function getHaloSyncMonitor({ limit = 30 } = {}) {
              AND hm.status = 'ACTIVE'
              AND (
                hm.url IS NULL OR
-               hm.url NOT LIKE 'https://halohola.vn/api/submissions/media/%/halo'
+               hm.url NOT LIKE 'https://halohola.xspace.vn/api/submissions/media/%/halo'
+               AND hm.url NOT LIKE 'https://halohola.vn/api/submissions/media/%/halo'
              )
          )::int AS unstable_media_urls,
          MAX(hp.updated_at) AS last_sync_at,
@@ -133,3 +134,4 @@ export async function getHaloSyncMonitor({ limit = 30 } = {}) {
     }))
   };
 }
+
