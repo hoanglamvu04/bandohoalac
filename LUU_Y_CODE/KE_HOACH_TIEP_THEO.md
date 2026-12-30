@@ -1,5 +1,14 @@
 # KẾ HOẠCH CODE TIẾP THEO — HOLA Maps
 
+## 30/12/2026 13:35 GMT+7 — HOLA-P1-316.02: fix chọn tọa độ + ảnh 20 MB
+
+- Owner yêu cầu sửa vùng bản đồ kéo pin bị co/trống trong Admin Góc nhìn; scope CSS riêng `.viewpoints-admin` để chống xung đột CSS picker toàn màn hình, desktop/mobile; giữ thao tác kéo và kiểm tra vùng phục vụ, không mặc định tọa độ khi chỉ mở.
+- Giới hạn file gốc riêng native viewpoint nâng lên 20 MiB/ảnh (UI + multipart), giữ 2 MiB WebP đã loại metadata, kiểm tra MIME/dimension, 10 ảnh/hồ sơ, quyền ADMIN/2FA và rate limit. Không thay upload khác, schema, Nginx hay RBAC. Reverse proxy cần >20 MiB kể cả multipart; chưa xác minh cấu hình live.
+- Dữ liệu production: qua trang Admin đã xác minh đủ 52 tuần duy nhất; cập nhật 51 bản nháp, tuần 52 PUBLISHED vốn đúng cả hai trường. 52/52 có author `Halo Hola`, rightsEvidence `Tự Chụp` theo owner; giữ trạng thái, ảnh, nội dung và tọa độ; dừng khi HTTP 429 và tiếp tục sau cửa sổ giới hạn. Không tự xuất bản hoặc ghi DB trực tiếp.
+- Test thêm regression cascade CSS picker, mobile drag và không tự gán tọa độ, UI quá cỡ 20 MiB, middleware >5 MiB/20 MiB chính xác/20 MiB+1/MIME sai. Cú pháp JS backend/test/E2E PASS tại workspace; build và chạy test đầy đủ chưa thực hiện tại workspace thiếu dependencies; CI tự chạy sau PR.
+- SentinelX host `ctr1520022` kết nối, path HOLA xác thực; /, /map, /admin/viewpoints, /api/health, /api/ready đều HTTP 200 trước deploy. `/usr/local/sbin/hola-maps-agent` và `/usr/local/bin/hola-maps-agent` không có, chưa có wrapper được cấp quyền; chưa triển khai bản vá, chưa xác minh SHA/build runtime mới. Tiếp theo: merge theo cổng repo, operator provision wrapper hoặc deploy theo runbook, kiểm tra đúng build/SHA/health/ready, drag desktop/mobile, tải ảnh >5 MB và <=20 MB sau deploy. Nếu 413, operator xác minh proxy HOLA. Không chạy migration hay chỉnh quyền/website khác. 
+
+
 ## 29/12/2026 19:50 GMT+7 — HOLA-P1-316.01: ĐÃ MERGE — CHƯA DEPLOY
 
 - PR [#184](https://github.com/hoanglamvu04/bandohoalac/pull/184) merged tại `9e3419edeb7b5010927b3ccb99e6308e2e96d8f8`, verify ref main. Head kiểm thử `486f80c4d0dfd4b17a0a4822b45c1da763526469`: CI [52523386586](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52523386586) PASS toàn bộ: backend PG16/PostGIS migration+test và restore CI cách ly, build, repo safety, handoff, E2E **201/201 PASS** (native Admin và kiểm thử BĐS đã sửa đều PASS); Security [52523386644](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52523386644) PASS. Axios 1.22.0 đã vá audit high. Không tắt/skip cổng CI.

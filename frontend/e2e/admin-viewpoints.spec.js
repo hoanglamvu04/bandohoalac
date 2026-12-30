@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 test.use({serviceWorkers:'block'});
 
 test('Admin creates explicit draft, confirms rights and publishes then hides a native viewpoint',async({page})=>{
@@ -26,18 +27,44 @@ test('Admin creates explicit draft, confirms rights and publishes then hides a n
     return r.fulfill({json:{items:[],ok:true}});
   });
   page.on('dialog',d=>d.accept());
+  await page.route('**/maps/*.pmtiles*',r=>r.abort());
+  await page.route('**/styles/liberty',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#e8e8dc'}}]}}));
   await page.setViewportSize({width:390,height:844});
   await page.goto('/admin/viewpoints');
   await page.getByRole('button',{name:'Thêm góc nhìn'}).click();
   await page.getByLabel('Tên góc nhìn').fill('Hồ Tân Xã QA');
   await page.getByLabel('Tác giả / nguồn ghi công').fill('HOLA QA');
   await page.getByLabel('Căn cứ quyền sử dụng toàn bộ ảnh', {exact:false}).fill('Ảnh tự chụp');
+  // The standalone picker stylesheet can remain loaded after visiting /picker.
+  await page.addStyleTag({content:readFileSync(new URL('../src/location-picker-embed.css',import.meta.url),'utf8')});
+  await page.getByRole('button',{name:'Chọn vị trí trên bản đồ'}).click();
+  const stage=page.locator('.viewpoints-admin .location-picker-stage');
+  await expect(stage).toBeVisible();
+  await stage.scrollIntoViewIfNeeded();
+  expect((await stage.boundingBox()).height).toBeGreaterThanOrEqual(310);
+  const canvas=stage.locator('canvas');
+  await expect(canvas).toBeVisible({timeout:15000});
+  await expect(page.getByLabel('Vĩ độ')).toHaveValue('');
+  await expect(page.getByLabel('Kinh độ')).toHaveValue('');
+  const box=await canvas.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(300);
+  await page.mouse.move(box.x+box.width*0.45,box.y+box.height*0.55);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*0.65,box.y+box.height*0.55,{steps:12});
+  await page.mouse.up();
+  await expect(page.getByLabel('Vĩ độ')).not.toHaveValue('');
+  await expect(page.getByLabel('Kinh độ')).not.toHaveValue('');
+  await page.getByRole('button',{name:'Đóng bản đồ'}).click();
   await page.getByLabel('Vĩ độ').fill('21.015');
   await page.getByLabel('Kinh độ').fill('105.515');
   await page.getByRole('button',{name:'Lưu bản nháp'}).click();
   await expect.poll(()=>record?.status).toEqual('DRAFT');
   expect(posted.lat).toBe(21.015);
   await expect(page.getByRole('button',{name:'Xuất bản góc nhìn'})).toBeDisabled();
+  await expect(page.getByText('Chọn ảnh JPG, PNG, WebP (tối đa 20 MB/ảnh)')).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles({name:'too-large.png',mimeType:'image/png',buffer:Buffer.alloc(20*1024*1024+1)});
+  await expect(page.getByRole('alert')).toContainText('20 MB');
+  await expect(page.getByRole('button',{name:/^Tải.*ảnh$/})).toBeDisabled();
   await page.locator('input[type=file]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a4u8AAAAASUVORK5CYII=','base64')});
   await page.getByRole('button',{name:'Tải 1 ảnh'}).click();
   await expect(page.getByRole('checkbox',{name:'Tôi xác nhận có quyền công bố tất cả ảnh và nội dung.'})).toBeEnabled();
