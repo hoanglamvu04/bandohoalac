@@ -243,15 +243,20 @@ export { uploadRoot };
 
 
 // Editorial draft bytes must never touch the public /uploads directory.
+// Dedicated input budget; other uploads retain the global limit. The service
+// still strips metadata and bounds the stored WebP independently to 2 MiB.
+const PRIVATE_VIEWPOINT_MAX_BYTES = 20 * 1024 * 1024;
 const privateViewpointUploader = multer({
   storage: multer.memoryStorage(),
   fileFilter,
-  limits: { fileSize: Math.min(5, env.maxUploadFileSizeMb) * 1024 * 1024, files: 1, fields: 1, fieldSize: 32, parts: 3 }
+  limits: { fileSize: PRIVATE_VIEWPOINT_MAX_BYTES + 1, files: 1, fields: 1, fieldSize: 32, parts: 3 }
 }).single('image');
 export function uploadPrivateViewpointImage(req, res, next) {
   privateViewpointUploader(req, res, error => {
-    if (error instanceof multer.MulterError) return next(new AppError('Chỉ tải một ảnh JPG, PNG hoặc WebP tối đa 5 MB mỗi lần.',400));
+    if (error instanceof multer.MulterError) return next(new AppError('Chỉ tải một ảnh JPG, PNG hoặc WebP tối đa 20 MB mỗi lần.',400));
     if (error) return next(error);
+    // Busboy signals its limit at the boundary; accept exactly 20 MiB and reject any larger file.
+    if (req.file?.size > PRIVATE_VIEWPOINT_MAX_BYTES) return next(new AppError('Ảnh vượt quá 20 MB.',400));
     validateRequestFiles(req, next);
   });
 }

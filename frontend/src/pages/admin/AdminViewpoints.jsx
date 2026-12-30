@@ -7,9 +7,11 @@ import { isInsideServiceCoverage } from '../../mapConfig.js';
 import './admin-viewpoints.css';
 
 const URL='/admin/viewpoints';
+const MAX_VIEWPOINT_IMAGE_MB=20;
+const MAX_VIEWPOINT_IMAGE_BYTES=MAX_VIEWPOINT_IMAGE_MB*1024*1024;
 const empty={title:'',address:'',caption:'',author:'',rightsEvidence:'',takenOn:'',lat:'',lng:''};
 const statuses={DRAFT:'Bản nháp',HIDDEN:'Đã ẩn',PUBLISHED:'Đang công khai'};
-const errorText=e=>e?.response?.data?.error || e.message || 'Không thực hiện được thao tác.';
+const errorText=e=>e?.response?.status===413?'Máy chủ từ chối dung lượng ảnh. Vui lòng báo Admin kiểm tra giới hạn tải lên.':(e?.response?.data?.error || e.message || 'Không thực hiện được thao tác.');
 function formFrom(item){return Object.fromEntries(Object.keys(empty).map(k=>[k,item[k]??'']));}
 function PrivateImage({itemId,imageId}){
   const [url,setUrl]=useState(''),[failed,setFailed]=useState(false);
@@ -50,6 +52,20 @@ export default function AdminViewpoints(){
       const {data}=item?await client.put(URL+'/'+item.id,{...payload,version:item.version}):await client.post(URL,payload);
       reset(data);setMessage('Đã lưu góc nhìn. Ảnh và xuất bản được quản lý bên dưới.');await load();
     });
+  }
+  function chooseFiles(e){
+    const files=Array.from(e.target.files||[]);
+    e.target.value='';
+    setConfirmed(false);
+    setMessage('');
+    const oversized=files.filter(file=>file.size>MAX_VIEWPOINT_IMAGE_BYTES);
+    if(oversized.length){
+      setSelectedFiles([]);
+      setError('Ảnh vượt quá '+MAX_VIEWPOINT_IMAGE_MB+' MB: '+oversized.map(file=>file.name).join(', ')+'. Vui lòng chọn lại.');
+      return;
+    }
+    setError('');
+    setSelectedFiles(files.slice(0,Math.min(5,10-item.images.length)));
   }
   function upload(){if(!item||dirty||!selectedFiles.length)return;
     run(async()=>{
@@ -98,7 +114,7 @@ export default function AdminViewpoints(){
             <label>Ngày chụp<input type="date" value={form.takenOn} onChange={e=>set('takenOn',e.target.value)}/></label>
             <label>Căn cứ quyền sử dụng toàn bộ ảnh (chỉ Admin xem)<textarea rows={3} maxLength={1000} value={form.rightsEvidence} onChange={e=>set('rightsEvidence',e.target.value)} placeholder="Ảnh tự chụp, văn bản đồng ý hoặc giấy phép…"/></label>
             <div className="viewpoint-coordinates"><label>Vĩ độ<input type="number" step="any" value={form.lat} onChange={e=>set('lat',e.target.value)}/></label><label>Kinh độ<input type="number" step="any" value={form.lng} onChange={e=>set('lng',e.target.value)}/></label></div>
-            <button type="button" className="secondary-action" onClick={()=>setShowMap(v=>!v)}><MapPin size={16}/> {showMap?'Đóng bản đồ':'Chọn vị trí trên bản đồ'}</button>
+            <button type="button" className="secondary-action" aria-expanded={showMap} onClick={()=>setShowMap(v=>!v)}><MapPin size={16}/> {showMap?'Đóng bản đồ':'Chọn vị trí trên bản đồ'}</button>
             {showMap&&<><p>Kéo bản đồ đến đúng vị trí. Không dùng vị trí mặc định nếu chưa xác nhận.</p><LocationPicker lat={lat} lng={lng} onChange={p=>{if(!p.initial){setForm(f=>({...f,lat:p.lat,lng:p.lng}));setConfirmed(false);}}}/></>}
             <small>{located?'Đã có tọa độ hợp lệ':'Chưa có tọa độ hợp lệ (có thể lưu nháp)'}</small>
             <button className="primary-action" type="submit"><Save size={16}/> {item?'Lưu thay đổi':'Lưu bản nháp'}</button>
@@ -107,7 +123,7 @@ export default function AdminViewpoints(){
         {item&&<div className="viewpoint-media">
           <h3>Ảnh ({item.images.length}/10)</h3>
           <div className="viewpoint-image-grid">{item.images.map((image,index)=><article key={image.id}><PrivateImage itemId={item.id} imageId={image.id}/><div><button type="button" disabled={busy||locked||index===0||dirty} onClick={()=>imageAction(image.id,'cover')} aria-label={index===0?'Ảnh đại diện':'Đặt làm ảnh đại diện'}><Star size={15} fill={index===0?'currentColor':'none'}/></button><button type="button" disabled={busy||locked||dirty} onClick={()=>imageAction(image.id,'remove')} aria-label="Xóa ảnh"><Trash2 size={15}/></button></div></article>)}</div>
-          {!locked&&<><label className="viewpoint-file"><ImagePlus size={18}/> Chọn ảnh JPG, PNG, WebP (tối đa 5 MB/ảnh)<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy||dirty||item.images.length>=10} onChange={e=>{const files=Array.from(e.target.files||[]);setSelectedFiles(files.slice(0,Math.min(5,10-item.images.length)));setConfirmed(false);e.target.value='';}}/></label>
+          {!locked&&<><label className="viewpoint-file"><ImagePlus size={18}/> Chọn ảnh JPG, PNG, WebP (tối đa {MAX_VIEWPOINT_IMAGE_MB} MB/ảnh)<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy||dirty||item.images.length>=10} onChange={chooseFiles}/></label>
           {!!selectedFiles.length&&<p>{selectedFiles.map(f=>f.name).join(' · ')}</p>}<button className="secondary-action" disabled={busy||dirty||!selectedFiles.length} onClick={upload}>Tải {selectedFiles.length||''} ảnh</button></>}
           <div className="viewpoint-publish">
             <button className="secondary-action" disabled={busy} onClick={()=>setPreview(v=>!v)}><Eye size={16}/> {preview?'Đóng xem trước':'Xem trước'}</button>
