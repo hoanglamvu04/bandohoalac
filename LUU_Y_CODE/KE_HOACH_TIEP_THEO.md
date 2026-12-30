@@ -1,5 +1,12 @@
 # KẾ HOẠCH CODE TIẾP THEO — HOLA Maps
 
+## 30/12/2026 13:36 GMT+7 — HOLA-P1-316.02: ĐÃ MERGE — CHƯA DEPLOY
+
+- PR [#185](https://github.com/hoanglamvu04/bandohoalac/pull/185), head `e1e682240dcafd9ec2eabe0f7152ed2094b184bb`, squash merge `b317f69f0bf730ad36075d500295b5bd0cd024e3`; đã xác minh main đúng SHA. CI [52695826736](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52695826736), Security [52695826755](https://github.com/hoanglamvu04/bandohoalac/actions/runs/52695826755) đang chạy (chưa kết luận). Không bỏ workflow hoặc cổng branch.
+- SentinelX ctr1520022 checkout vẫn `7501dfa20dc34a5b1e09f18c22664cfc301917d1`; Nginx vhost HOLA `/etc/nginx/sites-enabled/bandohoalac-map` có `client_max_body_size 50M`, đủ cho 20 MiB + overhead. Không sửa Nginx. API /health, /ready, site /, /map, /admin/viewpoints HTTP 200 trước triển khai; không phải nghiệm thu phiên bản mới.
+- 52/52 hồ sơ Admin đã xác minh author/rights theo owner, 51 bản nháp đã lưu, tuần 52 công khai vốn đúng. Bản vá code chưa triển khai vì thiếu wrapper riêng được duyệt; build VPS và runtime SHA mới chưa xác minh. Tiếp theo kiểm tra kết quả test/CI, provision wrapper theo runbook hoặc operator deploy có staging/rollback, nghiệm thu kéo map + ảnh 20 MB. Không migration/seed/thay quyền.
+
+
 ## 30/12/2026 13:35 GMT+7 — HOLA-P1-316.02: fix chọn tọa độ + ảnh 20 MB
 
 - Owner yêu cầu sửa vùng bản đồ kéo pin bị co/trống trong Admin Góc nhìn; scope CSS riêng `.viewpoints-admin` để chống xung đột CSS picker toàn màn hình, desktop/mobile; giữ thao tác kéo và kiểm tra vùng phục vụ, không mặc định tọa độ khi chỉ mở.
